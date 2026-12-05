@@ -99,14 +99,21 @@ input.bad{border-color:var(--bad)!important;background:#fdecea!important}
   </div>
   <div class="hidden" id="v-app">
     <div class="top"><div style="display:flex;align-items:center;gap:10px"><span class="brand" id="brand"></span><div><h2 id="hello"></h2><div class="s" id="hello-s"></div></div></div>
-      <div><button type="button" id="snd" title="الأصوات">🔊</button> <button type="button" id="out">خروج</button></div></div>
+      <div><a class="hidden" id="site-sw" style="font-size:13px;margin-inline-end:6px;text-decoration:none;border:1px solid #cfd8dc;border-radius:16px;padding:4px 10px;color:inherit"></a><button type="button" id="snd" title="الأصوات">🔊</button> <button type="button" id="out">خروج</button></div></div>
     <div class="tabs" id="tabs"></div>
     <div id="main"></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
 <script>
-var API_URL = 'https://script.google.com/macros/s/AKfycbxMaU2MpXEFYy2rHQOLLWH_9wAHpfthVP5zTXWCN6QgVHxBD-50BVQ3KeydDspvrzGorw/exec';
+// v5.50: نسختين منفصلين — تينز ودار مشكاة — كل واحدة بسيرفرها وشيتها. ?site=dar = دار مشكاة
+var SITES = {
+  teens: { api: 'https://script.google.com/macros/s/AKfycbxMaU2MpXEFYy2rHQOLLWH_9wAHpfthVP5zTXWCN6QgVHxBD-50BVQ3KeydDspvrzGorw/exec', name: 'مشكاة Teens', url: './' },
+  dar:   { api: 'https://script.google.com/macros/s/AKfycbwJcdDnZr0tFzMEIdVjWRu8-zwacJmhQKUnz8NpRsoGsosLqQ8BFbbzMfHPKz5vmd6nrQ/exec', name: 'دار مشكاة', url: './?site=dar' }
+};
+var SITE = /[?&]site=dar(&|$)/.test(location.search) ? 'dar' : 'teens';
+var OTHER = SITE === 'dar' ? 'teens' : 'dar';
+var API_URL = SITES[SITE].api;
 var LOGOS = { teens: 'logo-teens.svg', dar: 'logo-dar.svg' };
 var ME = null, VIEW = '', ST = {};
 var VIEWS = { coach: '📋 مجموعاتي', follow: '📊 المتابعة', asmt: '📝 التقييمات', meet: '👤 المربين', complaints: '📞 الشكاوى', qplans: '📗 خطط القرآن', cert: '📜 الشهادات', quran: '📖 القرآن', acad: '🎓 الأكاديمي', quality: '✅ الجودة', board: '📈 تقدّم الأطفال', admin: '⚙️ الأدمن' };
@@ -149,7 +156,7 @@ document.addEventListener('click', function (e) { if (e.target.closest('[data-go
 // v5.30: السرعة — الشاشات اللي بتعرض بس بتظهر فورًا من آخر نسخة على الجهاز ده، وبتتحدّث لوحدها من ورا.
 // النسخة دي بتتمسح عند الخروج، وبعد 12 ساعة، وبعد أي حفظ/تعديل (علشان ما تشوفش حاجة قديمة بعد ما عدّلت).
 var SWR = { login: 1, followDashboard: 1, asmtHome: 1, certClasses: 1, quranHome: 1, progress: 1, coordBoard: 1, qualityBoard: 1, casesHome: 1, meetHome: 1, myTodo: 1, followClass: 1, myWarns: 1, myMeetings: 1, myQuranEvals: 1, classSubs: 1, classWarns: 1 };
-var SWR_TTL = 12 * 3600 * 1000, SWR_PFX = 'mk_c|', NAV = 0, TIMES = {};
+var SWR_TTL = 12 * 3600 * 1000, SWR_PFX = SITE === 'dar' ? 'mkd_c|' : 'mk_c|', NAV = 0, TIMES = {};
 var WRITE_RE = /^(save|set|add|cancel|correct|ack|assign|move|rename|request|update|adminSave|adminSet|asmtSave|asmtScore|asmtSetStatus|caseSave|caseFollow|caseClose|caseMgmt|certDateSave|certTplSave|certValsSave|meetSave|qformSave|qualityNote|parentEmailsBulk|followSetTask|asmtMinZero|correctEval)/;
 document.addEventListener('input', function () { NAV++; }, true);
 document.addEventListener('click', function (e) { if (!e.target.closest('#swr-bar')) NAV++; }, true);
@@ -203,7 +210,7 @@ function failed(e) {
   if (ME && String(e.message).indexOf('الكود غير صحيح') === 0) { logout(); var lm = $('login-msg'); lm.textContent = 'الكود اتغيّر أو اتوقف — ادخل تاني بالكود الجديد'; lm.classList.add('show'); return; }
   toast('⚠️ ' + e.message);
 }
-function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+function store(k, v) { if (SITE === 'dar' && k.indexOf('mk_') === 0) k = 'mkd_' + k.slice(3); try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
 function sc(v) { var n = Number(v); return n >= 1 && n <= 5 ? '<span class="s' + n + '">' + n + '</span>' : (v ? '<small>' + esc(v === 'لم يُلاحظ' ? 'ل' : v === 'غاب عن القرآن' ? 'غ.ق' : v) + '</small>' : '—'); }
 function opts(list, cur, ph) { return (ph ? '<option value="">' + ph + '</option>' : '') + list.map(function (x) { var v = typeof x === 'object' ? x.v : x, l = typeof x === 'object' ? x.l : x; return '<option value="' + esc(v) + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join(''); }
 function main(h) { $('main').innerHTML = h; window.scrollTo(0, 0); }
@@ -246,6 +253,7 @@ function login(silent) {
     $('tabs').innerHTML = r.views.map(function (v) { return '<button type="button" data-v="' + v + '">' + VIEWS[v] + '</button>'; }).join('');
     $('tabs').classList.toggle('hidden', r.views.length < 2);
     brand(r.sections.length === 1 ? r.sections[0].code : '');
+    var sw = $('site-sw'); if (sw) sw.classList.toggle('hidden', (r.roles || []).indexOf('أدمن') === -1);   // v5.50: الأدمن يتنقل بين تينز ودار
     if (!r.views.length) { main('<div class="panel empty">حسابك ملوش صلاحيات لسه — كلّم الأدمن.</div>'); return; }
     go(r.views[0]);
   }, function (e) { busy(b); msg.textContent = e.message; msg.classList.add('show'); Sound.play('err'); });
@@ -2332,6 +2340,14 @@ $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') logi
 $('out').addEventListener('click', logout);
 $('snd').addEventListener('click', function () { Sound.on = !Sound.on; this.textContent = Sound.on ? '🔊' : '🔇'; store('mk_snd', Sound.on ? '1' : '0'); if (Sound.on) Sound.play('tap'); });
 $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (b) { Sound.play('tap'); go(b.dataset.v); } });
+(function () {   // v5.50: شكل صفحة الدخول حسب القسم
+  var sw = $('site-sw'); sw.href = SITES[OTHER].url; sw.textContent = '↔ ' + SITES[OTHER].name;
+  if (SITE === 'dar') {
+    document.title = 'دار مشكاة — نظام المتابعة';
+    var lt = document.querySelector('#v-login .lt'), sp = document.querySelector('#v-login .sep'); if (lt) lt.style.display = 'none'; if (sp) sp.style.display = 'none';
+    var ic = document.querySelector('link[rel=icon]'); if (ic) ic.href = 'logo-dar.svg';
+  }
+})();
 (function () { if (store('mk_snd') === '0') { Sound.on = false; $('snd').textContent = '🔇'; } var c = store('mk_code'); if (c) { $('code').value = c; login(true); } })();
 // ======================================================================
 //        v5.13: 📜 الشهادات — ميد / فاينال / الترم كله (PDF لكل طالب)
