@@ -3024,6 +3024,13 @@ function dScale_(a, d) {
   if (mn !== null && mx !== null && mx > mn) return { min: mn, max: mx, labels: d.labels || [], own: true };
   return { min: a.min, max: a.max, labels: a.labels || [], own: false };
 }
+// v5.49: سلّم البند ممكن أعلى درجة فيه تبقى بكسر (زي التجويد من 1.5) لو البند بيقبل نص أو ربع، والمدى لحد 20 (زي الحفظ من 12)
+function checkItemScale_(min, max, step, label) {
+  var st = step === 0.5 || step === 0.25 ? step : 1;
+  if (min === null || max === null || Math.round(min) !== min || min < 0 || max <= min || max - min > 20 || !onStep_(max, st))
+    throw new Error('سلّم «' + label + '»: أقل درجة رقم صحيح، وأعلى درجة ' + (st === 1 ? 'رقم صحيح' : 'مضاعف ' + (st === 0.5 ? 'النص' : 'الربع')) + '، والفرق بينهم من 1 لـ 20');
+}
+function lvCount_(min, max) { return Math.floor(max - min + 1e-9) + 1; }   // v5.49: عدد الدرجات الصحيحة في السلّم (1.5 → 0 و1)
 function checkScale_(min, max, label) {
   if (min === null || max === null || Math.round(min) !== min || Math.round(max) !== max || min < 0 || max <= min || max - min > 10)
     throw new Error((label ? 'سلّم «' + label + '»: ' : 'السلّم: ') + 'أقل وأعلى درجة أرقام صحيحة، والفرق بينهم من 1 لـ 10');
@@ -3276,12 +3283,12 @@ function asmtSave(code, data) {
     if (quran && norm_(d.ql)) o.ql = norm_(d.ql).slice(0, 60);   // v5.22: البند ده لمستوى قرآن معيّن بس (فاضي = الكل)
     if (!quran && d.ch) o.ch = 1;   // v5.23: البند مش ظاهر في جدول الشهادة
     if (!quran && norm_(d.cl)) o.cl = norm_(d.cl).slice(0, 40);   // v5.23: اسمه في الشهادة
-    var mn = num_(d.min), mx = num_(d.max), q = preset[n];
+    var mn = num_(d.min), mx = num_(d.max), q = preset[n], stp0 = num_(d.step);
     if (mn !== null || mx !== null) {          // سلّم خاص بالبند
-      checkScale_(mn, mx, n);
-      o.min = mn; o.max = mx; o.labels = (d.labels || []).slice(0, mx - mn + 1).map(function (t) { return norm_(t).slice(0, 100); });
+      checkItemScale_(mn, mx, stp0, n);   // v5.49
+      o.min = mn; o.max = mx; o.labels = (d.labels || []).slice(0, lvCount_(mn, mx)).map(function (t) { return norm_(t).slice(0, 100); });
     } else if (quran && q) { o.min = q.min; o.max = q.max; o.labels = q.labels.slice(); }   // بنود دليل القرآن بسلّمها
-    var lv = o.min !== undefined ? o.max - o.min + 1 : nLv;
+    var lv = o.min !== undefined ? lvCount_(o.min, o.max) : nLv;
     var rub = (d.rub || []).slice(0, lv).map(function (t) { return norm_(t).slice(0, 400); });
     if (rub.some(String)) { while (rub.length < lv) rub.push(''); o.rub = rub; }
     if (norm_(d.tpl)) o.tpl = norm_(d.tpl).slice(0, 20);

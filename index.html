@@ -1645,7 +1645,7 @@ function asmtForm(a) {
   call('asmtMeta', [ME.code], function (m) {
     var QP = m.quranPreset || [], TP = m.templates || [], SN = m.scaleNames || {};
     var tplOf = function (k) { return TP.filter(function (t) { return t.key === k; })[0]; };
-    var nLv = function () { return Math.max(0, Number(x.max) - Number(x.min) + 1); };
+    var nLv = function () { return Math.max(0, Math.floor(Number(x.max) - Number(x.min) + 1e-9) + 1); };
     var fit = function (arr, n) { arr = (arr || []).slice(0, n); while (arr.length < n) arr.push(''); return arr; };
     // v5.18: الامتحان generic — أجزاء (أسئلة) وجوه كل جزء بنود. كل بند ليه درجته وسلّمه (سلّم التقييم أو سلّم خاص)
     var item = function (d) { d = d || {}; var own = d.min !== '' && d.min != null && d.max !== '' && d.max != null;
@@ -1668,7 +1668,7 @@ function asmtForm(a) {
               min: a ? a.min : 1, max: a ? a.max : 4, labels: a ? (a.labels || []).slice() : (SN[4] || []).slice(),
               levels: a ? a.levels.slice() : [], classes: a ? a.classes.slice() : [], status: a ? a.status : 'مفتوح', secs: secs };
     ST.af = x;
-    var lvOf = function (d) { return d.own ? Math.max(0, Number(d.max) - Number(d.min) + 1) : nLv(); };
+    var lvOf = function (d) { return d.own ? Math.max(0, Math.floor(Number(d.max) - Number(d.min) + 1e-9) + 1) : nLv(); };   // v5.49: أعلى درجة ممكن تبقى بكسر (1.5)
     var minOf = function (d) { return d.own ? Number(d.min) : Number(x.min); };
     var applyTpl = function (d) { var t = tplOf(d.tpl), n = lvOf(d); if (t && (n === 4 || n === 5)) d.rub = (n === 4 ? t.l4 : t.l5).slice(); };
     var itemAt = function (ref) { var p = String(ref).split('.'); return x.secs[Number(p[0])].items[Number(p[1])]; };
@@ -1723,8 +1723,8 @@ function asmtForm(a) {
               (d.ch ? '' : '<input type="text" data-dcl="' + ref + '" value="' + esc(d.cl) + '" placeholder="اسمه في الشهادة (فاضي = ' + esc(d.name || 'اسم البند') + ')" style="flex:1">') + '</div>' : '') +
             '<div class="chips" style="margin-top:6px"><button type="button" class="chip' + (!d.own ? ' on' : '') + '" data-own="' + ref + '" data-v="0">سلّم التقييم (' + x.min + '–' + x.max + ')</button><button type="button" class="chip' + (d.own ? ' on' : '') + '" data-own="' + ref + '" data-v="1">سلّم خاص</button></div>' +
             '<div class="chips" style="margin-top:6px"><span class="sub" style="margin:0 4px 0 0">الكسور:</span>' + [[1, 'أرقام صحيحة'], [0.5, 'نص (½)'], [0.25, 'ربع (¼)']].map(function (o) { return '<button type="button" class="chip' + (d.step === o[0] ? ' on' : '') + '" data-step="' + ref + '" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
-            (d.own ? '<div class="row" style="margin-top:6px"><div class="f" style="margin:0"><label class="lb">من:</label><input type="number" data-omin="' + ref + '" value="' + esc(d.min) + '"></div><div class="f" style="margin:0"><label class="lb">لـ:</label><input type="number" data-omax="' + ref + '" value="' + esc(d.max) + '"></div></div>' +
-              labs.slice(0, 11).map(function (z, j) { return '<div class="row" style="align-items:center;margin:3px 0"><b style="flex:0 0 26px;text-align:center">' + (mn + j) + '</b><input type="text" data-olab="' + ref + '|' + j + '" value="' + esc(z) + '" placeholder="اسم الدرجة (زي: ممتاز)"></div>'; }).join('') : '') +
+            (d.own ? '<div class="row" style="margin-top:6px"><div class="f" style="margin:0"><label class="lb">من:</label><input type="number" step="1" min="0" data-omin="' + ref + '" value="' + esc(d.min) + '"></div><div class="f" style="margin:0"><label class="lb">لـ:</label><input type="number" step="any" min="0" inputmode="decimal" data-omax="' + ref + '" value="' + esc(d.max) + '"></div></div>' +
+              labs.slice(0, 21).map(function (z, j) { return '<div class="row" style="align-items:center;margin:3px 0"><b style="flex:0 0 26px;text-align:center">' + (mn + j) + '</b><input type="text" data-olab="' + ref + '|' + j + '" value="' + esc(z) + '" placeholder="اسم الدرجة (زي: ممتاز)"></div>'; }).join('') : '') +
             '<div class="row" style="margin-top:6px;align-items:center"><select data-tp="' + ref + '" style="flex:1">' + opts(TP.map(function (z) { return { v: z.key, l: '📐 ' + z.name }; }), d.tpl, '📐 قالب لمعاني الدرجات (اختياري)') + '</select></div>' +
             (t ? '<div class="sub" style="margin:2px 0 0">الإطار: ' + esc(t.frame) + (lv !== 4 && lv !== 5 ? ' — <span style="color:var(--warn)">القوالب للسلّم 4 أو 5 بس</span>' : '') + '</div>' : '') +
             '<details class="scl" style="margin:6px 0 0"' + (filled ? ' open' : '') + '><summary>معنى كل درجة في البند ده (' + filled + '/' + lv + ')</summary>' +
