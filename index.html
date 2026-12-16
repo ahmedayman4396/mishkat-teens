@@ -227,7 +227,7 @@ function main(h) { $('main').innerHTML = h; window.scrollTo(0, 0); }
 function loading() { main('<div class="panel loading">جاري التحميل…</div>'); }
 
 // ---------- هوية القسم ----------
-var BRANDS = { teens: { name: 'مشكاة Teens', color: '#007baf' }, dar: { name: 'دار مشكاة', color: '#1b95cc' } };
+var BRANDS = { teens: { name: 'مشكاة Teens', color: '#007baf' }, dar: { name: SITE === 'online' ? 'دار مشكاة أونلاين' : 'دار مشكاة', color: '#1b95cc' } };   // v5.52
 function brand(sec) {
   var all = ME && ME.sections || [];
   if (!sec && all.length > 1) {   // v5.17: حساب على القسمين = اللوجوين مع بعض
