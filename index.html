@@ -2561,10 +2561,25 @@ function certDrawTable(d, s, kind) {
     };
     var v0 = ((d.vals || {})[s.code] || {})[kind] || {}, ex = (t.extra || []).filter(function (e) { return e.kinds.indexOf(kind) !== -1; }).map(function (e) { return e.label + ': ' + (e.type === 'text' ? e.text : (v0[e.key] || '—')); });
     var note = F(t.note), more = (ex.length ? 48 : 0) + (note ? 48 : 0);
-    var avail = H - 210 - more - (iy + 60), side = cCols.length <= 4, gap = 40, hh = side ? Math.min(320, avail - 40) : Math.min(240, (avail - 80) / 2), top = iy + 60 + Math.max(0, (avail - (side ? hh : hh * 2 + 40)) / 3);
-    if (side) { var tw = (W - 200 - gap) / 2; table(W - 100 - tw, top, tw, F(tt.quran), qCols, hh); if (cCols.length) table(100, top, tw, F(tt.content), cCols, hh); }
-    else { table(100, top, W - 200, F(tt.quran), qCols, hh); table(100, top + hh + 40, W - 200, F(tt.content), cCols, hh); }
-    var by = top + (side ? hh : hh * 2 + 40) + 50;
+    // v5.54: «لوحتين جنب بعض» — كل قسم قائمة (المعيار ← التقدير) بدل الجدولين اللي فوق بعض، ولو مفيش محتوى لوحة القرآن في النص
+    var top = iy + 56, avail = H - 200 - more - top, gap = 44, pw = (W - 200 - gap) / 2, hd = 62, mx = Math.max(qCols.length, cCols.length, 1);
+    var rh = Math.min(74, (avail - hd - 20) / mx), ph = hd + rh * mx;
+    var rect = function (px, py, pw2, ph2, r2) { x.beginPath(); x.moveTo(px + r2, py); x.arcTo(px + pw2, py, px + pw2, py + ph2, r2); x.arcTo(px + pw2, py + ph2, px, py + ph2, r2); x.arcTo(px, py + ph2, px, py, r2); x.arcTo(px, py, px + pw2, py, r2); x.closePath(); };
+    var panel = function (x0, title, cs) {
+      var n = Math.max(1, cs.length), r = (ph - hd) / n;
+      x.save(); rect(x0, top, pw, ph, 24); x.clip(); x.fillStyle = th.c[1]; x.fillRect(x0, top, pw, hd);
+      cs.forEach(function (c, i) { if (i === cs.length - 1) { x.fillStyle = '#eef8fd'; x.fillRect(x0, top + hd + r * i, pw, r); } }); x.restore();
+      rect(x0, top, pw, ph, 24); x.strokeStyle = th.c[1]; x.lineWidth = 4; x.stroke();
+      x.textBaseline = 'middle'; x.textAlign = 'center'; fit(title, 32, 900, pw - 40); x.fillStyle = '#fff'; x.fillText(title, x0 + pw / 2, top + hd / 2 + 2);
+      cs.forEach(function (c, i) { var ry = top + hd + r * i, cy = ry + r / 2, last = i === cs.length - 1;
+        if (i) { x.strokeStyle = '#cdeaf7'; x.lineWidth = 2; x.beginPath(); x.moveTo(x0 + 24, ry); x.lineTo(x0 + pw - 24, ry); x.stroke(); }
+        x.textAlign = 'right'; fit(String(c[0]), last ? 30 : 28, last ? 900 : 700, pw - 200); x.fillStyle = last ? th.title : th.ink; x.fillText(String(c[0]), x0 + pw - 36, cy + 2);
+        var v = c[1] || '—', col = CERT_GCOL[v] || '#999', bw = 96, bh = Math.min(52, r - 18), bx = x0 + 36, by2 = cy - bh / 2;
+        x.save(); x.globalAlpha = 0.13; x.fillStyle = col; rect(bx, by2, bw, bh, bh / 2); x.fill(); x.restore();
+        x.textAlign = 'center'; x.font = '900 ' + Math.round(Math.min(40, bh * 0.8)) + 'px ' + CERT_FONT; x.fillStyle = col; x.direction = 'ltr'; x.fillText(v, bx + bw / 2, cy + 3); x.direction = 'rtl'; });
+      x.textBaseline = 'alphabetic'; };
+    panel(cCols.length ? W - 100 - pw : (W - pw) / 2, F(tt.quran), qCols); if (cCols.length) panel(100, F(tt.content), cCols);
+    var by = top + ph + 50;
     // خانات زيادة (زي السلوك) + السطر الإضافي
     if (ex.length) { x.textAlign = 'center'; fit(ex.join('   •   '), 32, 700, W - 260); x.fillStyle = th.ink; x.fillText(ex.join('   •   '), W / 2, by); by += 48; }
     if (note) { x.textAlign = 'center'; fit(note, 32, 700, W - 300); x.fillStyle = th.title; x.fillText(note, W / 2, by); by += 48; }
