@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حضور المربين - دار مشكاة</title>
+<link rel="icon" href="logo-dar.svg">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--pri:#069ade;--pri2:#0587c4;--ink:#0b3c5d;--lime:#c5cf35;--bg:#f3f8fb;--card:#fff;--line:#dbe7ee;--mut:#5f7685;
+    --P:#2e9e4f;--S:#069ade;--A:#ef8f00;--X:#d23c3c;--C:#8d8d8d}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+  header{background:#fff;color:var(--ink);padding:8px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:3px solid var(--lime)}
+  header .logo{height:42px;width:auto}
+  header h1{font-size:17px;margin:0;flex:1;white-space:nowrap;color:var(--ink)}
+  header .who{font-size:13px;color:var(--mut)}
+  header button{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .login-logo{width:220px;max-width:80%;margin:4px auto 10px;display:block}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+  .chip{background:#eaf5fc;color:var(--ink);border-radius:20px;padding:3px 12px;font-size:13px}
+  .codebox{font-family:monospace;font-size:15px;letter-spacing:2px;background:#f6fae6;padding:2px 8px;border-radius:5px}
+  h3.sec{margin:0 0 10px;font-size:15px;color:var(--ink)}
+  nav{display:flex;gap:4px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}
+  nav button{background:transparent;border:0;color:var(--mut);font-weight:600;white-space:nowrap}
+  nav button.on{background:var(--pri);color:#fff}
+  main{padding:14px;max-width:1300px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+  label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut);font-weight:600}
+  input,select,textarea{font-family:inherit;font-size:14px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;min-width:0}
+  button{font-family:inherit;font-size:14px;padding:7px 14px;border-radius:7px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button.pri{background:var(--pri);color:#fff;border-color:var(--pri)}
+  button.pri:hover{background:var(--pri2)}
+  button.ghost{border-color:transparent;color:var(--mut)}
+  button:disabled{opacity:.5;cursor:default}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}
+  th{background:#eaf5fc;font-size:12px;color:var(--ink);position:sticky;top:0}
+  .scroll{overflow:auto;max-height:70vh}
+  .st{display:flex;gap:4px;flex-wrap:wrap}
+  .st button{padding:4px 9px;font-size:12px}
+  .st button.on[data-v="حضر"]{background:var(--P);color:#fff;border-color:var(--P)}
+  .st button.on[data-v="اعتذر بإبلاغ"]{background:var(--A);color:#fff;border-color:var(--A)}
+  .st button.on[data-v="غاب بدون إبلاغ"]{background:var(--X);color:#fff;border-color:var(--X)}
+  .st button.on[data-v="الحلقة ملغية"]{background:var(--C);color:#fff;border-color:var(--C)}
+  tr.saved td:first-child{border-right:3px solid var(--P)}
+  tr.dirty td:first-child{border-right:3px solid var(--A)}
+  .muted{color:var(--mut);font-size:12px}
+  .pill{display:inline-block;padding:1px 6px;border-radius:5px;font-size:11px;color:#fff;margin:1px;font-weight:700;min-width:18px;text-align:center}
+  .pill.P{background:var(--P)}.pill.S{background:var(--S)}.pill.A{background:var(--A)}.pill.X{background:var(--X)}.pill.C{background:var(--C)}
+  .mq{font-size:10px;color:var(--mut)}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin-top:8px}
+  .tot{font-weight:700;text-align:center}
+  .grp td{background:#eef3f5;font-weight:700}
+  #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2b31;color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:9;max-width:90vw}
+  #toast.err{background:var(--X)}
+  #login{max-width:360px;margin:12vh auto;text-align:center}
+  #login input{width:100%;text-align:center;font-size:20px;letter-spacing:4px;margin:12px 0}
+  .hide{display:none!important}
+  .modal{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;z-index:8}
+  .modal .card{width:min(520px,94vw);max-height:90vh;overflow:auto}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:700px){
+    .grid2{grid-template-columns:1fr}
+    #sessTable td:nth-child(5),#sessTable th:nth-child(5){display:none}
+  }
+  @media print{header,nav,.noprint{display:none!important}.card{border:0}.scroll{max-height:none;overflow:visible}}
+</style>
+</head>
+<body>
+
+<div id="login" class="card">
+  <img class="login-logo" src="logo-dar.svg" alt="دار مشكاة">
+  <h2 style="margin:0;color:var(--ink)">حضور المربين</h2>
+  <div class="muted">دار مشكاة • مشكاة Teens</div>
+  <input id="code" type="password" inputmode="numeric" autocomplete="off" placeholder="الكود">
+  <button class="pri" style="width:100%" onclick="login()">دخول</button>
+  <div id="loginErr" class="muted" style="color:var(--X);margin-top:8px"></div>
+</div>
+
+<div id="app" class="hide">
+  <header>
+    <img class="logo" src="logo-dar.svg" alt="دار مشكاة">
+    <h1>حضور المربين</h1>
+    <span class="who" id="who"></span>
+    <button onclick="logout()">خروج</button>
+  </header>
+  <nav id="nav"></nav>
+  <main>
+
+    <!-- تسجيل الحلقات -->
+    <section id="t-sess" class="tab">
+      <div class="card bar">
+        <label>الترم<select id="sTerm" onchange="autoWeek('s')"></select></label>
+        <label>الفرع<select id="sBranch"></select></label>
+        <label>القسم<select id="sDept"></select></label>
+        <label>التاريخ<input type="date" id="sDate" onchange="autoWeek('s')"></label>
+        <label>الأسبوع<select id="sWeek"></select></label>
+        <button class="pri" onclick="loadSess()">اعرض</button>
+      </div>
+      <div class="card hide" id="sessCard">
+        <div class="bar noprint" style="margin-bottom:10px;justify-content:space-between">
+          <div class="bar">
+            <button onclick="allPresent()">✓ الباقي حضر</button>
+            <button onclick="addSessRow()">+ صف (مجموعة تانية)</button>
+          </div>
+          <div class="bar">
+            <span class="muted" id="sessInfo"></span>
+            <button class="pri" id="sessSave" onclick="saveSess()">حفظ</button>
+          </div>
+        </div>
+        <div class="scroll">
+          <table id="sessTable">
+            <thead><tr><th>المربي</th><th>المجموعة</th><th>الحالة</th><th>البديل</th><th>ساعات</th><th>ملاحظات</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="muted" style="margin-top:8px">الحلقة اللي نزل فيها بديل بتتحسب للبديل. الساعات بتتملى لوحدها من مدة الحلقة في تاب «الترمات» لو فاضية.</div>
+      </div>
+    </section>
+
+    <!-- المقرأة -->
+    <section id="t-mq" class="tab hide">
+      <div class="card bar">
+        <label>الترم<select id="mTerm" onchange="autoWeek('m')"></select></label>
+        <label>الفرع<select id="mBranch"></select></label>
+        <label>القسم<select id="mDept"></select></label>
+        <label>التاريخ<input type="date" id="mDate" onchange="autoWeek('m')"></label>
+        <label>الأسبوع<select id="mWeek"></select></label>
+        <button class="pri" onclick="loadMq()">اعرض</button>
+      </div>
+      <div class="card hide" id="mqCard">
+        <div class="bar noprint" style="margin-bottom:10px;justify-content:space-between">
+          <div class="bar">
+            <button onclick="mqAllPresent()">✓ الباقي حضر</button>
+            <label style="flex-direction:row;align-items:center;gap:6px">ساعات للكل<input id="mqAllHours" type="number" step="0.5" min="0" style="width:80px"></label>
+            <button onclick="mqFillHours()">طبّق</button>
+          </div>
+          <button class="pri" onclick="saveMq()">حفظ</button>
+        </div>
+        <div class="scroll">
+          <table id="mqTable">
+            <thead><tr><th>المربي</th><th>الحضور</th><th>الساعات</th><th>ملاحظات</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- المربين -->
+    <section id="t-coaches" class="tab hide">
+      <div class="card">
+        <div class="bar" style="justify-content:space-between;margin-bottom:10px">
+          <input id="cSearch" placeholder="بحث بالاسم…" oninput="renderCoaches()">
+          <button class="pri canEdit" onclick="editCoach()">+ مربي جديد</button>
+        </div>
+        <div class="scroll">
+          <table id="cTable">
+            <thead><tr><th>الاسم</th><th>الفرع</th><th>القسم</th><th>التعاقد</th><th>المنسق</th><th>البداية</th><th>الحالة</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- التقرير الأسبوعي -->
+    <section id="t-rep" class="tab hide">
+      <div class="card bar noprint">
+        <label>الترم<select id="rTerm"></select></label>
+        <label>الفرع<select id="rBranch"></select></label>
+        <label>القسم<select id="rDept"></select></label>
+        <button class="pri" onclick="loadRep()">اعرض</button>
+        <button onclick="csv('repTable','حضور-أسبوعي')">تنزيل CSV</button>
+        <button onclick="print()">طباعة</button>
+      </div>
+      <div class="card hide" id="repCard">
+        <div class="muted" id="repInfo"></div>
+        <div class="scroll"><table id="repTable"></table></div>
+        <div class="legend">
+          <span><span class="pill P">ح</span> حضر</span><span><span class="pill S">ب</span> نزل بديل</span>
+          <span><span class="pill A">ع</span> اعتذر بإبلاغ</span><span><span class="pill X">غ</span> غاب بدون إبلاغ</span>
+          <span><span class="pill C">م</span> ملغية</span><span class="mq">م✓ = حضر المقرأة</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- التقرير الشهري -->
+    <section id="t-month" class="tab hide">
+      <div class="card bar noprint">
+        <label>الشهر<input type="month" id="moMonth"></label>
+        <label>الفرع<select id="moBranch"></select></label>
+        <label>القسم<select id="moDept"></select></label>
+        <button class="pri" onclick="loadMonth()">اعرض</button>
+        <button onclick="csv('moTable','تقرير-شهري')">تنزيل CSV</button>
+        <button onclick="print()">طباعة</button>
+      </div>
+      <div class="card hide" id="moCard">
+        <div class="muted" id="moInfo"></div>
+        <div id="moSum" style="margin:10px 0"></div>
+        <div class="scroll"><table id="moTable"></table></div>
+      </div>
+    </section>
+
+    <!-- الإعدادات (أدمن) -->
+    <section id="t-set" class="tab hide">
+      <div class="card">
+        <h3 class="sec">لينك التطبيق</h3>
+        <div class="bar"><input id="appUrl" readonly style="flex:1;min-width:220px;direction:ltr"><button onclick="copyText($('appUrl').value)">نسخ</button></div>
+      </div>
+      <div class="card">
+        <div class="bar" style="justify-content:space-between;margin-bottom:10px">
+          <h3 class="sec">المستخدمين والأكواد</h3>
+          <button class="pri" onclick="editUser()">+ مستخدم جديد</button>
+        </div>
+        <div class="scroll"><table id="uTable">
+          <thead><tr><th>الاسم</th><th>الدور</th><th>القسم</th><th>الفرع</th><th>الإيميل</th><th>الكود</th><th>الحالة</th><th></th></tr></thead>
+          <tbody></tbody></table></div>
+        <div class="muted" style="margin-top:6px">الإيميل مهم للـ HR والمديرين عشان التقرير الشهري يوصلهم. «نسخ الرسالة» بتنسخ اللينك والكود جاهزين تبعتهم واتساب.</div>
+      </div>
+      <div class="card">
+        <div class="bar" style="justify-content:space-between;margin-bottom:10px">
+          <h3 class="sec">الترمات</h3>
+          <button class="pri" onclick="editTerm()">+ ترم جديد</button>
+        </div>
+        <div class="scroll"><table id="tTable">
+          <thead><tr><th>الترم</th><th>القسم</th><th>تاريخ البداية</th><th>الأسابيع</th><th>مدة الحلقة (ساعات)</th><th></th></tr></thead>
+          <tbody></tbody></table></div>
+      </div>
+      <div class="card">
+        <h3 class="sec">الفروع والأقسام</h3>
+        <div class="grid2">
+          <div><b>الفروع</b><div class="chips" id="brChips"></div>
+            <div class="bar"><input id="newBranch" placeholder="فرع جديد"><button onclick="addItem('الفروع','newBranch')">إضافة</button></div></div>
+          <div><b>الأقسام</b><div class="chips" id="dpChips"></div>
+            <div class="bar"><input id="newDept" placeholder="قسم جديد"><button onclick="addItem('الأقسام','newDept')">إضافة</button></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 class="sec">التقرير الشهري في الشيت</h3>
+        <div class="muted" style="margin-bottom:8px">بيتعمل لوحده يوم 25 من كل شهر الساعة 9 الصبح ويتبعت للـ HR والمديرين. ممكن تعمله دلوقتي لأي شهر.</div>
+        <div class="bar">
+          <label>الشهر<input type="month" id="runMonth"></label>
+          <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="runSend"> ابعته بالإيميل كمان</label>
+          <button class="pri" onclick="runMonthly()">اعمل التقرير</button>
+        </div>
+        <div id="runMsg" class="muted" style="margin-top:8px"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div id="coachModal" class="modal hide" onclick="if(event.target===this)closeModal()">
+  <div class="card">
+    <h3 style="margin-top:0" id="cmTitle">مربي</h3>
+    <div class="grid2">
+      <label>الاسم<input id="cmName"></label>
+      <label>نوع التعاقد<select id="cmType"></select></label>
+      <label>الفرع<select id="cmBranch"></select></label>
+      <label>القسم<select id="cmDept"></select></label>
+      <label>المنسق المسؤول<input id="cmCoord" list="coordList"></label>
+      <label>تاريخ البداية<input type="date" id="cmStart"></label>
+      <label>الحالة<select id="cmStatus"></select></label>
+      <label>ملاحظات<input id="cmNotes"></label>
+    </div>
+    <datalist id="coordList"></datalist>
+    <div class="bar" style="justify-content:flex-end;margin-top:14px">
+      <button class="ghost" onclick="closeModal()">إلغاء</button>
+      <button class="pri" onclick="saveCoach()">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<div id="userModal" class="modal hide" onclick="if(event.target===this)this.classList.add('hide')">
+  <div class="card">
+    <h3 style="margin-top:0" id="umTitle">مستخدم</h3>
+    <div class="grid2">
+      <label>الاسم<input id="umName"></label>
+      <label>الدور<select id="umRole"><option>منسق</option><option>HR</option><option>مدير</option><option>أدمن</option></select></label>
+      <label>القسم<select id="umDept"></select></label>
+      <label>الفرع<select id="umBranch"></select></label>
+      <label>الإيميل<input id="umEmail" type="email" style="direction:ltr"></label>
+      <label>الحالة<select id="umActive"><option value="1">نشط</option><option value="0">متوقف</option></select></label>
+    </div>
+    <label style="flex-direction:row;align-items:center;gap:6px;margin-top:10px" id="umNewCodeWrap"><input type="checkbox" id="umNewCode"> اعمل كود جديد (القديم هيبطل)</label>
+    <div class="muted" style="margin-top:6px">المنسق بيسجّل للقسم والفرع بتوعه بس. الـ HR والمدير بيشوفوا بس. «الكل» = كل الأقسام أو الفروع.</div>
+    <div class="bar" style="justify-content:flex-end;margin-top:14px">
+      <button class="ghost" onclick="$('userModal').classList.add('hide')">إلغاء</button>
+      <button class="pri" onclick="saveUser()">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<div id="termModal" class="modal hide" onclick="if(event.target===this)this.classList.add('hide')">
+  <div class="card">
+    <h3 style="margin-top:0" id="tmTitle">ترم</h3>
+    <div class="grid2">
+      <label>اسم الترم<input id="tmTerm" placeholder="مثلاً D26-2" style="direction:ltr"></label>
+      <label>القسم<select id="tmDept"></select></label>
+      <label>تاريخ البداية<input type="date" id="tmStart"></label>
+      <label>عدد الأسابيع<input type="number" id="tmWeeks" min="1" max="30" value="14"></label>
+      <label>مدة الحلقة (ساعات)<input type="number" id="tmHours" min="0" step="0.5"></label>
+    </div>
+    <div class="muted" style="margin-top:6px">تاريخ البداية بيخلّي الأسبوع يتحسب لوحده، ومدة الحلقة بتملى ساعات كل حلقة لوحدها.</div>
+    <div class="bar" style="justify-content:flex-end;margin-top:14px">
+      <button class="ghost" onclick="$('termModal').classList.add('hide')">إلغاء</button>
+      <button class="pri" onclick="saveTerm()">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const KEY = 'hr_code';
+const ALL = 'الكل';
+let CODE = '', B = null, sessRows = [], mqRows = [], editingCoach = null;
+
+/* ---------- API ---------- */
+const API_URL = 'https://script.google.com/macros/s/AKfycbycfOf4aezq3b2ORdo9_WsBi3iHdP6VZtFznJF-yubtRhMIOYpGORPqLx-c5soE2x49_g/exec';
+function call(action, payload){
+  return fetch(API_URL, { method:'POST', credentials:'omit', headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify({code: CODE, action, payload: payload || {}}) })
+    .then(r => { if(!r.ok) throw new Error('السيرفر مش بيرد، جرّب تاني'); return r.json(); },
+          () => { throw new Error('مفيش اتصال بالإنترنت أو السيرفر مش بيرد'); })
+    .then(r => { if(!r.ok) throw new Error(r.error); return r.data; });
+}
+function toast(msg, err){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block';
+  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', err ? 5000 : 2500);
+}
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const opts = (arr, sel, blank) => (blank != null ? `<option value="">${blank}</option>` : '') +
+  arr.map(v => `<option${v === sel ? ' selected' : ''}>${esc(v)}</option>`).join('');
+
+/* ---------- Login ---------- */
+async function login(saved){
+  CODE = saved || $('code').value.trim();
+  if(!CODE) return;
+  $('loginErr').textContent = 'جاري الدخول…';
+  try{
+    B = await call('bootstrap');
+    try{ localStorage.setItem(KEY, CODE); }catch(e){}
+    $('login').classList.add('hide'); $('app').classList.remove('hide');
+    init();
+  }catch(e){
+    $('loginErr').textContent = e.message;
+    try{ localStorage.removeItem(KEY); }catch(_){}
+  }
+}
+function logout(){ try{ localStorage.removeItem(KEY); }catch(e){} location.reload(); }
+$('code').addEventListener('keydown', e => { if(e.key === 'Enter') login(); });
+
+/* ---------- Init ---------- */
+function canEdit(){ return B.user.role === 'admin' || B.user.role === 'coord'; }
+function myBranches(withAll){ const b = B.user.branch === ALL ? B.lists.branches : [B.user.branch]; return withAll && b.length > 1 ? [ALL].concat(b) : b; }
+function myDepts(withAll){ const d = B.user.dept === ALL ? B.lists.depts : [B.user.dept]; return withAll && d.length > 1 ? [ALL].concat(d) : d; }
+
+function init(){
+  const roleName = {admin:'أدمن', coord:'منسق', hr:'HR', director:'مدير'}[B.user.role];
+  $('who').textContent = `${B.user.name} • ${roleName}` + (B.user.dept !== ALL ? ' • ' + B.user.dept : '') + (B.user.branch !== ALL ? ' • ' + B.user.branch : '');
+  const tabs = canEdit()
+    ? [['sess','تسجيل الحلقات'],['mq','المقرأة'],['coaches','المربين'],['rep','التقرير الأسبوعي'],['month','التقرير الشهري']]
+    : [['month','التقرير الشهري'],['rep','التقرير الأسبوعي'],['coaches','المربين']];
+  if(B.user.role === 'admin') tabs.push(['set','الإعدادات']);
+  $('nav').innerHTML = tabs.map(t => `<button data-t="${t[0]}" onclick="show('${t[0]}')">${t[1]}</button>`).join('');
+  document.querySelectorAll('.canEdit').forEach(el => el.classList.toggle('hide', !canEdit()));
+
+  const terms = B.lists.terms.slice().reverse();
+  ['sTerm','mTerm','rTerm'].forEach(id => $(id).innerHTML = opts(terms));
+  ['sBranch','mBranch'].forEach(id => $(id).innerHTML = opts(myBranches()));
+  ['sDept','mDept'].forEach(id => $(id).innerHTML = opts(myDepts()));
+  ['rBranch','moBranch'].forEach(id => $(id).innerHTML = opts(myBranches(true)));
+  ['rDept','moDept'].forEach(id => $(id).innerHTML = opts(myDepts(true)));
+  const today = new Date(); const iso = d => new Date(d.getTime() - d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  $('sDate').value = $('mDate').value = iso(today);
+  // الشهر الافتراضي: اللي فترته فيها النهارده (من يوم 25 بيبدأ الشهر الجاي)
+  const m = new Date(today.getFullYear(), today.getMonth() + (today.getDate() >= B.monthDay ? 1 : 0), 1);
+  $('moMonth').value = m.getFullYear() + '-' + String(m.getMonth()+1).padStart(2,'0');
+  autoWeek('s'); autoWeek('m');
+  $('cmType').innerHTML = opts(B.lists.contracts, '', '—');
+  $('cmBranch').innerHTML = opts(myBranches());
+  $('cmDept').innerHTML = opts(myDepts());
+  $('cmStatus').innerHTML = opts(B.lists.coachStatus);
+  $('coordList').innerHTML = B.lists.coords.map(c => `<option value="${esc(c)}">`).join('');
+  renderCoaches();
+  show(tabs[0][0]);
+}
+function show(t){
+  document.querySelectorAll('.tab').forEach(s => s.classList.add('hide'));
+  $('t-' + t).classList.remove('hide');
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  if(t === 'set') loadAdmin();
+}
+function termInfo(term){ return B.terms.find(t => t.term === term) || {weeks:14, start:'', hours:''}; }
+function autoWeek(p){
+  const ti = termInfo($(p + 'Term').value), w = $(p + 'Week'), cur = w.value;
+  w.innerHTML = Array.from({length: ti.weeks}, (_, i) => `<option>${i+1}</option>`).join('');
+  w.value = cur || '1';
+  const d = $(p + 'Date').value;
+  if(ti.start && d){
+    const n = Math.floor((new Date(d) - new Date(ti.start)) / 864e5 / 7) + 1;
+    if(n >= 1 && n <= ti.weeks) w.value = String(n);
+  }
+}
+function coachesFor(branch, dept){
+  return B.coaches.filter(c => c.branch === branch && (!dept || c.dept === dept) && c.status !== 'متوقف')
+    .map(c => c.name).sort((a,b) => a.localeCompare(b,'ar'));
+}
+
+/* ---------- Sessions ---------- */
+function sessCtx(){ return {term:$('sTerm').value, week:$('sWeek').value, branch:$('sBranch').value, dept:$('sDept').value, date:$('sDate').value}; }
+async function loadSess(){
+  const ctx = sessCtx();
+  $('sessInfo').textContent = 'جاري التحميل…';
+  try{
+    const saved = await call('weekSessions', ctx);
+    const names = coachesFor(ctx.branch, ctx.dept);
+    const have = new Set(saved.map(s => s.coach));
+    sessRows = saved.map(s => Object.assign({}, s, {origKey: s.key, saved: true}))
+      .concat(names.filter(n => !have.has(n)).map(n => ({coach:n, group:'', status:'', sub:'', hours:'', notes:''})));
+    sessRows.sort((a,b) => a.coach.localeCompare(b.coach,'ar'));
+    $('sessCard').classList.remove('hide');
+    renderSess();
+    if(!names.length) toast('مفيش مربين نشطين في القسم والفرع دول. ضيفهم من تاب «المربين».', true);
+  }catch(e){ toast(e.message, true); $('sessInfo').textContent = ''; }
+}
+function renderSess(){
+  const ctx = sessCtx(), names = coachesFor(ctx.branch), statuses = B.lists.sessionStatus, defH = termInfo(ctx.term).hours;
+  $('sessTable').tBodies[0].innerHTML = sessRows.map((r, i) => {
+    const needSub = r.status === 'اعتذر بإبلاغ' || r.status === 'غاب بدون إبلاغ';
+    const coachCell = r.saved || !r.isNew ? `<b>${esc(r.coach)}</b>${r.by ? `<div class="muted">${esc(r.by)}</div>` : ''}`
+      : `<select onchange="setS(${i},'coach',this.value)">${opts(names, r.coach, 'اختار المربي')}</select>`;
+    return `<tr class="${r.dirty ? 'dirty' : r.saved ? 'saved' : ''}">
+      <td>${coachCell}</td>
+      <td><input value="${esc(r.group)}" placeholder="مثلاً بنات04" style="width:120px" onchange="setS(${i},'group',this.value)"></td>
+      <td><div class="st">${statuses.map(s => `<button data-v="${esc(s)}" class="${r.status === s ? 'on' : ''}" onclick="setS(${i},'status','${esc(s)}',true)">${esc(s)}</button>`).join('')}</div></td>
+      <td>${needSub ? `<select onchange="setS(${i},'sub',this.value)">${opts(names.filter(n => n !== r.coach), r.sub, 'من غير بديل')}</select>` : '<span class="muted">—</span>'}</td>
+      <td><input type="number" step="0.5" min="0" value="${esc(r.hours)}" placeholder="${esc(defH)}" style="width:70px" onchange="setS(${i},'hours',this.value)"></td>
+      <td><input value="${esc(r.notes)}" onchange="setS(${i},'notes',this.value)"></td>
+      <td>${r.saved ? `<button class="ghost" title="مسح" onclick="delSess(${i})">✕</button>` : ''}</td>
+    </tr>`;
+  }).join('');
+  const done = sessRows.filter(r => r.saved).length, dirty = sessRows.filter(r => r.dirty).length;
+  $('sessInfo').textContent = `متسجل ${done}` + (dirty ? ` • ${dirty} تعديل مش محفوظ` : '');
+}
+function setS(i, k, v, rerender){
+  const r = sessRows[i];
+  if(k === 'status' && r.status === v && !r.saved){ v = ''; }
+  r[k] = v; r.dirty = true;
+  if(k === 'status' && v !== 'اعتذر بإبلاغ' && v !== 'غاب بدون إبلاغ') r.sub = '';
+  if(rerender || k === 'coach') renderSess(); else { const tr = $('sessTable').tBodies[0].rows[i]; tr.className = 'dirty'; }
+}
+function allPresent(){ sessRows.forEach(r => { if(!r.status && r.coach){ r.status = 'حضر'; r.dirty = true; } }); renderSess(); }
+function addSessRow(){ sessRows.push({coach:'', group:'', status:'', sub:'', hours:'', notes:'', isNew:true, dirty:true}); renderSess(); }
+async function saveSess(){
+  const ctx = sessCtx();
+  if(!ctx.date) return toast('اختار تاريخ الحلقة', true);
+  const items = sessRows.filter(r => r.dirty && r.coach && r.status)
+    .map(r => ({coach:r.coach, group:r.group, status:r.status, sub:r.sub, hours:r.hours, notes:r.notes, origKey:r.origKey || ''}));
+  if(!items.length) return toast('مفيش تعديلات تتحفظ');
+  $('sessSave').disabled = true;
+  try{
+    const res = await call('saveSessions', Object.assign(ctx, {items}));
+    toast(`اتحفظ: ${res.added} جديد، ${res.updated} تعديل`);
+    await loadSess();
+  }catch(e){ toast(e.message, true); }
+  $('sessSave').disabled = false;
+}
+async function delSess(i){
+  const r = sessRows[i];
+  if(!confirm(`تمسح حلقة ${r.coach} ${r.group}؟`)) return;
+  try{ await call('deleteSession', {key:r.origKey}); toast('اتمسحت'); loadSess(); }catch(e){ toast(e.message, true); }
+}
+
+/* ---------- Maqraa ---------- */
+function mqCtx(){ return {term:$('mTerm').value, week:$('mWeek').value, branch:$('mBranch').value, dept:$('mDept').value, date:$('mDate').value}; }
+async function loadMq(){
+  const ctx = mqCtx();
+  try{
+    const saved = await call('weekMaqraa', ctx);
+    const map = {}; saved.forEach(m => map[m.coach] = m);
+    const names = coachesFor(ctx.branch, ctx.dept);
+    saved.forEach(m => { if(names.indexOf(m.coach) < 0) names.push(m.coach); });
+    mqRows = names.map(n => map[n] ? Object.assign({}, map[n], {saved:true}) : {coach:n, att:'', hours:'', notes:''});
+    $('mqCard').classList.remove('hide');
+    renderMq();
+  }catch(e){ toast(e.message, true); }
+}
+function renderMq(){
+  $('mqTable').tBodies[0].innerHTML = mqRows.map((r, i) => `<tr class="${r.dirty ? 'dirty' : r.saved ? 'saved' : ''}">
+    <td><b>${esc(r.coach)}</b>${r.by ? `<div class="muted">${esc(r.by)}</div>` : ''}</td>
+    <td><div class="st">${B.lists.maqraaStatus.map(s => `<button data-v="${esc(s)}" class="${r.att === s ? 'on' : ''}" onclick="setM(${i},'att','${esc(s)}',true)">${esc(s)}</button>`).join('')}</div></td>
+    <td><input type="number" step="0.5" min="0" value="${esc(r.hours)}" style="width:70px" ${r.att && r.att !== 'حضر' ? 'disabled' : ''} onchange="setM(${i},'hours',this.value)"></td>
+    <td><input value="${esc(r.notes)}" onchange="setM(${i},'notes',this.value)"></td>
+    <td>${r.saved ? `<button class="ghost" onclick="delMq(${i})">✕</button>` : ''}</td></tr>`).join('');
+}
+function setM(i, k, v, rerender){ mqRows[i][k] = v; mqRows[i].dirty = true; if(rerender) renderMq(); else $('mqTable').tBodies[0].rows[i].className = 'dirty'; }
+function mqAllPresent(){ mqRows.forEach(r => { if(!r.att){ r.att = 'حضر'; r.dirty = true; } }); renderMq(); }
+function mqFillHours(){ const h = $('mqAllHours').value; mqRows.forEach(r => { if(r.att === 'حضر' && !r.hours){ r.hours = h; r.dirty = true; } }); renderMq(); }
+async function saveMq(){
+  const ctx = mqCtx();
+  if(!ctx.date) return toast('اختار تاريخ المقرأة', true);
+  const items = mqRows.filter(r => r.dirty && r.att).map(r => ({coach:r.coach, att:r.att, hours:r.hours, notes:r.notes}));
+  if(!items.length) return toast('مفيش تعديلات تتحفظ');
+  try{ const res = await call('saveMaqraa', Object.assign(ctx, {items})); toast(`اتحفظ: ${res.added} جديد، ${res.updated} تعديل`); loadMq(); }
+  catch(e){ toast(e.message, true); }
+}
+async function delMq(i){
+  if(!confirm('تمسح تسجيل المقرأة ده؟')) return;
+  try{ await call('deleteMaqraa', {key: mqRows[i].key}); toast('اتمسح'); loadMq(); }catch(e){ toast(e.message, true); }
+}
+
+/* ---------- Coaches ---------- */
+function renderCoaches(){
+  const q = ($('cSearch').value || '').trim();
+  const list = B.coaches.filter(c => !q || c.name.indexOf(q) >= 0).sort((a,b) => (a.branch+a.dept+a.name).localeCompare(b.branch+b.dept+b.name,'ar'));
+  $('cTable').tBodies[0].innerHTML = list.map(c => `<tr${c.status === 'متوقف' ? ' style="opacity:.55"' : ''}>
+    <td><b>${esc(c.name)}</b></td><td>${esc(c.branch)}</td><td>${esc(c.dept)}</td>
+    <td>${c.type ? esc(c.type) : '<span style="color:var(--X)">مش متحدد</span>'}</td>
+    <td>${esc(c.coord)}</td><td>${esc(c.start)}</td><td>${esc(c.status)}</td>
+    <td>${canEdit() ? `<button class="ghost" onclick='editCoach(${JSON.stringify(c.name)})'>تعديل</button>` : ''}</td></tr>`).join('')
+    || '<tr><td colspan="8" class="muted">مفيش مربين لسه</td></tr>';
+}
+function editCoach(name){
+  const c = name ? B.coaches.find(x => x.name === name) : null;
+  editingCoach = c;
+  $('cmTitle').textContent = c ? 'تعديل مربي' : 'مربي جديد';
+  $('cmName').value = c ? c.name : ''; $('cmName').disabled = !!c;
+  $('cmType').value = c ? c.type : '';
+  $('cmBranch').value = c ? c.branch : myBranches()[0];
+  $('cmDept').value = c ? c.dept : myDepts()[0];
+  $('cmCoord').value = c ? c.coord : (B.user.role === 'coord' ? B.user.name : '');
+  $('cmStart').value = c ? c.start : '';
+  $('cmStatus').value = c ? c.status : 'نشط';
+  $('cmNotes').value = c ? c.notes : '';
+  $('coachModal').classList.remove('hide');
+}
+function closeModal(){ $('coachModal').classList.add('hide'); }
+async function saveCoach(){
+  const p = {name:$('cmName').value, type:$('cmType').value, branch:$('cmBranch').value, dept:$('cmDept').value,
+    coord:$('cmCoord').value, start:$('cmStart').value, status:$('cmStatus').value, notes:$('cmNotes').value, isNew: !editingCoach};
+  if(!p.type && !confirm('نوع التعاقد فاضي، والتقرير الشهري هيحطه «غير محدد». تكمّل؟')) return;
+  try{ B.coaches = await call('saveCoach', p); renderCoaches(); closeModal(); toast('اتحفظ'); }catch(e){ toast(e.message, true); }
+}
+
+/* ---------- Weekly report ---------- */
+const SYM = {P:'ح', S:'ب', A:'ع', X:'غ', C:'م'};
+async function loadRep(){
+  try{
+    const R = await call('report', {term:$('rTerm').value, branch:$('rBranch').value, dept:$('rDept').value});
+    $('repCard').classList.remove('hide');
+    $('repInfo').textContent = `${R.term} • ${R.branch} • ${R.dept} • اتعمل ${R.generated}`;
+    const wk = Array.from({length:R.weeks}, (_, i) => i + 1);
+    let h = `<thead><tr><th>المربي</th><th>الفرع</th><th>القسم</th>${wk.map(w => `<th class="tot">${w}</th>`).join('')}
+      <th class="tot">حلقات حضرها</th><th class="tot">منها بديل</th><th class="tot">نزل له بديل</th><th class="tot">اعتذر</th><th class="tot">غاب</th><th class="tot">ملغية</th><th class="tot">ساعات الحلقات</th><th class="tot">المقرأة</th><th class="tot">ساعات المقرأة</th></tr></thead><tbody>`;
+    h += R.rows.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.branch)}</td><td>${esc(r.dept)}</td>
+      ${wk.map((w, i) => `<td class="tot">${r.cells[i].map(c => `<span class="pill ${c.c}" title="${esc(c.t)}">${SYM[c.c]}</span>`).join('')}${r.mq[i] === 'P' ? '<div class="mq">م✓</div>' : r.mq[i] ? `<div class="mq">م${SYM[r.mq[i]]}</div>` : ''}</td>`).join('')}
+      <td class="tot">${r.tot.att}</td><td class="tot">${r.tot.asSub}</td><td class="tot">${r.tot.subbed}</td><td class="tot">${r.tot.apol}</td><td class="tot">${r.tot.absent}</td><td class="tot">${r.tot.canc}</td><td class="tot">${r.tot.sHours}</td><td class="tot">${r.tot.mq}</td><td class="tot">${r.tot.hours}</td></tr>`).join('');
+    $('repTable').innerHTML = h + '</tbody>';
+  }catch(e){ toast(e.message, true); }
+}
+
+/* ---------- Monthly report ---------- */
+async function loadMonth(){
+  try{
+    const R = await call('monthly', {month:$('moMonth').value, branch:$('moBranch').value, dept:$('moDept').value});
+    $('moCard').classList.remove('hide');
+    $('moInfo').innerHTML = `الفترة من <b>${R.from}</b> لحد <b>${R.to}</b> • ${esc(R.branch)} • ${esc(R.dept)} • اتعمل ${R.generated}` +
+      (R.undated ? ` • <span style="color:var(--X)">${R.undated} صف من غير تاريخ مش محسوبين</span>` : '');
+    $('moSum').innerHTML = `<table style="max-width:720px"><thead><tr><th>نوع التعاقد</th><th class="tot">المربين</th><th class="tot">الحلقات</th><th class="tot">ساعات الحلقات</th><th class="tot">المقرأة</th><th class="tot">ساعات المقرأة</th><th class="tot">الإجمالي</th></tr></thead><tbody>` +
+      R.groups.map(g => `<tr><td><b>${esc(g.type)}</b></td><td class="tot">${g.coaches}</td><td class="tot">${g.sessions}</td><td class="tot">${g.sHours}</td><td class="tot">${g.mq}</td><td class="tot">${g.mqHours}</td><td class="tot">${g.total}</td></tr>`).join('') + '</tbody></table>';
+    let h = `<thead><tr><th>المربي</th><th>الفرع</th><th>القسم</th><th>التعاقد</th><th class="tot">حلقات حضرها</th><th class="tot">منها بديل</th><th class="tot">ساعات الحلقات</th><th class="tot">المقرأة</th><th class="tot">ساعات المقرأة</th><th class="tot">إجمالي الساعات</th><th class="tot">اعتذر</th><th class="tot">غاب</th><th class="tot">ملغية</th><th class="tot">من غير ساعات</th></tr></thead><tbody>`;
+    let last = '';
+    R.rows.forEach(r => {
+      if(r.type !== last){ h += `<tr class="grp"><td colspan="14">${esc(r.type)}</td></tr>`; last = r.type; }
+      h += `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.branch)}</td><td>${esc(r.dept)}</td><td>${esc(r.type)}</td>
+        <td class="tot">${r.own + r.asSub}</td><td class="tot">${r.asSub}</td><td class="tot">${r.sHours}</td><td class="tot">${r.mq}</td><td class="tot">${r.mqHours}</td><td class="tot"><b>${r.total}</b></td>
+        <td class="tot">${r.apol}</td><td class="tot">${r.absent}</td><td class="tot">${r.canc}</td><td class="tot"${r.noHours ? ' style="color:var(--X)"' : ''}>${r.noHours}</td></tr>`;
+    });
+    $('moTable').innerHTML = h + '</tbody>';
+  }catch(e){ toast(e.message, true); }
+}
+
+/* ---------- CSV ---------- */
+function csv(tableId, name){
+  const rows = [...$(tableId).querySelectorAll('tr')].map(tr => [...tr.cells].map(td => '"' + td.innerText.replace(/\n/g,' ').replace(/"/g,'""') + '"').join(','));
+  const blob = new Blob(['﻿' + rows.join('\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name + '.csv'; a.click();
+}
+
+/* ---------- Settings (admin) ---------- */
+let A = null, editingUser = null, editingTerm = null;
+function copyText(t){
+  const done = () => toast('اتنسخ');
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => fallbackCopy(t));
+  else fallbackCopy(t);
+}
+function fallbackCopy(t){ const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); toast('اتنسخ'); }catch(e){ prompt('انسخ:', t); } a.remove(); }
+async function loadAdmin(){
+  try{
+    A = await call('adminData');
+    $('appUrl').value = A.url;
+    if(!$('runMonth').value) $('runMonth').value = $('moMonth').value;
+    applyLists(A.lists);
+    renderUsers(); renderTerms();
+  }catch(e){ toast(e.message, true); }
+}
+function applyLists(L){
+  B.lists = Object.assign(B.lists, L);
+  $('brChips').innerHTML = L.branches.map(b => `<span class="chip">${esc(b)}</span>`).join('');
+  $('dpChips').innerHTML = L.depts.map(d => `<span class="chip">${esc(d)}</span>`).join('');
+  ['umDept'].forEach(id => $(id).innerHTML = opts([ALL].concat(L.depts)));
+  ['umBranch'].forEach(id => $(id).innerHTML = opts([ALL].concat(L.branches)));
+  $('tmDept').innerHTML = opts(L.depts, '', ALL);
+}
+function shareMsg(u){ return `السلام عليكم ${u.name}\nلينك حضور المربين: ${A.url}\nكود الدخول بتاعك: ${u.code}`; }
+function renderUsers(){
+  $('uTable').tBodies[0].innerHTML = A.users.map((u, i) => `<tr${u.active ? '' : ' style="opacity:.5"'}>
+    <td><b>${esc(u.name)}</b></td><td>${esc(u.role)}</td><td>${esc(u.dept)}</td><td>${esc(u.branch)}</td>
+    <td style="direction:ltr;text-align:right">${esc(u.email) || '<span class="muted">—</span>'}</td>
+    <td><span class="codebox">${esc(u.code)}</span></td><td>${u.active ? 'نشط' : 'متوقف'}</td>
+    <td style="white-space:nowrap"><button class="ghost" onclick="editUser(${i})">تعديل</button><button class="ghost" onclick="copyText(shareMsg(A.users[${i}]))">نسخ الرسالة</button></td></tr>`).join('')
+    || '<tr><td colspan="8" class="muted">مفيش مستخدمين</td></tr>';
+}
+function editUser(i){
+  const u = i != null ? A.users[i] : null;
+  editingUser = u;
+  $('umTitle').textContent = u ? 'تعديل ' + u.name : 'مستخدم جديد';
+  $('umName').value = u ? u.name : '';
+  $('umRole').value = u ? u.role : 'منسق';
+  $('umDept').value = u ? u.dept : ALL;
+  $('umBranch').value = u ? u.branch : ALL;
+  $('umEmail').value = u ? u.email : '';
+  $('umActive').value = !u || u.active ? '1' : '0';
+  $('umNewCode').checked = false;
+  $('umNewCodeWrap').classList.toggle('hide', !u);
+  $('userModal').classList.remove('hide');
+}
+async function saveUser(){
+  const p = {n: editingUser ? editingUser.n : 0, name:$('umName').value, role:$('umRole').value, dept:$('umDept').value,
+    branch:$('umBranch').value, email:$('umEmail').value.trim(), active: $('umActive').value === '1', newCode: $('umNewCode').checked};
+  try{
+    const res = await call('saveUser', p);
+    A.users = res.users; renderUsers();
+    $('userModal').classList.add('hide');
+    if(res.saved.self && res.saved.code !== CODE){ CODE = res.saved.code; try{ localStorage.setItem(KEY, CODE); }catch(e){} }
+    const u = A.users.find(x => x.name === res.saved.name);
+    toast('اتحفظ. كود ' + res.saved.name + ': ' + res.saved.code);
+    if(!editingUser || p.newCode) copyText(shareMsg(u));
+  }catch(e){ toast(e.message, true); }
+}
+function renderTerms(){
+  $('tTable').tBodies[0].innerHTML = A.terms.map((t, i) => `<tr><td><b>${esc(t.term)}</b></td><td>${esc(t.dept) || ALL}</td>
+    <td>${t.start ? esc(t.start) : '<span style="color:var(--X)">مش متحدد</span>'}</td><td>${t.weeks}</td>
+    <td>${t.hours !== '' ? t.hours : '<span style="color:var(--X)">مش متحدد</span>'}</td>
+    <td><button class="ghost" onclick="editTerm(${i})">تعديل</button></td></tr>`).join('')
+    || '<tr><td colspan="6" class="muted">مفيش ترمات</td></tr>';
+}
+function editTerm(i){
+  const t = i != null ? A.terms[i] : null;
+  editingTerm = t;
+  $('tmTitle').textContent = t ? 'تعديل ' + t.term : 'ترم جديد';
+  $('tmTerm').value = t ? t.term : ''; $('tmTerm').disabled = !!t;
+  $('tmDept').value = t ? t.dept : '';
+  $('tmStart').value = t ? t.start : '';
+  $('tmWeeks').value = t ? t.weeks : 14;
+  $('tmHours').value = t ? t.hours : '';
+  $('termModal').classList.remove('hide');
+}
+async function saveTerm(){
+  const p = {term:$('tmTerm').value.trim(), dept:$('tmDept').value, start:$('tmStart').value, weeks:$('tmWeeks').value, hours:$('tmHours').value, isNew: !editingTerm};
+  try{
+    A.terms = await call('saveTerm', p);
+    B.terms = A.terms;
+    if(B.lists.terms.indexOf(p.term) < 0){
+      B.lists.terms.push(p.term);
+      ['sTerm','mTerm','rTerm'].forEach(id => $(id).innerHTML = opts(B.lists.terms.slice().reverse()));
+    }
+    renderTerms(); $('termModal').classList.add('hide'); toast('اتحفظ');
+    autoWeek('s'); autoWeek('m');
+  }catch(e){ toast(e.message, true); }
+}
+async function addItem(list, inputId){
+  const v = $(inputId).value.trim();
+  if(!v) return;
+  try{
+    const L = await call('addListItem', {list, value:v});
+    $(inputId).value = '';
+    applyLists(L);
+    ['sBranch','mBranch','cmBranch'].forEach(id => $(id).innerHTML = opts(myBranches()));
+    ['sDept','mDept','cmDept'].forEach(id => $(id).innerHTML = opts(myDepts()));
+    ['rBranch','moBranch'].forEach(id => $(id).innerHTML = opts(myBranches(true)));
+    ['rDept','moDept'].forEach(id => $(id).innerHTML = opts(myDepts(true)));
+    toast('اتضاف');
+  }catch(e){ toast(e.message, true); }
+}
+async function runMonthly(){
+  $('runMsg').textContent = 'جاري العمل…';
+  try{
+    const r = await call('runMonthlyNow', {month:$('runMonth').value, send:$('runSend').checked});
+    $('runMsg').innerHTML = `اتعمل تاب «${esc(r.tab)}» في الشيت${$('runSend').checked ? ' واتبعت بالإيميل' : ''}.`;
+  }catch(e){ $('runMsg').textContent = ''; toast(e.message, true); }
+}
+
+/* ---------- Auto login ---------- */
+try{ const s = localStorage.getItem(KEY); if(s) login(s); }catch(e){}
+</script>
+</body>
+</html>
