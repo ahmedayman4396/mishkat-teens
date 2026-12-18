@@ -21,6 +21,9 @@
   .chip{background:#eaf5fc;color:var(--ink);border-radius:20px;padding:3px 12px;font-size:13px}
   .codebox{font-family:monospace;font-size:15px;letter-spacing:2px;background:#f6fae6;padding:2px 8px;border-radius:5px}
   h3.sec{margin:0 0 10px;font-size:15px;color:var(--ink)}
+  .fld>span{display:block;font-size:12px;color:var(--mut);font-weight:600;margin-bottom:4px}
+  .checks{display:flex;gap:8px;flex-wrap:wrap}
+  .checks label{flex-direction:row;align-items:center;gap:5px;color:var(--ink);font-weight:400;font-size:14px;border:1px solid var(--line);border-radius:7px;padding:5px 9px;cursor:pointer}
   nav{display:flex;gap:4px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}
   nav button{background:transparent;border:0;color:var(--mut);font-weight:600;white-space:nowrap}
   nav button.on{background:var(--pri);color:#fff}
@@ -257,8 +260,8 @@
     <div class="grid2">
       <label>الاسم<input id="cmName"></label>
       <label>نوع التعاقد<select id="cmType"></select></label>
-      <label>الفرع<select id="cmBranch"></select></label>
-      <label>القسم<select id="cmDept"></select></label>
+      <div class="fld"><span>الفرع (ممكن أكتر من واحد)</span><div id="cmBranch" class="checks"></div></div>
+      <div class="fld"><span>القسم (ممكن أكتر من واحد)</span><div id="cmDept" class="checks"></div></div>
       <label>المنسق المسؤول<input id="cmCoord" list="coordList"></label>
       <label>تاريخ البداية<input type="date" id="cmStart"></label>
       <label>الحالة<select id="cmStatus"></select></label>
@@ -266,6 +269,7 @@
     </div>
     <datalist id="coordList"></datalist>
     <div class="bar" style="justify-content:flex-end;margin-top:14px">
+      <button class="ghost" id="cmDel" style="color:var(--X);margin-inline-end:auto" onclick="delCoach()">حذف المربي</button>
       <button class="ghost" onclick="closeModal()">إلغاء</button>
       <button class="pri" onclick="saveCoach()">حفظ</button>
     </div>
@@ -382,8 +386,7 @@ function init(){
   $('moMonth').value = m.getFullYear() + '-' + String(m.getMonth()+1).padStart(2,'0');
   autoWeek('s'); autoWeek('m');
   $('cmType').innerHTML = opts(B.lists.contracts, '', '—');
-  $('cmBranch').innerHTML = opts(myBranches());
-  $('cmDept').innerHTML = opts(myDepts());
+  renderCoachChecks();
   $('cmStatus').innerHTML = opts(B.lists.coachStatus);
   $('coordList').innerHTML = B.lists.coords.map(c => `<option value="${esc(c)}">`).join('');
   renderCoaches();
@@ -406,8 +409,15 @@ function autoWeek(p){
     if(n >= 1 && n <= ti.weeks) w.value = String(n);
   }
 }
+const parts = v => String(v || '').split(/[،,]/).map(s => s.trim()).filter(Boolean);
+function renderCoachChecks(){
+  const box = (id, arr) => $(id).innerHTML = arr.map(v => `<label><input type="checkbox" value="${esc(v)}"> ${esc(v)}</label>`).join('');
+  box('cmBranch', myBranches()); box('cmDept', myDepts());
+}
+function setChecks(id, vals){ [...$(id).querySelectorAll('input')].forEach(x => x.checked = vals.indexOf(x.value) >= 0); }
+function getChecks(id){ return [...$(id).querySelectorAll('input:checked')].map(x => x.value); }
 function coachesFor(branch, dept){
-  return B.coaches.filter(c => c.branch === branch && (!dept || c.dept === dept) && c.status !== 'متوقف')
+  return B.coaches.filter(c => parts(c.branch).indexOf(branch) >= 0 && (!dept || parts(c.dept).indexOf(dept) >= 0) && c.status !== 'متوقف')
     .map(c => c.name).sort((a,b) => a.localeCompare(b,'ar'));
 }
 
@@ -529,10 +539,11 @@ function editCoach(name){
   const c = name ? B.coaches.find(x => x.name === name) : null;
   editingCoach = c;
   $('cmTitle').textContent = c ? 'تعديل مربي' : 'مربي جديد';
-  $('cmName').value = c ? c.name : ''; $('cmName').disabled = !!c;
+  $('cmName').value = c ? c.name : '';
+  $('cmDel').classList.toggle('hide', !c);
   $('cmType').value = c ? c.type : '';
-  $('cmBranch').value = c ? c.branch : myBranches()[0];
-  $('cmDept').value = c ? c.dept : myDepts()[0];
+  setChecks('cmBranch', c ? parts(c.branch) : myBranches().slice(0, 1));
+  setChecks('cmDept', c ? parts(c.dept) : myDepts().slice(0, 1));
   $('cmCoord').value = c ? c.coord : (B.user.role === 'coord' ? B.user.name : '');
   $('cmStart').value = c ? c.start : '';
   $('cmStatus').value = c ? c.status : 'نشط';
@@ -541,10 +552,15 @@ function editCoach(name){
 }
 function closeModal(){ $('coachModal').classList.add('hide'); }
 async function saveCoach(){
-  const p = {name:$('cmName').value, type:$('cmType').value, branch:$('cmBranch').value, dept:$('cmDept').value,
-    coord:$('cmCoord').value, start:$('cmStart').value, status:$('cmStatus').value, notes:$('cmNotes').value, isNew: !editingCoach};
+  const p = {name:$('cmName').value, type:$('cmType').value, branch:getChecks('cmBranch'), dept:getChecks('cmDept'),
+    coord:$('cmCoord').value, start:$('cmStart').value, status:$('cmStatus').value, notes:$('cmNotes').value, orig: editingCoach ? editingCoach.name : ''};
   if(!p.type && !confirm('نوع التعاقد فاضي، والتقرير الشهري هيحطه «غير محدد». تكمّل؟')) return;
-  try{ B.coaches = await call('saveCoach', p); renderCoaches(); closeModal(); toast('اتحفظ'); }catch(e){ toast(e.message, true); }
+  if(editingCoach && p.name.trim() !== editingCoach.name && !confirm('الاسم هيتغيّر في كل الحلقات والمقرأة القديمة كمان. تكمّل؟')) return;
+  try{ const r = await call('saveCoach', p); B.coaches = r.coaches; renderCoaches(); closeModal(); toast(r.msg); }catch(e){ toast(e.message, true); }
+}
+async function delCoach(){
+  if(!editingCoach || !confirm('تمسح «' + editingCoach.name + '» نهائيًا؟')) return;
+  try{ B.coaches = await call('deleteCoach', {name: editingCoach.name}); renderCoaches(); closeModal(); toast('اتمسح'); }catch(e){ toast(e.message, true); }
 }
 
 /* ---------- Weekly report ---------- */
@@ -611,8 +627,9 @@ async function loadAdmin(){
 }
 function applyLists(L){
   B.lists = Object.assign(B.lists, L);
-  $('brChips').innerHTML = L.branches.map(b => `<span class="chip">${esc(b)}</span>`).join('');
-  $('dpChips').innerHTML = L.depts.map(d => `<span class="chip">${esc(d)}</span>`).join('');
+  const chip = (list, v) => `<span class="chip">${esc(v)} <a href="#" title="حذف" style="color:var(--X);text-decoration:none" onclick='removeItem(${JSON.stringify(list)}, ${JSON.stringify(v)});return false'>✕</a></span>`;
+  $('brChips').innerHTML = L.branches.map(b => chip('الفروع', b)).join('');
+  $('dpChips').innerHTML = L.depts.map(d => chip('الأقسام', d)).join('');
   ['umDept'].forEach(id => $(id).innerHTML = opts([ALL].concat(L.depts)));
   ['umBranch'].forEach(id => $(id).innerHTML = opts([ALL].concat(L.branches)));
   $('tmDept').innerHTML = opts(L.depts, '', ALL);
@@ -623,7 +640,7 @@ function renderUsers(){
     <td><b>${esc(u.name)}</b></td><td>${esc(u.role)}</td><td>${esc(u.dept)}</td><td>${esc(u.branch)}</td>
     <td style="direction:ltr;text-align:right">${esc(u.email) || '<span class="muted">—</span>'}</td>
     <td><span class="codebox">${esc(u.code)}</span></td><td>${u.active ? 'نشط' : 'متوقف'}</td>
-    <td style="white-space:nowrap"><button class="ghost" onclick="editUser(${i})">تعديل</button><button class="ghost" onclick="copyText(shareMsg(A.users[${i}]))">نسخ الرسالة</button></td></tr>`).join('')
+    <td style="white-space:nowrap"><button class="ghost" onclick="editUser(${i})">تعديل</button><button class="ghost" onclick="copyText(shareMsg(A.users[${i}]))">نسخ الرسالة</button><button class="ghost" style="color:var(--X)" onclick="delUser(${i})">حذف</button></td></tr>`).join('')
     || '<tr><td colspan="8" class="muted">مفيش مستخدمين</td></tr>';
 }
 function editUser(i){
@@ -657,31 +674,65 @@ function renderTerms(){
   $('tTable').tBodies[0].innerHTML = A.terms.map((t, i) => `<tr><td><b>${esc(t.term)}</b></td><td>${esc(t.dept) || ALL}</td>
     <td>${t.start ? esc(t.start) : '<span style="color:var(--X)">مش متحدد</span>'}</td><td>${t.weeks}</td>
     <td>${t.hours !== '' ? t.hours : '<span style="color:var(--X)">مش متحدد</span>'}</td>
-    <td><button class="ghost" onclick="editTerm(${i})">تعديل</button></td></tr>`).join('')
+    <td style="white-space:nowrap"><button class="ghost" onclick="editTerm(${i})">تعديل</button><button class="ghost" style="color:var(--X)" onclick="delTerm(${i})">حذف</button></td></tr>`).join('')
     || '<tr><td colspan="6" class="muted">مفيش ترمات</td></tr>';
 }
 function editTerm(i){
   const t = i != null ? A.terms[i] : null;
   editingTerm = t;
   $('tmTitle').textContent = t ? 'تعديل ' + t.term : 'ترم جديد';
-  $('tmTerm').value = t ? t.term : ''; $('tmTerm').disabled = !!t;
+  $('tmTerm').value = t ? t.term : '';
   $('tmDept').value = t ? t.dept : '';
   $('tmStart').value = t ? t.start : '';
   $('tmWeeks').value = t ? t.weeks : 14;
   $('tmHours').value = t ? t.hours : '';
   $('termModal').classList.remove('hide');
 }
+async function refreshAll(){
+  // بيجيب القوائم والترمات من جديد ويحدّث كل الاختيارات
+  B = await call('bootstrap');
+  const terms = B.lists.terms.slice().reverse();
+  ['sTerm','mTerm','rTerm'].forEach(id => { const cur = $(id).value; $(id).innerHTML = opts(terms); if(terms.indexOf(cur) >= 0) $(id).value = cur; });
+  autoWeek('s'); autoWeek('m');
+  renderCoaches();
+}
 async function saveTerm(){
-  const p = {term:$('tmTerm').value.trim(), dept:$('tmDept').value, start:$('tmStart').value, weeks:$('tmWeeks').value, hours:$('tmHours').value, isNew: !editingTerm};
+  const p = {term:$('tmTerm').value.trim(), dept:$('tmDept').value, start:$('tmStart').value, weeks:$('tmWeeks').value, hours:$('tmHours').value, orig: editingTerm ? editingTerm.term : ''};
+  if(editingTerm && p.term !== editingTerm.term && !confirm('اسم الترم هيتغيّر في كل الحلقات والمقرأة المتسجلة عليه. تكمّل؟')) return;
   try{
-    A.terms = await call('saveTerm', p);
-    B.terms = A.terms;
-    if(B.lists.terms.indexOf(p.term) < 0){
-      B.lists.terms.push(p.term);
-      ['sTerm','mTerm','rTerm'].forEach(id => $(id).innerHTML = opts(B.lists.terms.slice().reverse()));
+    await call('saveTerm', p);
+    $('termModal').classList.add('hide');
+    await loadAdmin(); await refreshAll(); toast('اتحفظ');
+  }catch(e){ toast(e.message, true); }
+}
+async function delTerm(i){
+  const t = A.terms[i];
+  if(!confirm('تمسح الترم «' + t.term + '»؟')) return;
+  try{
+    let r = await call('deleteTerm', {term: t.term});
+    if(r.blocked){
+      if(!confirm('الترم ده عليه ' + r.count + ' تسجيل (حلقات ومقرأة). لو مسحته هيتمسحوا كلهم ومش هيظهروا في أي تقرير. متأكد؟')) return;
+      r = await call('deleteTerm', {term: t.term, withRecords: true});
     }
-    renderTerms(); $('termModal').classList.add('hide'); toast('اتحفظ');
-    autoWeek('s'); autoWeek('m');
+    await loadAdmin(); await refreshAll(); toast('اتمسح');
+  }catch(e){ toast(e.message, true); }
+}
+async function delUser(i){
+  const u = A.users[i];
+  if(!confirm('تمسح حساب «' + u.name + '»؟ الكود بتاعه هيبطل. (لو عايز توقفه مؤقتًا استخدم «تعديل» ← متوقف)')) return;
+  try{ A.users = await call('deleteUser', {n: u.n}); renderUsers(); toast('اتمسح'); }catch(e){ toast(e.message, true); }
+}
+async function removeItem(list, value){
+  if(!confirm('تمسح «' + value + '» من ' + list + '؟')) return;
+  try{
+    const L = await call('removeListItem', {list, value});
+    applyLists(L);
+    ['sBranch','mBranch'].forEach(id => $(id).innerHTML = opts(myBranches()));
+    ['sDept','mDept'].forEach(id => $(id).innerHTML = opts(myDepts()));
+    renderCoachChecks();
+    ['rBranch','moBranch'].forEach(id => $(id).innerHTML = opts(myBranches(true)));
+    ['rDept','moDept'].forEach(id => $(id).innerHTML = opts(myDepts(true)));
+    toast('اتمسح');
   }catch(e){ toast(e.message, true); }
 }
 async function addItem(list, inputId){
@@ -691,8 +742,9 @@ async function addItem(list, inputId){
     const L = await call('addListItem', {list, value:v});
     $(inputId).value = '';
     applyLists(L);
-    ['sBranch','mBranch','cmBranch'].forEach(id => $(id).innerHTML = opts(myBranches()));
-    ['sDept','mDept','cmDept'].forEach(id => $(id).innerHTML = opts(myDepts()));
+    ['sBranch','mBranch'].forEach(id => $(id).innerHTML = opts(myBranches()));
+    ['sDept','mDept'].forEach(id => $(id).innerHTML = opts(myDepts()));
+    renderCoachChecks();
     ['rBranch','moBranch'].forEach(id => $(id).innerHTML = opts(myBranches(true)));
     ['rDept','moDept'].forEach(id => $(id).innerHTML = opts(myDepts(true)));
     toast('اتضاف');
