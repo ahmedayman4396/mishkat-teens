@@ -62,6 +62,16 @@
   table.grid td.c:hover{background:#eaf5fc}
   table.grid td.c.P{color:var(--P)} table.grid td.c.A{color:var(--A)} table.grid td.c.X{color:var(--X)} table.grid td.c.C{color:var(--C)}
   table.grid td.c.dirty{background:#fff4d6}
+  table.grid td.c.S{color:#b8650a} table.grid td.c.W{color:#7b3fb6} table.grid td.c.F{color:#0b7a75}
+  table.grid td.c small{display:block;font-size:11px;font-weight:600;color:var(--ink);line-height:1}
+  .pill.W{background:#efe4fa;color:#7b3fb6} .pill.F{background:#dff4f2;color:#0b7a75}
+  #cellPop{position:fixed;z-index:9;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px #0003;padding:10px;width:230px}
+  #cellPop .ttl{font-weight:700;margin-bottom:6px;font-size:14px}
+  #cellPop .ops{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  #cellPop .ops button{padding:7px 6px;font-size:13px}
+  #cellPop .ops button.on{outline:2px solid var(--pri)}
+  #cellPop label{display:flex;flex-direction:row;align-items:center;gap:6px;margin-top:8px;font-size:13px}
+  #cellPop input{width:70px}
   table.grid th .muted{font-weight:400}
   table.grid th input.dh{width:58px;padding:3px;text-align:center;margin-top:4px;font-size:13px}
   table.grid th input.dh.dirty{background:#fff4d6}
@@ -124,7 +134,7 @@
           <button class="pri" id="gridSave" onclick="saveGrid()">حفظ</button>
         </div>
         <div class="scroll"><table id="gridTable" class="grid"></table></div>
-        <div class="legend">دوس على الخانة: فاضي ← <span class="pill P">✓</span> حضر ← <span class="pill A">ع</span> اعتذر ← <span class="pill X">غ</span> غاب ← فاضي. <span id="gridHint"></span></div>
+        <div class="legend">دوس على الخانة واختار: <span class="pill P">✓</span> حضر <span class="pill W">ض</span> مربي ضعاف <span class="pill F">ف</span> فلوتر <span class="pill S">ب</span> مربي بديل <span class="pill A">ع</span> اعتذر <span class="pill X">غ</span> غاب. ولو حد جه ساعات أقل أو أكتر، اكتب ساعاته في نفس القايمة (الرقم الصغير تحت العلامة). <span id="gridHint"></span></div>
       </div>
     </section>
 
@@ -186,7 +196,7 @@
         <div class="muted" id="repInfo"></div>
         <div class="scroll"><table id="repTable"></table></div>
         <div class="legend">
-          <span><span class="pill P">ح</span> حضر</span><span><span class="pill S">ب</span> نزل بديل</span>
+          <span><span class="pill P">ح</span> حضر</span><span><span class="pill W">ض</span> مربي ضعاف</span><span><span class="pill F">ف</span> فلوتر</span><span><span class="pill S">ب</span> نزل بديل</span>
           <span><span class="pill A">ع</span> اعتذر بإبلاغ</span><span><span class="pill X">غ</span> غاب بدون إبلاغ</span>
           <span><span class="pill C">م</span> ملغية</span><span class="mq">م✓ = حضر المقرأة</span>
         </div>
@@ -359,6 +369,7 @@
   </div>
 </div>
 
+<div id="cellPop" class="hide"></div>
 <div id="toast"></div>
 
 <script>
@@ -536,10 +547,11 @@ async function delSess(i){
 }
 
 /* ---------- Weekly grid (زي الشيت) ---------- */
-let G = null, gridEdits = {}, dayEdits = {}, gridReq = 0;
+let G = null, gridEdits = {}, dayEdits = {}, hourEdits = {}, gridReq = 0;
 const HALAQA = 'حلقة';
-const CYCLE = ['', 'حضر', 'اعتذر بإبلاغ', 'غاب بدون إبلاغ'];
-const MARK = {'حضر':['✓','P'], 'اعتذر بإبلاغ':['ع','A'], 'غاب بدون إبلاغ':['غ','X'], 'الحلقة ملغية':['م','C']};
+const WORK = ['حضر', 'مربي ضعاف', 'فلوتر', 'مربي بديل'];
+const MARK = {'حضر':['✓','P'], 'مربي ضعاف':['ض','W'], 'فلوتر':['ف','F'], 'مربي بديل':['ب','S'], 'اعتذر بإبلاغ':['ع','A'], 'غاب بدون إبلاغ':['غ','X'], 'الحلقة ملغية':['م','C']};
+const POP_OPS = [['حضر','✓ حضر'], ['مربي ضعاف','ض مربي ضعاف'], ['فلوتر','ف فلوتر'], ['مربي بديل','ب مربي بديل'], ['اعتذر بإبلاغ','ع اعتذر'], ['غاب بدون إبلاغ','غ غاب'], ['','مسح']];
 const curAct = () => $('sAct').value || HALAQA;
 const actInfo = n => (B.activities || []).find(a => a.name === n) || {name:n, hours:''};
 function fillActs(){
@@ -561,7 +573,7 @@ function shiftWeek(n){
   const d = new Date($('sDate').value + 'T12:00:00'); d.setDate(d.getDate() + n);
   $('sDate').value = d.toISOString().slice(0, 10); pickTerm(); loadGrid();
 }
-function gridDirty(){ return Object.keys(gridEdits).length + Object.keys(dayEdits).length; }
+function gridDirty(){ return new Set(Object.keys(gridEdits).concat(Object.keys(hourEdits))).size + Object.keys(dayEdits).length; }
 async function loadGrid(){
   if(gridDirty() && !confirm('فيه تعديلات مش محفوظة هتضيع. تكمّل؟')) return;
   $('gridInfo').textContent = 'جاري التحميل…';
@@ -569,7 +581,7 @@ async function loadGrid(){
   try{
     const r = await call('gridWeek', {branch:$('sBranch').value, dept:$('sDept').value, date:$('sDate').value, activity:curAct()});
     if(my !== gridReq) return; // اتغير الاختيار وإحنا مستنيين
-    G = r; gridEdits = {}; dayEdits = {}; renderGrid();
+    G = r; gridEdits = {}; dayEdits = {}; hourEdits = {}; closePop(); renderGrid();
   }catch(e){ if(my === gridReq){ toast(e.message, true); $('gridInfo').textContent = ''; } }
 }
 function cellVal(c, d){ const k = c + '|' + d; return k in gridEdits ? gridEdits[k] : (G.cells[k] || ''); }
@@ -578,6 +590,14 @@ function dayH(d){
   if(curAct() === HALAQA){ const h = termInfo($('sTerm').value).hours; return h === '' ? '' : Number(h); }
   const v = d in dayEdits ? dayEdits[d] : (G.dayHours && d in G.dayHours ? G.dayHours[d] : actInfo(curAct()).hours);
   return v === '' || v == null ? '' : Number(v);
+}
+// ساعات خاصة بالمربي في اليوم ده (لو مختلفة عن مدة اليوم) — '' يعني المدة العادية
+function ownH(c, d){
+  const k = c + '|' + d;
+  if(k in hourEdits) return hourEdits[k];
+  const h = G.cellHours ? G.cellHours[k] : '';
+  if(h === '' || h == null || !WORK.includes(G.cells[k] || '')) return '';
+  return Number(h) === dayH(d) ? '' : Number(h);
 }
 function renderGrid(){
   if(!G) return;
@@ -592,9 +612,10 @@ function renderGrid(){
     let n = 0, hrs = 0;
     const tds = G.days.map(d => {
       const v = cellVal(c, d.date);
-      if(v === 'حضر'){ n++; const h = dayH(d.date); if(h === '') missing++; else hrs += h; }
-      const m = MARK[v] || ['', ''];
-      return `<td class="c ${m[1]}${(c + '|' + d.date) in gridEdits ? ' dirty' : ''}" data-c="${esc(c)}" data-d="${d.date}">${m[0]}</td>`;
+      const own = WORK.includes(v) ? ownH(c, d.date) : '';
+      if(WORK.includes(v)){ n++; const h = own !== '' ? Number(own) : dayH(d.date); if(h === '') missing++; else hrs += h; }
+      const m = MARK[v] || ['', ''], k = c + '|' + d.date;
+      return `<td class="c ${m[1]}${k in gridEdits || k in hourEdits ? ' dirty' : ''}" data-c="${esc(c)}" data-d="${d.date}">${m[0]}${own !== '' ? `<small>${own} س</small>` : ''}</td>`;
     }).join('');
     return `<tr><td class="muted">${i + 1}</td><td class="nm"><a href="#" class="cn" onclick='openCoach(${JSON.stringify(c)});return false'><b>${esc(c)}</b></a></td>${tds}<td class="tot">${n}</td><td class="tot">${Math.round(hrs * 100) / 100}</td></tr>`;
   }).join('') || `<tr><td colspan="${G.days.length + 4}" class="muted">مفيش مربين في القسم والفرع دول. ضيفهم من تبويب «المربين».</td></tr>`;
@@ -604,16 +625,48 @@ function renderGrid(){
     (n ? ` • <b style="color:var(--A)">${n} تعديل مش محفوظ</b>` : '') +
     (isH && termInfo($('sTerm').value).hours === '' ? ' • <span style="color:var(--X)">مدة الحلقة مش متحددة للترم ده (من الإعدادات)</span>' : '') +
     (!isH && missing ? ' • <span style="color:var(--X)">اكتب المدة فوق الأيام اللي فيها ✓</span>' : '');
-  $('gridHint').textContent = isH ? 'الساعات = عدد ✓ × مدة الحلقة من الترم.'
+  $('gridHint').textContent = isH ? 'الساعات = مدة الحلقة من الترم لكل ✓ أو ض أو ف أو ب، إلا لو كتبت ساعات تانية.'
     : 'اكتب مدة «' + act + '» فوق اليوم اللي اتعمل فيه، والساعات بتتحسب لكل اللي عليهم ✓ في اليوم ده.';
 }
+let popKey = null;
+function closePop(){ $('cellPop').classList.add('hide'); popKey = null; }
 $('gridTable').addEventListener('click', e => {
   const td = e.target.closest('td.c'); if(!td || !G) return;
-  const c = td.dataset.c, d = td.dataset.d, k = c + '|' + d;
-  const next = CYCLE[(CYCLE.indexOf(cellVal(c, d)) + 1) % CYCLE.length];
-  if(next === (G.cells[k] || '')) delete gridEdits[k]; else gridEdits[k] = next;
-  renderGrid();
+  const c = td.dataset.c, d = td.dataset.d; popKey = c + '|' + d;
+  const v = cellVal(c, d), own = ownH(c, d), def = dayH(d);
+  const P = $('cellPop');
+  P.innerHTML = `<div class="ttl">${esc(c)} <span class="muted">${d.slice(8)}/${d.slice(5, 7)}</span></div>
+    <div class="ops">${POP_OPS.map(o => `<button data-v="${esc(o[0])}" class="${o[0] === v && o[0] ? 'on' : ''}">${o[1]}</button>`).join('')}</div>
+    <label>ساعاته<input id="popH" type="number" min="0" max="24" step="0.25" value="${own}" placeholder="${def === '' ? '—' : def}"></label>
+    <div class="muted" style="font-size:12px;margin-top:4px">سيبها فاضية = المدة العادية${def === '' ? '' : ' (' + def + ')'}</div>`;
+  P.classList.remove('hide');
+  const r = td.getBoundingClientRect(), w = 230, hgt = P.offsetHeight;
+  P.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+  P.style.top = (r.bottom + hgt + 8 < window.innerHeight ? r.bottom + 4 : Math.max(8, r.top - hgt - 4)) + 'px';
+  e.stopPropagation();
 });
+function setCell(k, status, hrs){
+  const saved = G.cells[k] || '';
+  if(status === saved) delete gridEdits[k]; else gridEdits[k] = status;
+  if(!WORK.includes(status)){ delete hourEdits[k]; }
+  else if(hrs !== undefined){
+    const i = k.lastIndexOf('|'), c = k.slice(0, i), d = k.slice(i + 1);
+    const prev = (() => { const t = hourEdits[k]; delete hourEdits[k]; const p = ownH(c, d); if(t !== undefined) hourEdits[k] = t; return p; })();
+    const v = hrs === '' || Number(hrs) === dayH(d) ? '' : Number(hrs);
+    if(String(v) === String(prev)) delete hourEdits[k]; else hourEdits[k] = v;
+  }
+}
+$('cellPop').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b || !popKey) return;
+  setCell(popKey, b.dataset.v, $('popH').value.trim());
+  closePop(); renderGrid();
+});
+$('cellPop').addEventListener('keydown', e => {
+  if(e.key !== 'Enter' || !popKey) return;
+  const i = popKey.lastIndexOf('|'), cur = cellVal(popKey.slice(0, i), popKey.slice(i + 1));
+  setCell(popKey, WORK.includes(cur) ? cur : 'حضر', $('popH').value.trim()); closePop(); renderGrid();
+});
+document.addEventListener('click', e => { if(popKey && !e.target.closest('#cellPop')) closePop(); });
 $('gridTable').addEventListener('change', e => {
   const inp = e.target.closest('input.dh'); if(!inp || !G) return;
   const d = inp.dataset.d, v = inp.value.trim();
@@ -624,16 +677,18 @@ $('gridTable').addEventListener('change', e => {
 async function saveGrid(){
   const act = curAct(), isH = act === HALAQA;
   const map = Object.assign({}, gridEdits);
+  Object.keys(hourEdits).forEach(k => { if(!(k in map)) map[k] = G.cells[k] || 'حضر'; });
   // لو المدة اتغيرت في يوم، كل المتسجلين في اليوم ده يتحفظوا بالمدة الجديدة
   Object.keys(dayEdits).forEach(d => Object.keys(G.cells).forEach(k => { if(k.endsWith('|' + d) && !(k in map)) map[k] = G.cells[k]; }));
-  const cells = Object.keys(map).map(k => { const i = k.lastIndexOf('|'); return {coach:k.slice(0, i), date:k.slice(i + 1), status:map[k]}; });
+  const cells = Object.keys(map).map(k => { const i = k.lastIndexOf('|'), c = k.slice(0, i), d = k.slice(i + 1);
+    return {coach:c, date:d, status:map[k], hours: WORK.includes(map[k]) ? String(ownH(c, d)) : ''}; });
   if(!cells.length) return toast(Object.keys(dayEdits).length ? 'سجّل ✓ الأول في اليوم ده' : 'مفيش تعديلات تتحفظ');
   if(isH && !$('sTerm').value) return toast('اختار الترم', true);
   const dayHours = {}; G.days.forEach(d => { const h = dayH(d.date); if(h !== '') dayHours[d.date] = h; });
   $('gridSave').disabled = true;
   try{
     await call('saveGrid', {branch:$('sBranch').value, dept:$('sDept').value, activity:act, term: isH ? $('sTerm').value : '', dayHours, cells});
-    gridEdits = {}; dayEdits = {}; toast('اتحفظ'); await loadGrid();
+    gridEdits = {}; dayEdits = {}; hourEdits = {}; toast('اتحفظ'); await loadGrid();
   }catch(e){ toast(e.message, true); }
   $('gridSave').disabled = false;
 }
@@ -676,11 +731,14 @@ async function loadCoachRep(){
       <div class="muted">الفترة من <b>${R.from}</b> لحد <b>${R.to}</b> • اتعمل ${esc(R.generated)}</div></div></div>`;
     h += `<div class="kpis"><div class="kpi">إجمالي الساعات<b>${R.total.total}</b></div>` +
       acts.map(a => `<div class="kpi">${esc(a)}<b>${R.total.act[a].h}</b><span class="muted">${R.total.act[a].n} مرة</span></div>`).join('') +
+      (R.total.weak ? `<div class="kpi">مربي ضعاف<b>${R.total.weak}</b><span class="muted">مرة</span></div>` : '') +
+      (R.total.sub ? `<div class="kpi">مربي بديل<b>${R.total.sub}</b><span class="muted">مرة</span></div>` : '') +
+      (R.total.floater ? `<div class="kpi">فلوتر<b>${R.total.floater}</b><span class="muted">مرة</span></div>` : '') +
       `<div class="kpi">اعتذر<b>${R.total.apol}</b></div><div class="kpi">غاب<b>${R.total.absent}</b></div></div>`;
     if(!wk.length && !R.events.length){ h += '<div class="muted">مفيش تسجيلات للمربي ده في الفترة دي.</div>'; }
     else {
       h += table('بالأسبوع', wk, 'الأسبوع') + (mo.length > 1 ? table('بالشهر', mo, 'الشهر') : '');
-      if(R.events.length) h += '<h3 class="sec">اعتذارات وغياب وبدائل</h3><div class="scroll"><table><thead><tr><th>التاريخ</th><th>النشاط</th><th>اللي حصل</th></tr></thead><tbody>' +
+      if(R.events.length) h += '<h3 class="sec">ضعاف وفلوتر وبديل واعتذارات وغياب وبدائل</h3><div class="scroll"><table><thead><tr><th>التاريخ</th><th>النشاط</th><th>اللي حصل</th></tr></thead><tbody>' +
         R.events.map(e => `<tr class="ev"><td>${e.date}</td><td>${esc(e.act)}</td><td>${esc(e.what)}</td></tr>`).join('') + '</tbody></table></div>';
       h += '<div class="muted" style="margin-top:6px">الرقم = ساعات، وبين القوسين عدد المرات.</div>';
     }
@@ -793,7 +851,7 @@ async function delCoach(){
 }
 
 /* ---------- Weekly report ---------- */
-const SYM = {P:'ح', S:'ب', A:'ع', X:'غ', C:'م'};
+const SYM = {P:'ح', W:'ض', F:'ف', S:'ب', A:'ع', X:'غ', C:'م'};
 async function loadRep(){
   try{
     const R = await call('report', {term:$('rTerm').value, branch:$('rBranch').value, dept:$('rDept').value});
@@ -824,17 +882,17 @@ async function loadMonth(){
       acts.map(a => `<th class="tot">ساعات ${esc(a)}</th>`).join('') + `<th class="tot">الإجمالي</th></tr></thead><tbody>` +
       R.groups.map(g => `<tr><td><b>${esc(g.type)}</b></td><td class="tot">${g.coaches}</td><td class="tot">${g.sessions}</td><td class="tot">${g.sHours}</td>` +
         acts.map(a => `<td class="tot">${g.act[a] || 0}</td>`).join('') + `<td class="tot"><b>${g.total}</b></td></tr>`).join('') + '</tbody></table>';
-    const cols = 11 + acts.length;
+    const cols = 13 + acts.length;
     let h = `<thead><tr><th>المربي</th><th>الفرع</th><th>القسم</th><th>التعاقد</th><th class="tot">حلقات حضرها</th><th class="tot">منها بديل</th><th class="tot">ساعات الحلقات</th>` +
       acts.map(a => `<th class="tot">ساعات ${esc(a)}</th>`).join('') +
-      `<th class="tot">إجمالي الساعات</th><th class="tot">اعتذر</th><th class="tot">غاب</th><th class="tot">ملغية</th></tr></thead><tbody>`;
+      `<th class="tot">إجمالي الساعات</th><th class="tot">ضعاف</th><th class="tot">فلوتر</th><th class="tot">اعتذر</th><th class="tot">غاب</th><th class="tot">ملغية</th></tr></thead><tbody>`;
     let last = '';
     R.rows.forEach(r => {
       if(r.type !== last){ h += `<tr class="grp"><td colspan="${cols}">${esc(r.type)}</td></tr>`; last = r.type; }
       h += `<tr><td><a href="#" class="cn" onclick='openCoachRange(${JSON.stringify(r.name)}, ${JSON.stringify(R.from)}, ${JSON.stringify(R.to)});return false'><b>${esc(r.name)}</b></a></td><td>${esc(r.branch)}</td><td>${esc(r.dept)}</td><td>${esc(r.type)}</td>
         <td class="tot">${r.own + r.asSub}</td><td class="tot">${r.asSub}</td><td class="tot">${r.sHours}</td>` +
         acts.map(a => `<td class="tot">${r.act[a] || 0}</td>`).join('') +
-        `<td class="tot"><b>${r.total}</b></td><td class="tot">${r.apol}</td><td class="tot">${r.absent}</td><td class="tot">${r.canc}</td></tr>`;
+        `<td class="tot"><b>${r.total}</b></td><td class="tot">${r.weak || ''}</td><td class="tot">${r.floater || ''}</td><td class="tot">${r.apol}</td><td class="tot">${r.absent}</td><td class="tot">${r.canc}</td></tr>`;
     });
     $('moTable').innerHTML = h + '</tbody>';
   }catch(e){ toast(e.message, true); }

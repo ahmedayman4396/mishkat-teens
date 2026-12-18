@@ -30,7 +30,10 @@ const TR = { term: 0, dept: 1, start: 2, weeks: 3, hours: 4 };
 const CONTRACTS = ['فول تايم', 'بارت تايم'];
 const MONTH_DAY = 25; // يوم التقرير الشهري: الفترة من 25 الشهر اللي فات لحد 24 الشهر ده
 
-const ST = { present: 'حضر', apol: 'اعتذر بإبلاغ', absent: 'غاب بدون إبلاغ', cancel: 'الحلقة ملغية' };
+const ST = { present: 'حضر', weak: 'مربي ضعاف', floater: 'فلوتر', sub: 'مربي بديل', apol: 'اعتذر بإبلاغ', absent: 'غاب بدون إبلاغ', cancel: 'الحلقة ملغية' };
+// الحالات اللي بتتحسب حضور وساعات
+const WORK = [ST.present, ST.weak, ST.floater, ST.sub];
+function isWork_(st) { return WORK.indexOf(st) >= 0; }
 const ROLE_MAP = { 'أدمن': 'admin', 'منسق': 'coord', 'HR': 'hr', 'مدير': 'director' };
 
 /* ===================== Web ===================== */
@@ -236,7 +239,7 @@ function bootstrap_(u) {
     lists: {
       branches: L['الفروع'] || [],
       depts: L['الأقسام'] || [],
-      sessionStatus: L['حالة الحلقة'] || [ST.present, ST.apol, ST.absent, ST.cancel],
+      sessionStatus: (function (a) { WORK.slice().reverse().forEach(w => { if (a.indexOf(w) < 0) a.splice(1, 0, w); }); return a; })((L['حالة الحلقة'] || [ST.present, ST.apol, ST.absent, ST.cancel]).slice()),
       maqraaStatus: L['حضور المقرأة'] || [ST.present, ST.apol, ST.absent],
       coachStatus: L['حالة المربي'] || ['نشط', 'متوقف'],
       terms: L['الترمات'] || [],
@@ -555,7 +558,7 @@ function report_(u, p) {
     const R = get(s.coach);
     const g = s.group ? ' ' + s.group : '';
     const h = Number(s.hours) || 0;
-    if (s.status === ST.present) { R.cells[w].push({ c: 'P', t: 'حضر' + g }); R.tot.att++; R.tot.sHours += h; }
+    if (isWork_(s.status)) { R.cells[w].push({ c: s.status === ST.weak ? 'W' : s.status === ST.floater ? 'F' : s.status === ST.sub ? 'S' : 'P', t: s.status + g }); R.tot.att++; if (s.status === ST.sub) R.tot.asSub++; R.tot.sHours += h; }
     else if (s.status === ST.cancel) { R.cells[w].push({ c: 'C', t: 'ملغية' + g }); R.tot.canc++; }
     else {
       const isApol = s.status === ST.apol;
@@ -627,7 +630,7 @@ function monthly_(u, month, branch, dept, from, to) {
       const ci = info[name] || { branch: '', dept: '', status: '', type: 'غير محدد' };
       rows[name] = {
         name: name, branch: ci.branch, dept: ci.dept, type: ci.type, status: ci.status,
-        own: 0, asSub: 0, sHours: 0, apol: 0, absent: 0, canc: 0, noHours: 0, act: {}, total: 0
+        own: 0, asSub: 0, sHours: 0, weak: 0, floater: 0, apol: 0, absent: 0, canc: 0, noHours: 0, act: {}, total: 0
       };
     }
     return rows[name];
@@ -644,12 +647,15 @@ function monthly_(u, month, branch, dept, from, to) {
     if (!inP(s.dateObj)) return;
     const h = Number(s.hours) || 0;
     const R = get(s.coach);
+    if (s.status === ST.weak) R.weak++;
+    if (s.status === ST.floater) R.floater++;
+    if (s.status === ST.sub && s.act !== HALAQA) R.subOther = (R.subOther || 0) + 1;
     if (s.act !== HALAQA) {
       addAct(s.act);
-      if (s.status === ST.present) R.act[s.act] = (R.act[s.act] || 0) + h;
+      if (isWork_(s.status)) R.act[s.act] = (R.act[s.act] || 0) + h;
       return;
     }
-    if (s.status === ST.present) { R.own++; R.sHours += h; if (s.hours === '') R.noHours++; }
+    if (isWork_(s.status)) { if (s.status === ST.sub) R.asSub++; else R.own++; R.sHours += h; if (s.hours === '') R.noHours++; }
     else if (s.status === ST.cancel) R.canc++;
     else {
       if (s.status === ST.apol) R.apol++; else R.absent++;
@@ -715,7 +721,7 @@ function buildMonthly_(month, sendMail) {
 
   const actH = R.acts.map(a => 'ساعات ' + a);
   const head = ['المربي', 'الفرع', 'القسم', 'نوع التعاقد', 'حلقات حضرها', 'منها بديل', 'ساعات الحلقات']
-    .concat(actH, ['إجمالي الساعات', 'اعتذر بإبلاغ', 'غاب بدون إبلاغ', 'ملغية', 'حلقات من غير ساعات']);
+    .concat(actH, ['إجمالي الساعات', 'مربي ضعاف (مرات)', 'فلوتر (مرات)', 'اعتذر بإبلاغ', 'غاب بدون إبلاغ', 'ملغية', 'حلقات من غير ساعات']);
   const W = head.length;
   const pad = a => a.concat(new Array(Math.max(0, W - a.length)).fill(''));
   const out = [
@@ -725,7 +731,7 @@ function buildMonthly_(month, sendMail) {
     head
   ];
   R.rows.forEach(r => out.push([r.name, r.branch, r.dept, r.type, r.own + r.asSub, r.asSub, r.sHours]
-    .concat(R.acts.map(a => r.act[a]), [r.total, r.apol, r.absent, r.canc, r.noHours])));
+    .concat(R.acts.map(a => r.act[a]), [r.total, r.weak, r.floater, r.apol, r.absent, r.canc, r.noHours])));
   out.push(pad([]));
   out.push(pad(['الملخص حسب نوع التعاقد']));
   const sumHead = ['نوع التعاقد', 'عدد المربين', 'الحلقات', 'ساعات الحلقات'].concat(actH, ['إجمالي الساعات']);
@@ -909,12 +915,21 @@ function gridWeek_(u, p) {
   }
   const inWeek = {};
   days.forEach(d => inWeek[d.date] = true);
-  const cells = {}, withRecords = {}, dayHours = {};
+  const cells = {}, cellHours = {}, withRecords = {}, dayHours = {}, freq = {};
   read_(T.sessions).map(sessionObj_).forEach(s => {
     if (s.branch !== branch || s.dept !== dept || s.act !== act || !inWeek[s.date]) return;
-    cells[s.coach + '|' + s.date] = s.status;
+    const k = s.coach + '|' + s.date;
+    cells[k] = s.status; cellHours[k] = s.hours;
     withRecords[s.coach] = true;
-    if (s.hours !== '' && dayHours[s.date] === undefined) dayHours[s.date] = s.hours;
+    if (s.hours !== '' && isWork_(s.status)) {
+      const f = freq[s.date] || (freq[s.date] = {});
+      f[s.hours] = (f[s.hours] || 0) + 1;
+    }
+  });
+  // مدة اليوم = أكتر مدة متكررة (عشان اللي جه ساعة واحدة ما يغيّرش مدة اليوم)
+  Object.keys(freq).forEach(d => {
+    const f = freq[d];
+    dayHours[d] = Number(Object.keys(f).sort((a, b) => (f[b] - f[a]) || (b - a))[0]);
   });
   const names = read_(T.coaches).filter(x => {
     const nm = str_(x.r[C.name]);
@@ -923,7 +938,7 @@ function gridWeek_(u, p) {
   }).map(x => str_(x.r[C.name]));
   Object.keys(withRecords).forEach(n => { if (names.indexOf(n) < 0) names.push(n); });
   names.sort((a, b) => a.localeCompare(b, 'ar'));
-  return { days: days, coaches: names, cells: cells, dayHours: dayHours, activity: act };
+  return { days: days, coaches: names, cells: cells, cellHours: cellHours, dayHours: dayHours, activity: act };
 }
 
 function saveGrid_(u, p) {
@@ -960,11 +975,13 @@ function saveGrid_(u, p) {
       const date = parseDate_(c.date);
       const week = start ? Math.floor((date - start) / 864e5 / 7) + 1 : '';
       let hours;
-      if (act === HALAQA) hours = status === ST.cancel ? '' : t.hours;
+      const own = str_(c.hours);
+      if (own !== '' && isWork_(status)) hours = hoursVal_(own, str_(c.coach));
+      else if (act === HALAQA) hours = status === ST.cancel ? '' : t.hours;
       else {
         const dh = str_(dayHours[c.date]);
         hours = dh !== '' ? hoursVal_(dh) : A.hours;
-        if (status === ST.present && !(Number(hours) > 0)) throw new Error('اكتب مدة «' + act + '» يوم ' + c.date + ' (فوق العمود)');
+        if (isWork_(status) && !(Number(hours) > 0)) throw new Error('اكتب مدة «' + act + '» يوم ' + c.date + ' (فوق العمود)');
       }
       const ex = idx[branch + '|' + dept + '|' + str_(c.coach) + '|' + str_(c.date) + '|' + act];
       if (!status) { if (ex) toDelete.push(ex.n); return; }
@@ -972,7 +989,7 @@ function saveGrid_(u, p) {
         const r = ex.r.slice();
         while (r.length < S.act + 1) r.push('');
         r[S.term] = term; r[S.week] = week; r[S.date] = date; r[S.status] = status;
-        if (status === ST.present || status === ST.cancel) r[S.sub] = '';
+        if (isWork_(status) || status === ST.cancel) r[S.sub] = '';
         r[S.by] = by; r[S.hours] = hours; r[S.act] = act;
         sh.getRange(ex.n, 1, 1, r.length).setValues([r]);
       } else {
@@ -1067,7 +1084,7 @@ function coachReport_(u, p) {
   if (a > b) throw new Error('تاريخ البداية بعد تاريخ النهاية');
   const acts = activities_().map(x => x.name);
   const r2 = v => Math.round(v * 100) / 100;
-  const newBucket = key => ({ key: key, act: {}, apol: 0, absent: 0, canc: 0, total: 0 });
+  const newBucket = key => ({ key: key, act: {}, weak: 0, floater: 0, sub: 0, apol: 0, absent: 0, canc: 0, total: 0 });
   const weeks = {}, months = {}, events = [];
   const tot = newBucket('total');
   const credit = (d, act, h) => {
@@ -1086,13 +1103,19 @@ function coachReport_(u, p) {
     if (!s.dateObj || s.dateObj < a || s.dateObj > b) return;
     const h = Number(s.hours) || 0;
     if (s.coach === name) {
-      if (s.status === ST.present) credit(s.dateObj, s.act, h);
+      if (isWork_(s.status)) {
+        credit(s.dateObj, s.act, h);
+        if (s.status === ST.weak) miss(s.dateObj, 'weak');
+        if (s.status === ST.floater) miss(s.dateObj, 'floater');
+        if (s.status === ST.sub) miss(s.dateObj, 'sub');
+        if (s.status !== ST.present) events.push({ date: s.date, act: s.act, what: s.status + ' — ' + h + ' ساعة' });
+      }
       else if (s.status === ST.cancel) { miss(s.dateObj, 'canc'); events.push({ date: s.date, act: s.act, what: 'ملغية' }); }
       else {
         miss(s.dateObj, s.status === ST.apol ? 'apol' : 'absent');
         events.push({ date: s.date, act: s.act, what: s.status + (s.sub ? ' — نزل بديل: ' + s.sub : '') });
       }
-    } else if (s.sub === name && s.status !== ST.present && s.status !== ST.cancel) {
+    } else if (s.sub === name && !isWork_(s.status) && s.status !== ST.cancel) {
       credit(s.dateObj, s.act, h);
       events.push({ date: s.date, act: s.act, what: 'نزل بديل عن ' + s.coach });
     }
