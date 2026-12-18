@@ -84,7 +84,9 @@ const ACTIONS = {
   deleteTerm: deleteTerm_,
   deleteCoach: deleteCoach_,
   deleteUser: deleteUser_,
-  removeListItem: removeListItem_
+  removeListItem: removeListItem_,
+  gridWeek: gridWeek_,
+  saveGrid: saveGrid_
 };
 
 /* ===================== Helpers ===================== */
@@ -850,6 +852,93 @@ function runMonthlyNow_(u, p) {
   mustAdmin_(u);
   const name = buildMonthly_(need_(p.month, 'الشهر'), !!p.send);
   return { tab: name, url: ss_().getUrl() };
+}
+
+/* ===================== جدول الأسبوع (التسجيل البسيط زي الشيت) ===================== */
+
+const DAY_NAMES = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+
+/** السبت اللي بيبدأ بيه أسبوع التاريخ ده */
+function weekStart_(d) {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0);
+  x.setDate(x.getDate() - ((x.getDay() + 1) % 7));
+  return x;
+}
+
+function gridWeek_(u, p) {
+  const branch = need_(p.branch, 'الفرع'), dept = need_(p.dept, 'القسم');
+  if (!inScope_(u, branch, dept)) throw new Error('مش مسموحلك تشوف القسم ده');
+  const s0 = weekStart_(parseDate_(need_(p.date, 'التاريخ')));
+  const days = [];
+  for (let i = 0; i < 6; i++) { // السبت لحد الخميس
+    const d = new Date(s0); d.setDate(s0.getDate() + i);
+    days.push({ date: fmtDate_(d), name: DAY_NAMES[d.getDay()] });
+  }
+  const inWeek = {};
+  days.forEach(d => inWeek[d.date] = true);
+  const cells = {}, withRecords = {};
+  read_(T.sessions).map(sessionObj_).forEach(s => {
+    if (s.branch !== branch || s.dept !== dept || !inWeek[s.date]) return;
+    cells[s.coach + '|' + s.date] = s.status;
+    withRecords[s.coach] = true;
+  });
+  const names = read_(T.coaches).filter(x => {
+    const nm = str_(x.r[C.name]);
+    return nm && hasPart_(x.r[C.branch], branch) && hasPart_(x.r[C.dept], dept) &&
+      (str_(x.r[C.status]) !== 'متوقف' || withRecords[nm]);
+  }).map(x => str_(x.r[C.name]));
+  Object.keys(withRecords).forEach(n => { if (names.indexOf(n) < 0) names.push(n); });
+  names.sort((a, b) => a.localeCompare(b, 'ar'));
+  return { days: days, coaches: names, cells: cells };
+}
+
+function saveGrid_(u, p) {
+  const branch = need_(p.branch, 'الفرع'), dept = need_(p.dept, 'القسم');
+  mustEdit_(u, branch, dept);
+  const term = need_(p.term, 'الترم');
+  const t = terms_().find(x => x.term === term);
+  if (!t) throw new Error('الترم ده مش موجود');
+  const start = t.start ? parseDate_(t.start) : null;
+  const statuses = bootstrap_(u).lists.sessionStatus;
+  const cells = (p.cells || []).filter(c => c && c.coach && c.date);
+  if (!cells.length) throw new Error('مفيش حاجة تتحفظ');
+  return withLock_(() => {
+    const sh = sh_(T.sessions);
+    const rows = read_(T.sessions);
+    const idx = {};
+    rows.forEach(x => {
+      const s = sessionObj_(x);
+      const k = s.branch + '|' + s.dept + '|' + s.coach + '|' + s.date;
+      if (!idx[k]) idx[k] = x;
+    });
+    const by = u.name + ' — ' + now_();
+    const appends = [], toDelete = [];
+    cells.forEach(c => {
+      const status = str_(c.status);
+      if (status && statuses.indexOf(status) < 0) throw new Error('حالة غير معروفة: ' + status);
+      const date = parseDate_(c.date);
+      const week = start ? Math.floor((date - start) / 864e5 / 7) + 1 : '';
+      const hours = status === ST.cancel ? '' : t.hours;
+      const ex = idx[branch + '|' + dept + '|' + str_(c.coach) + '|' + str_(c.date)];
+      if (!status) { if (ex) toDelete.push(ex.n); return; }
+      if (ex) {
+        const r = ex.r.slice();
+        r[S.term] = term; r[S.week] = week; r[S.date] = date; r[S.status] = status;
+        if (status === ST.present || status === ST.cancel) r[S.sub] = '';
+        r[S.by] = by; r[S.hours] = hours;
+        sh.getRange(ex.n, 1, 1, r.length).setValues([r]);
+      } else {
+        appends.push([term, week, date, branch, dept, '', str_(c.coach), status, '', by, '', hours]);
+      }
+    });
+    if (appends.length) {
+      const st = sh.getLastRow() + 1;
+      sh.getRange(st, 1, appends.length, appends[0].length).setValues(appends);
+      sh.getRange(st, S.date + 1, appends.length, 1).setNumberFormat('yyyy-mm-dd');
+    }
+    toDelete.sort((a, b) => b - a).forEach(n => sh.deleteRow(n));
+    return { saved: cells.length };
+  });
 }
 
 /* ===================== حذف وإعادة تسمية (من التطبيق) ===================== */

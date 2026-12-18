@@ -56,6 +56,13 @@
   .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin-top:8px}
   .tot{font-weight:700;text-align:center}
   .grp td{background:#eef3f5;font-weight:700}
+  table.grid th,table.grid td{text-align:center}
+  table.grid td.nm{text-align:right;white-space:nowrap}
+  table.grid td.c{cursor:pointer;user-select:none;font-size:20px;font-weight:700;min-width:58px;border:1px solid var(--line)}
+  table.grid td.c:hover{background:#eaf5fc}
+  table.grid td.c.P{color:var(--P)} table.grid td.c.A{color:var(--A)} table.grid td.c.X{color:var(--X)} table.grid td.c.C{color:var(--C)}
+  table.grid td.c.dirty{background:#fff4d6}
+  table.grid th .muted{font-weight:400}
   #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2b31;color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:9;max-width:90vw}
   #toast.err{background:var(--X)}
   #login{max-width:360px;margin:12vh auto;text-align:center}
@@ -95,31 +102,20 @@
     <!-- تسجيل الحلقات -->
     <section id="t-sess" class="tab">
       <div class="card bar">
-        <label>الترم<select id="sTerm" onchange="autoWeek('s')"></select></label>
-        <label>الفرع<select id="sBranch"></select></label>
-        <label>القسم<select id="sDept"></select></label>
-        <label>التاريخ<input type="date" id="sDate" onchange="autoWeek('s')"></label>
-        <label>الأسبوع<select id="sWeek"></select></label>
-        <button class="pri" onclick="loadSess()">اعرض</button>
+        <label>الفرع<select id="sBranch" onchange="loadGrid()"></select></label>
+        <label>القسم<select id="sDept" onchange="pickTerm();loadGrid()"></select></label>
+        <label>أي يوم في الأسبوع<input type="date" id="sDate" onchange="pickTerm();loadGrid()"></label>
+        <button onclick="shiftWeek(-7)">◀ اللي فات</button>
+        <button onclick="shiftWeek(7)">الجاي ▶</button>
+        <label>الترم<select id="sTerm" onchange="renderGrid()"></select></label>
       </div>
-      <div class="card hide" id="sessCard">
-        <div class="bar noprint" style="margin-bottom:10px;justify-content:space-between">
-          <div class="bar">
-            <button onclick="allPresent()">✓ الباقي حضر</button>
-            <button onclick="addSessRow()">+ صف (مجموعة تانية)</button>
-          </div>
-          <div class="bar">
-            <span class="muted" id="sessInfo"></span>
-            <button class="pri" id="sessSave" onclick="saveSess()">حفظ</button>
-          </div>
+      <div class="card">
+        <div class="bar" style="justify-content:space-between;margin-bottom:10px">
+          <span class="muted" id="gridInfo"></span>
+          <button class="pri" id="gridSave" onclick="saveGrid()">حفظ</button>
         </div>
-        <div class="scroll">
-          <table id="sessTable">
-            <thead><tr><th>المربي</th><th>المجموعة</th><th>الحالة</th><th>البديل</th><th>ساعات</th><th>ملاحظات</th><th></th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-        <div class="muted" style="margin-top:8px">الحلقة اللي نزل فيها بديل بتتحسب للبديل. الساعات بتتملى لوحدها من مدة الحلقة في تاب «الترمات» لو فاضية.</div>
+        <div class="scroll"><table id="gridTable" class="grid"></table></div>
+        <div class="legend">دوس على الخانة: فاضي ← <span class="pill P">✓</span> حضر ← <span class="pill A">ع</span> اعتذر ← <span class="pill X">غ</span> غاب ← فاضي. الساعات = عدد ✓ × مدة الحلقة.</div>
       </div>
     </section>
 
@@ -385,6 +381,7 @@ function init(){
   const m = new Date(today.getFullYear(), today.getMonth() + (today.getDate() >= B.monthDay ? 1 : 0), 1);
   $('moMonth').value = m.getFullYear() + '-' + String(m.getMonth()+1).padStart(2,'0');
   autoWeek('s'); autoWeek('m');
+  pickTerm(); if(canEdit()) loadGrid();
   $('cmType').innerHTML = opts(B.lists.contracts, '', '—');
   renderCoachChecks();
   $('cmStatus').innerHTML = opts(B.lists.coachStatus);
@@ -400,6 +397,7 @@ function show(t){
 }
 function termInfo(term){ return B.terms.find(t => t.term === term) || {weeks:14, start:'', hours:''}; }
 function autoWeek(p){
+  if(!$(p + 'Week')) return;
   const ti = termInfo($(p + 'Term').value), w = $(p + 'Week'), cur = w.value;
   w.innerHTML = Array.from({length: ti.weeks}, (_, i) => `<option>${i+1}</option>`).join('');
   w.value = cur || '1';
@@ -484,6 +482,66 @@ async function delSess(i){
   const r = sessRows[i];
   if(!confirm(`تمسح حلقة ${r.coach} ${r.group}؟`)) return;
   try{ await call('deleteSession', {key:r.origKey}); toast('اتمسحت'); loadSess(); }catch(e){ toast(e.message, true); }
+}
+
+/* ---------- Weekly grid (زي الشيت) ---------- */
+let G = null, gridEdits = {};
+const CYCLE = ['', 'حضر', 'اعتذر بإبلاغ', 'غاب بدون إبلاغ'];
+const MARK = {'حضر':['✓','P'], 'اعتذر بإبلاغ':['ع','A'], 'غاب بدون إبلاغ':['غ','X'], 'الحلقة ملغية':['م','C']};
+function pickTerm(){
+  const d = $('sDept').value, dt = $('sDate').value;
+  const c = B.terms.filter(t => (!t.dept || t.dept === d) && t.start && t.start <= dt).sort((a, b) => b.start.localeCompare(a.start))[0];
+  if(c) $('sTerm').value = c.term;
+}
+function shiftWeek(n){
+  const d = new Date($('sDate').value + 'T12:00:00'); d.setDate(d.getDate() + n);
+  $('sDate').value = d.toISOString().slice(0, 10); pickTerm(); loadGrid();
+}
+async function loadGrid(){
+  if(Object.keys(gridEdits).length && !confirm('فيه تعديلات مش محفوظة هتضيع. تكمّل؟')) return;
+  $('gridInfo').textContent = 'جاري التحميل…';
+  try{ G = await call('gridWeek', {branch:$('sBranch').value, dept:$('sDept').value, date:$('sDate').value}); gridEdits = {}; renderGrid(); }
+  catch(e){ toast(e.message, true); $('gridInfo').textContent = ''; }
+}
+function cellVal(c, d){ const k = c + '|' + d; return k in gridEdits ? gridEdits[k] : (G.cells[k] || ''); }
+function renderGrid(){
+  if(!G) return;
+  const h = termInfo($('sTerm').value).hours;
+  const dm = d => d.slice(8) + '/' + d.slice(5, 7);
+  let html = '<thead><tr><th>م</th><th>المربي</th>' + G.days.map(d => `<th>${d.name}<div class="muted">${dm(d.date)}</div></th>`).join('') +
+    '<th>حضر</th><th>الساعات</th></tr></thead><tbody>';
+  html += G.coaches.map((c, i) => {
+    let n = 0;
+    const tds = G.days.map(d => {
+      const v = cellVal(c, d.date); if(v === 'حضر') n++;
+      const m = MARK[v] || ['', ''];
+      return `<td class="c ${m[1]}${(c + '|' + d.date) in gridEdits ? ' dirty' : ''}" data-c="${esc(c)}" data-d="${d.date}">${m[0]}</td>`;
+    }).join('');
+    return `<tr><td class="muted">${i + 1}</td><td class="nm"><b>${esc(c)}</b></td>${tds}<td class="tot">${n}</td><td class="tot">${h !== '' ? n * h : '—'}</td></tr>`;
+  }).join('') || `<tr><td colspan="${G.days.length + 4}" class="muted">مفيش مربين في القسم والفرع دول. ضيفهم من تبويب «المربين».</td></tr>`;
+  $('gridTable').innerHTML = html + '</tbody>';
+  const n = Object.keys(gridEdits).length;
+  $('gridInfo').innerHTML = `من ${dm(G.days[0].date)} لـ ${dm(G.days[G.days.length - 1].date)}` +
+    (n ? ` • <b style="color:var(--A)">${n} تعديل مش محفوظ</b>` : '') +
+    (h === '' ? ' • <span style="color:var(--X)">مدة الحلقة مش متحددة للترم ده (من الإعدادات)</span>' : '');
+}
+$('gridTable').addEventListener('click', e => {
+  const td = e.target.closest('td.c'); if(!td || !G) return;
+  const c = td.dataset.c, d = td.dataset.d, k = c + '|' + d;
+  const next = CYCLE[(CYCLE.indexOf(cellVal(c, d)) + 1) % CYCLE.length];
+  if(next === (G.cells[k] || '')) delete gridEdits[k]; else gridEdits[k] = next;
+  renderGrid();
+});
+async function saveGrid(){
+  const cells = Object.keys(gridEdits).map(k => { const i = k.lastIndexOf('|'); return {coach:k.slice(0, i), date:k.slice(i + 1), status:gridEdits[k]}; });
+  if(!cells.length) return toast('مفيش تعديلات تتحفظ');
+  if(!$('sTerm').value) return toast('اختار الترم', true);
+  $('gridSave').disabled = true;
+  try{
+    await call('saveGrid', {branch:$('sBranch').value, dept:$('sDept').value, term:$('sTerm').value, cells});
+    gridEdits = {}; toast('اتحفظ'); await loadGrid();
+  }catch(e){ toast(e.message, true); }
+  $('gridSave').disabled = false;
 }
 
 /* ---------- Maqraa ---------- */
