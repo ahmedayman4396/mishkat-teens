@@ -17,11 +17,12 @@ const T = {
   maqraa: 'سجل المقرأة',
   lists: 'القوائم',
   users: 'المستخدمين',
-  terms: 'الترمات'
+  terms: 'الترمات',
+  acts: 'الأنشطة'
 };
 
 // أعمدة التابات (من 0)
-const S = { term: 0, week: 1, date: 2, branch: 3, dept: 4, group: 5, coach: 6, status: 7, sub: 8, by: 9, notes: 10, hours: 11 };
+const S = { term: 0, week: 1, date: 2, branch: 3, dept: 4, group: 5, coach: 6, status: 7, sub: 8, by: 9, notes: 10, hours: 11, act: 12 };
 const M = { term: 0, week: 1, date: 2, branch: 3, coach: 4, att: 5, hours: 6, by: 7, notes: 8 };
 const C = { name: 0, branch: 1, dept: 2, coord: 3, start: 4, status: 5, notes: 6, type: 7 };
 const U = { name: 0, code: 1, role: 2, dept: 3, branch: 4, active: 5, email: 6 };
@@ -86,7 +87,10 @@ const ACTIONS = {
   deleteUser: deleteUser_,
   removeListItem: removeListItem_,
   gridWeek: gridWeek_,
-  saveGrid: saveGrid_
+  saveGrid: saveGrid_,
+  saveActivity: saveActivity_,
+  deleteActivity: deleteActivity_,
+  coachReport: coachReport_
 };
 
 /* ===================== Helpers ===================== */
@@ -220,6 +224,7 @@ function coachInScope_(u, branch, dept) {
 }
 
 function bootstrap_(u) {
+  ensureActivities_();
   const L = lists_();
   const tNames = terms_().map(t => t.term);
   L['الترمات'] = uniq_((L['الترمات'] || []).concat(tNames));
@@ -240,6 +245,7 @@ function bootstrap_(u) {
     },
     monthDay: MONTH_DAY,
     terms: terms_(),
+    activities: activities_(),
     coaches: coaches_(u)
   };
 }
@@ -258,6 +264,7 @@ function sessionObj_(x) {
     coach: str_(r[S.coach]), status: str_(r[S.status]), sub: str_(r[S.sub]),
     by: str_(r[S.by]), notes: str_(r[S.notes]),
     hours: r[S.hours] === '' || r[S.hours] == null ? '' : Number(r[S.hours]) || 0,
+    act: str_(r[S.act]) || HALAQA,
     dateObj: r[S.date] instanceof Date ? r[S.date] : null
   };
 }
@@ -509,7 +516,7 @@ function report_(u, p) {
   const okD = d => dept === ALL || hasPart_(d, dept);
 
   const t = terms_().find(x => x.term === term);
-  const sessions = read_(T.sessions).map(sessionObj_).filter(s => s.term === term && okB(s.branch) && okD(s.dept));
+  const sessions = read_(T.sessions).map(sessionObj_).filter(s => s.act === HALAQA && s.term === term && okB(s.branch) && okD(s.dept));
   const coachInfo = {};
   read_(T.coaches).forEach(x => {
     coachInfo[str_(x.r[C.name])] = { branch: str_(x.r[C.branch]), dept: str_(x.r[C.dept]), status: str_(x.r[C.status]) };
@@ -589,8 +596,14 @@ function period_(month) {
   return { month: m[1] + '-' + m[2], start: start, end: end, from: fmtDate_(start), to: fmtDate_(end) };
 }
 
-function monthly_(u, month, branch, dept) {
-  const P = period_(month);
+function monthly_(u, month, branch, dept, from, to) {
+  let P;
+  if (from && to) {
+    const a = parseDate_(from), b = parseDate_(to);
+    a.setHours(0, 0, 0); b.setHours(23, 59, 59);
+    if (a > b) throw new Error('تاريخ البداية بعد تاريخ النهاية');
+    P = { month: fmtDate_(a) + ' → ' + fmtDate_(b), start: a, end: b, from: fmtDate_(a), to: fmtDate_(b) };
+  } else P = period_(month);
   branch = branch || ALL; dept = dept || ALL;
   if (u && u.branch !== ALL) branch = u.branch;
   if (u && u.dept !== ALL) dept = u.dept;
@@ -605,6 +618,8 @@ function monthly_(u, month, branch, dept) {
       status: str_(x.r[C.status]), type: str_(x.r[C.type]) || 'غير محدد'
     };
   });
+  const acts = activities_().map(a => a.name).filter(n => n !== HALAQA);
+  const addAct = n => { if (acts.indexOf(n) < 0) acts.push(n); };
 
   const rows = {};
   const get = name => {
@@ -612,7 +627,7 @@ function monthly_(u, month, branch, dept) {
       const ci = info[name] || { branch: '', dept: '', status: '', type: 'غير محدد' };
       rows[name] = {
         name: name, branch: ci.branch, dept: ci.dept, type: ci.type, status: ci.status,
-        own: 0, asSub: 0, sHours: 0, apol: 0, absent: 0, canc: 0, noHours: 0, mq: 0, mqHours: 0, total: 0
+        own: 0, asSub: 0, sHours: 0, apol: 0, absent: 0, canc: 0, noHours: 0, act: {}, total: 0
       };
     }
     return rows[name];
@@ -629,6 +644,11 @@ function monthly_(u, month, branch, dept) {
     if (!inP(s.dateObj)) return;
     const h = Number(s.hours) || 0;
     const R = get(s.coach);
+    if (s.act !== HALAQA) {
+      addAct(s.act);
+      if (s.status === ST.present) R.act[s.act] = (R.act[s.act] || 0) + h;
+      return;
+    }
     if (s.status === ST.present) { R.own++; R.sHours += h; if (s.hours === '') R.noHours++; }
     else if (s.status === ST.cancel) R.canc++;
     else {
@@ -637,35 +657,43 @@ function monthly_(u, month, branch, dept) {
     }
   });
 
+  // سجل المقرأة القديم (لو فيه حاجة) بيتحسب تحت «مقرأة»
   read_(T.maqraa).map(maqraaObj_).forEach(m => {
     if (!okB(m.branch) || !m.coach) return;
     const ci = info[m.coach];
     if (ci && !okD(ci.dept)) return;
     if (!m.dateObj) { undated++; return; }
     if (!inP(m.dateObj) || m.att !== ST.present) return;
+    addAct('مقرأة');
     const R = get(m.coach);
-    R.mq++; R.mqHours += Number(m.hours) || 0;
+    R.act['مقرأة'] = (R.act['مقرأة'] || 0) + (Number(m.hours) || 0);
   });
 
+  const r2 = v => Math.round(v * 100) / 100;
   const order = { 'فول تايم': 0, 'بارت تايم': 1, 'غير محدد': 2 };
   const list = Object.keys(rows).map(k => rows[k]);
-  list.forEach(r => { r.total = Math.round((r.sHours + r.mqHours) * 100) / 100; });
+  list.forEach(r => {
+    r.sHours = r2(r.sHours);
+    acts.forEach(a => { r.act[a] = r2(r.act[a] || 0); });
+    r.total = r2(r.sHours + acts.reduce((t, a) => t + r.act[a], 0));
+  });
   list.sort((a, b) => (order[a.type] - order[b.type]) || (a.branch + a.dept + a.name).localeCompare(b.branch + b.dept + b.name, 'ar'));
 
   const groups = {};
   list.forEach(r => {
-    const g = groups[r.type] || (groups[r.type] = { type: r.type, coaches: 0, sessions: 0, sHours: 0, mq: 0, mqHours: 0, total: 0 });
-    g.coaches++; g.sessions += r.own + r.asSub; g.sHours += r.sHours; g.mq += r.mq; g.mqHours += r.mqHours; g.total += r.total;
+    const g = groups[r.type] || (groups[r.type] = { type: r.type, coaches: 0, sessions: 0, sHours: 0, act: {}, total: 0 });
+    g.coaches++; g.sessions += r.own + r.asSub; g.sHours = r2(g.sHours + r.sHours); g.total = r2(g.total + r.total);
+    acts.forEach(a => { g.act[a] = r2((g.act[a] || 0) + r.act[a]); });
   });
 
   return {
-    month: P.month, from: P.from, to: P.to, branch: branch, dept: dept,
+    month: P.month, from: P.from, to: P.to, branch: branch, dept: dept, acts: acts,
     rows: list, groups: Object.keys(groups).map(k => groups[k]).sort((a, b) => order[a.type] - order[b.type]),
     undated: undated, generated: now_()
   };
 }
 
-function monthlyApi_(u, p) { return monthly_(u, p.month, p.branch, p.dept); }
+function monthlyApi_(u, p) { return monthly_(u, p.month, p.branch, p.dept, p.from, p.to); }
 
 /** بيتشغّل تلقائي يوم 25: بيعمل تاب «تقرير شهري yyyy-MM» ويبعت إيميل للـ HR والمديرين */
 function monthlyReport() {
@@ -685,29 +713,33 @@ function buildMonthly_(month, sendMail) {
   if (sh) sh.clear(); else sh = ss.insertSheet(name);
   sh.setRightToLeft(true);
 
-  const head = ['المربي', 'الفرع', 'القسم', 'نوع التعاقد', 'حلقات حضرها', 'منها بديل', 'ساعات الحلقات',
-    'حضور المقرأة', 'ساعات المقرأة', 'إجمالي الساعات', 'اعتذر بإبلاغ', 'غاب بدون إبلاغ', 'ملغية', 'حلقات من غير ساعات'];
+  const actH = R.acts.map(a => 'ساعات ' + a);
+  const head = ['المربي', 'الفرع', 'القسم', 'نوع التعاقد', 'حلقات حضرها', 'منها بديل', 'ساعات الحلقات']
+    .concat(actH, ['إجمالي الساعات', 'اعتذر بإبلاغ', 'غاب بدون إبلاغ', 'ملغية', 'حلقات من غير ساعات']);
+  const W = head.length;
+  const pad = a => a.concat(new Array(Math.max(0, W - a.length)).fill(''));
   const out = [
-    ['التقرير الشهري — حضور المربين', '', '', '', '', '', '', '', '', '', '', '', '', ''],
-    ['الفترة: من ' + R.from + ' لحد ' + R.to, '', '', '', 'اتعمل: ' + R.generated, '', '', '', '', '', '', '', '', ''],
-    new Array(head.length).fill(''),
+    pad(['التقرير الشهري — حضور المربين']),
+    pad(['الفترة: من ' + R.from + ' لحد ' + R.to, '', '', '', 'اتعمل: ' + R.generated]),
+    pad([]),
     head
   ];
-  R.rows.forEach(r => out.push([r.name, r.branch, r.dept, r.type, r.own + r.asSub, r.asSub, r.sHours,
-    r.mq, r.mqHours, r.total, r.apol, r.absent, r.canc, r.noHours]));
-  out.push(new Array(head.length).fill(''));
-  out.push(['الملخص حسب نوع التعاقد', '', '', '', '', '', '', '', '', '', '', '', '', '']);
-  out.push(['نوع التعاقد', 'عدد المربين', 'الحلقات', 'ساعات الحلقات', 'حضور المقرأة', 'ساعات المقرأة', 'إجمالي الساعات', '', '', '', '', '', '', '']);
-  R.groups.forEach(g => out.push([g.type, g.coaches, g.sessions, g.sHours, g.mq, g.mqHours, g.total, '', '', '', '', '', '', '']));
+  R.rows.forEach(r => out.push([r.name, r.branch, r.dept, r.type, r.own + r.asSub, r.asSub, r.sHours]
+    .concat(R.acts.map(a => r.act[a]), [r.total, r.apol, r.absent, r.canc, r.noHours])));
+  out.push(pad([]));
+  out.push(pad(['الملخص حسب نوع التعاقد']));
+  const sumHead = ['نوع التعاقد', 'عدد المربين', 'الحلقات', 'ساعات الحلقات'].concat(actH, ['إجمالي الساعات']);
+  out.push(pad(sumHead));
+  R.groups.forEach(g => out.push(pad([g.type, g.coaches, g.sessions, g.sHours].concat(R.acts.map(a => g.act[a]), [g.total]))));
 
-  sh.getRange(1, 1, out.length, head.length).setValues(out);
+  sh.getRange(1, 1, out.length, W).setValues(out);
   sh.getRange(1, 1).setFontSize(14).setFontWeight('bold');
-  sh.getRange(4, 1, 1, head.length).setFontWeight('bold').setBackground('#1f4e5f').setFontColor('#ffffff');
-  const sumHead = 4 + R.rows.length + 3;
-  sh.getRange(sumHead - 1, 1).setFontWeight('bold');
-  sh.getRange(sumHead, 1, 1, 7).setFontWeight('bold').setBackground('#e8f0f2');
+  sh.getRange(4, 1, 1, W).setFontWeight('bold').setBackground('#1f4e5f').setFontColor('#ffffff');
+  const sumRow = 4 + R.rows.length + 3;
+  sh.getRange(sumRow - 1, 1).setFontWeight('bold');
+  sh.getRange(sumRow, 1, 1, sumHead.length).setFontWeight('bold').setBackground('#e8f0f2');
   sh.setFrozenRows(4);
-  sh.autoResizeColumns(1, head.length);
+  sh.autoResizeColumns(1, W);
 
   if (sendMail) {
     const to = read_(T.users).filter(x => {
@@ -716,17 +748,16 @@ function buildMonthly_(month, sendMail) {
         (role === 'HR' || role === 'مدير' || role === 'أدمن');
     }).map(x => str_(x.r[U.email]));
     if (to.length) {
-      const url = APP_URL;
       const td = 'style="border:1px solid #ccc;padding:4px 8px"';
       let html = '<div dir="rtl" style="font-family:Arial">' +
         '<h3>التقرير الشهري لحضور المربين — ' + R.month + '</h3>' +
-        '<p>الفترة من ' + R.from + ' لحد ' + R.to + '</p><table style="border-collapse:collapse">' +
-        '<tr><th ' + td + '>نوع التعاقد</th><th ' + td + '>المربين</th><th ' + td + '>الحلقات</th><th ' + td + '>ساعات الحلقات</th><th ' + td + '>المقرأة</th><th ' + td + '>ساعات المقرأة</th><th ' + td + '>الإجمالي</th></tr>';
+        '<p>الفترة من ' + R.from + ' لحد ' + R.to + '</p><table style="border-collapse:collapse"><tr>' +
+        sumHead.map(x => '<th ' + td + '>' + x + '</th>').join('') + '</tr>';
       R.groups.forEach(g => {
-        html += '<tr><td ' + td + '>' + g.type + '</td><td ' + td + '>' + g.coaches + '</td><td ' + td + '>' + g.sessions +
-          '</td><td ' + td + '>' + g.sHours + '</td><td ' + td + '>' + g.mq + '</td><td ' + td + '>' + g.mqHours + '</td><td ' + td + '><b>' + g.total + '</b></td></tr>';
+        html += '<tr>' + [g.type, g.coaches, g.sessions, g.sHours].concat(R.acts.map(a => g.act[a]), ['<b>' + g.total + '</b>'])
+          .map(x => '<td ' + td + '>' + x + '</td>').join('') + '</tr>';
       });
-      html += '</table><p><a href="' + url + '">افتح التقرير كامل بالمربين من التطبيق (تبويب «التقرير الشهري»)</a></p>';
+      html += '</table><p><a href="' + APP_URL + '">افتح التقرير كامل بالمربين من التطبيق (تبويب «التقرير الشهري»)</a></p>';
       if (R.undated) html += '<p style="color:#b00">تنبيه: فيه ' + R.undated + ' صف من غير تاريخ ومش داخلين في التقرير.</p>';
       html += '</div>';
       MailApp.sendEmail({ to: to.join(','), subject: 'تقرير حضور المربين الشهري — ' + R.month, htmlBody: html });
@@ -866,7 +897,9 @@ function weekStart_(d) {
 }
 
 function gridWeek_(u, p) {
+  ensureActivities_();
   const branch = need_(p.branch, 'الفرع'), dept = need_(p.dept, 'القسم');
+  const act = str_(p.activity) || HALAQA;
   if (!inScope_(u, branch, dept)) throw new Error('مش مسموحلك تشوف القسم ده');
   const s0 = weekStart_(parseDate_(need_(p.date, 'التاريخ')));
   const days = [];
@@ -876,11 +909,12 @@ function gridWeek_(u, p) {
   }
   const inWeek = {};
   days.forEach(d => inWeek[d.date] = true);
-  const cells = {}, withRecords = {};
+  const cells = {}, withRecords = {}, dayHours = {};
   read_(T.sessions).map(sessionObj_).forEach(s => {
-    if (s.branch !== branch || s.dept !== dept || !inWeek[s.date]) return;
+    if (s.branch !== branch || s.dept !== dept || s.act !== act || !inWeek[s.date]) return;
     cells[s.coach + '|' + s.date] = s.status;
     withRecords[s.coach] = true;
+    if (s.hours !== '' && dayHours[s.date] === undefined) dayHours[s.date] = s.hours;
   });
   const names = read_(T.coaches).filter(x => {
     const nm = str_(x.r[C.name]);
@@ -889,26 +923,33 @@ function gridWeek_(u, p) {
   }).map(x => str_(x.r[C.name]));
   Object.keys(withRecords).forEach(n => { if (names.indexOf(n) < 0) names.push(n); });
   names.sort((a, b) => a.localeCompare(b, 'ar'));
-  return { days: days, coaches: names, cells: cells };
+  return { days: days, coaches: names, cells: cells, dayHours: dayHours, activity: act };
 }
 
 function saveGrid_(u, p) {
+  ensureActivities_();
   const branch = need_(p.branch, 'الفرع'), dept = need_(p.dept, 'القسم');
   mustEdit_(u, branch, dept);
-  const term = need_(p.term, 'الترم');
-  const t = terms_().find(x => x.term === term);
-  if (!t) throw new Error('الترم ده مش موجود');
-  const start = t.start ? parseDate_(t.start) : null;
+  const act = str_(p.activity) || HALAQA;
+  const A = activities_().find(x => x.name === act);
+  if (!A) throw new Error('النشاط ده مش موجود');
+  let term = str_(p.term), t = null;
+  if (act === HALAQA) {
+    need_(term, 'الترم');
+    t = terms_().find(x => x.term === term);
+    if (!t) throw new Error('الترم ده مش موجود');
+  } else if (term) t = terms_().find(x => x.term === term) || null;
+  const start = t && t.start ? parseDate_(t.start) : null;
+  const dayHours = p.dayHours || {};
   const statuses = bootstrap_(u).lists.sessionStatus;
   const cells = (p.cells || []).filter(c => c && c.coach && c.date);
   if (!cells.length) throw new Error('مفيش حاجة تتحفظ');
   return withLock_(() => {
     const sh = sh_(T.sessions);
-    const rows = read_(T.sessions);
     const idx = {};
-    rows.forEach(x => {
+    read_(T.sessions).forEach(x => {
       const s = sessionObj_(x);
-      const k = s.branch + '|' + s.dept + '|' + s.coach + '|' + s.date;
+      const k = s.branch + '|' + s.dept + '|' + s.coach + '|' + s.date + '|' + s.act;
       if (!idx[k]) idx[k] = x;
     });
     const by = u.name + ' — ' + now_();
@@ -918,17 +959,24 @@ function saveGrid_(u, p) {
       if (status && statuses.indexOf(status) < 0) throw new Error('حالة غير معروفة: ' + status);
       const date = parseDate_(c.date);
       const week = start ? Math.floor((date - start) / 864e5 / 7) + 1 : '';
-      const hours = status === ST.cancel ? '' : t.hours;
-      const ex = idx[branch + '|' + dept + '|' + str_(c.coach) + '|' + str_(c.date)];
+      let hours;
+      if (act === HALAQA) hours = status === ST.cancel ? '' : t.hours;
+      else {
+        const dh = str_(dayHours[c.date]);
+        hours = dh !== '' ? hoursVal_(dh) : A.hours;
+        if (status === ST.present && !(Number(hours) > 0)) throw new Error('اكتب مدة «' + act + '» يوم ' + c.date + ' (فوق العمود)');
+      }
+      const ex = idx[branch + '|' + dept + '|' + str_(c.coach) + '|' + str_(c.date) + '|' + act];
       if (!status) { if (ex) toDelete.push(ex.n); return; }
       if (ex) {
         const r = ex.r.slice();
+        while (r.length < S.act + 1) r.push('');
         r[S.term] = term; r[S.week] = week; r[S.date] = date; r[S.status] = status;
         if (status === ST.present || status === ST.cancel) r[S.sub] = '';
-        r[S.by] = by; r[S.hours] = hours;
+        r[S.by] = by; r[S.hours] = hours; r[S.act] = act;
         sh.getRange(ex.n, 1, 1, r.length).setValues([r]);
       } else {
-        appends.push([term, week, date, branch, dept, '', str_(c.coach), status, '', by, '', hours]);
+        appends.push([term, week, date, branch, dept, '', str_(c.coach), status, '', by, '', hours, act]);
       }
     });
     if (appends.length) {
@@ -939,6 +987,127 @@ function saveGrid_(u, p) {
     toDelete.sort((a, b) => b - a).forEach(n => sh.deleteRow(n));
     return { saved: cells.length };
   });
+}
+
+/* ===================== الأنشطة (حلقة، مقرأة، ليسون بلان، تدريب…) ===================== */
+
+const HALAQA = 'حلقة';
+
+function activities_() {
+  const s = ss_().getSheetByName(T.acts);
+  const list = s ? read_(T.acts).map(x => ({
+    name: str_(x.r[0]),
+    hours: x.r[1] === '' || x.r[1] == null ? '' : Number(x.r[1]) || ''
+  })).filter(a => a.name) : [];
+  if (!list.some(a => a.name === HALAQA)) list.unshift({ name: HALAQA, hours: '' });
+  return list;
+}
+
+function ensureActivities_() {
+  const ss = ss_();
+  if (!ss.getSheetByName(T.acts)) {
+    const s = ss.insertSheet(T.acts);
+    s.setRightToLeft(true);
+    s.getRange(1, 1, 1, 2).setValues([['النشاط', 'المدة الافتراضية (ساعات)']])
+      .setFontWeight('bold').setBackground('#1f4e5f').setFontColor('#ffffff');
+    s.setFrozenRows(1);
+    s.getRange(2, 1, 4, 2).setValues([[HALAQA, ''], ['مقرأة', ''], ['ليسون بلان', ''], ['تدريب', '']]);
+  }
+  const sh = sh_(T.sessions);
+  if (sh.getMaxColumns() < S.act + 1 || !str_(sh.getRange(1, S.act + 1).getValue())) ensureHeader_(T.sessions, S.act + 1, 'النشاط');
+}
+
+function saveActivity_(u, p) {
+  mustAdmin_(u);
+  ensureActivities_();
+  const name = need_(p.name, 'اسم النشاط');
+  const hours = hoursVal_(p.hours);
+  const orig = str_(p.orig);
+  return withLock_(() => {
+    const sh = sh_(T.acts);
+    const rows = read_(T.acts);
+    if (orig) {
+      const ex = rows.find(x => str_(x.r[0]) === orig);
+      if (!ex) throw new Error('النشاط ده مش موجود');
+      if (orig === HALAQA && name !== HALAQA) throw new Error('«حلقة» ما ينفعش يتغيّر اسمها');
+      if (orig !== name) {
+        if (rows.some(x => str_(x.r[0]) === name)) throw new Error('فيه نشاط بالاسم ده');
+        renameInCol_(T.sessions, S.act, orig, name);
+      }
+      sh.getRange(ex.n, 1, 1, 2).setValues([[name, hours]]);
+    } else {
+      if (rows.some(x => str_(x.r[0]) === name)) throw new Error('فيه نشاط بالاسم ده');
+      sh.getRange(sh.getLastRow() + 1, 1, 1, 2).setValues([[name, hours]]);
+    }
+    return activities_();
+  });
+}
+
+function deleteActivity_(u, p) {
+  mustAdmin_(u);
+  const name = need_(p.name, 'النشاط');
+  if (name === HALAQA) throw new Error('«حلقة» ما ينفعش تتمسح');
+  return withLock_(() => {
+    const n = countInCol_(T.sessions, S.act, name);
+    if (n) throw new Error('«' + name + '» عليه ' + n + ' تسجيل، فما ينفعش يتمسح.');
+    deleteRowsWhere_(T.acts, 0, name);
+    return activities_();
+  });
+}
+
+/* ===================== تقرير مربي واحد ===================== */
+
+function coachReport_(u, p) {
+  const name = need_(p.name, 'المربي');
+  const info = read_(T.coaches).find(x => str_(x.r[C.name]) === name);
+  if (!info) throw new Error('المربي ده مش موجود');
+  if (!coachInScope_(u, info.r[C.branch], info.r[C.dept])) throw new Error('مش مسموحلك تشوف المربي ده');
+  const a = parseDate_(need_(p.from, 'من')), b = parseDate_(need_(p.to, 'لحد'));
+  a.setHours(0, 0, 0); b.setHours(23, 59, 59);
+  if (a > b) throw new Error('تاريخ البداية بعد تاريخ النهاية');
+  const acts = activities_().map(x => x.name);
+  const r2 = v => Math.round(v * 100) / 100;
+  const newBucket = key => ({ key: key, act: {}, apol: 0, absent: 0, canc: 0, total: 0 });
+  const weeks = {}, months = {}, events = [];
+  const tot = newBucket('total');
+  const credit = (d, act, h) => {
+    if (acts.indexOf(act) < 0) acts.push(act);
+    const wk = fmtDate_(weekStart_(d)), mo = Utilities.formatDate(d, 'Africa/Cairo', 'yyyy-MM');
+    [weeks[wk] || (weeks[wk] = newBucket(wk)), months[mo] || (months[mo] = newBucket(mo)), tot].forEach(B => {
+      const x = B.act[act] || (B.act[act] = { n: 0, h: 0 });
+      x.n++; x.h = r2(x.h + h); B.total = r2(B.total + h);
+    });
+  };
+  const miss = (d, field) => {
+    const wk = fmtDate_(weekStart_(d)), mo = Utilities.formatDate(d, 'Africa/Cairo', 'yyyy-MM');
+    [weeks[wk] || (weeks[wk] = newBucket(wk)), months[mo] || (months[mo] = newBucket(mo)), tot].forEach(B => B[field]++);
+  };
+  read_(T.sessions).map(sessionObj_).forEach(s => {
+    if (!s.dateObj || s.dateObj < a || s.dateObj > b) return;
+    const h = Number(s.hours) || 0;
+    if (s.coach === name) {
+      if (s.status === ST.present) credit(s.dateObj, s.act, h);
+      else if (s.status === ST.cancel) { miss(s.dateObj, 'canc'); events.push({ date: s.date, act: s.act, what: 'ملغية' }); }
+      else {
+        miss(s.dateObj, s.status === ST.apol ? 'apol' : 'absent');
+        events.push({ date: s.date, act: s.act, what: s.status + (s.sub ? ' — نزل بديل: ' + s.sub : '') });
+      }
+    } else if (s.sub === name && s.status !== ST.present && s.status !== ST.cancel) {
+      credit(s.dateObj, s.act, h);
+      events.push({ date: s.date, act: s.act, what: 'نزل بديل عن ' + s.coach });
+    }
+  });
+  read_(T.maqraa).map(maqraaObj_).forEach(m => {
+    if (m.coach !== name || !m.dateObj || m.dateObj < a || m.dateObj > b || m.att !== ST.present) return;
+    credit(m.dateObj, 'مقرأة', Number(m.hours) || 0);
+  });
+  const sortK = o => Object.keys(o).sort().map(k => o[k]);
+  events.sort((x, y) => x.date.localeCompare(y.date));
+  return {
+    name: name, branch: str_(info.r[C.branch]), dept: str_(info.r[C.dept]), type: str_(info.r[C.type]) || 'غير محدد',
+    coord: str_(info.r[C.coord]), from: fmtDate_(a), to: fmtDate_(b), acts: acts,
+    weeks: sortK(weeks), months: sortK(months), total: tot, events: events, generated: now_()
+  };
 }
 
 /* ===================== حذف وإعادة تسمية (من التطبيق) ===================== */

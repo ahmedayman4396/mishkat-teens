@@ -63,6 +63,14 @@
   table.grid td.c.P{color:var(--P)} table.grid td.c.A{color:var(--A)} table.grid td.c.X{color:var(--X)} table.grid td.c.C{color:var(--C)}
   table.grid td.c.dirty{background:#fff4d6}
   table.grid th .muted{font-weight:400}
+  table.grid th input.dh{width:58px;padding:3px;text-align:center;margin-top:4px;font-size:13px}
+  table.grid th input.dh.dirty{background:#fff4d6}
+  a.cn{color:var(--ink);text-decoration:none;border-bottom:1px dashed #9bb}
+  a.cn:hover{color:var(--pri)}
+  .kpis{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+  .kpi{border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-width:110px}
+  .kpi b{display:block;font-size:22px;color:var(--ink)}
+  .ev{font-size:13px}
   #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2b31;color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:9;max-width:90vw}
   #toast.err{background:var(--X)}
   #login{max-width:360px;margin:12vh auto;text-align:center}
@@ -107,7 +115,8 @@
         <label>أي يوم في الأسبوع<input type="date" id="sDate" onchange="pickTerm();loadGrid()"></label>
         <button onclick="shiftWeek(-7)">◀ اللي فات</button>
         <button onclick="shiftWeek(7)">الجاي ▶</button>
-        <label>الترم<select id="sTerm" onchange="renderGrid()"></select></label>
+        <label>النشاط<select id="sAct" onchange="onAct()"></select></label>
+        <label id="sTermWrap">الترم<select id="sTerm" onchange="renderGrid()"></select></label>
       </div>
       <div class="card">
         <div class="bar" style="justify-content:space-between;margin-bottom:10px">
@@ -115,7 +124,7 @@
           <button class="pri" id="gridSave" onclick="saveGrid()">حفظ</button>
         </div>
         <div class="scroll"><table id="gridTable" class="grid"></table></div>
-        <div class="legend">دوس على الخانة: فاضي ← <span class="pill P">✓</span> حضر ← <span class="pill A">ع</span> اعتذر ← <span class="pill X">غ</span> غاب ← فاضي. الساعات = عدد ✓ × مدة الحلقة.</div>
+        <div class="legend">دوس على الخانة: فاضي ← <span class="pill P">✓</span> حضر ← <span class="pill A">ع</span> اعتذر ← <span class="pill X">غ</span> غاب ← فاضي. <span id="gridHint"></span></div>
       </div>
     </section>
 
@@ -184,10 +193,26 @@
       </div>
     </section>
 
+    <!-- تقرير مربي -->
+    <section id="t-cr" class="tab hide">
+      <div class="card bar noprint">
+        <label>المربي<select id="crName"></select></label>
+        <label>من<input type="date" id="crFrom"></label>
+        <label>لحد<input type="date" id="crTo"></label>
+        <button onclick="crQuick('week')">الأسبوع ده</button>
+        <button onclick="crQuick('month')">الشهر ده (25–24)</button>
+        <button class="pri" onclick="loadCoachRep()">اعرض</button>
+        <button onclick="print()">طباعة / PDF</button>
+      </div>
+      <div class="card hide" id="crCard"></div>
+    </section>
+
     <!-- التقرير الشهري -->
     <section id="t-month" class="tab hide">
       <div class="card bar noprint">
-        <label>الشهر<input type="month" id="moMonth"></label>
+        <label>الشهر<input type="month" id="moMonth" onchange="$('moFrom').value=$('moTo').value=''"></label>
+        <label>أو من<input type="date" id="moFrom"></label>
+        <label>لحد<input type="date" id="moTo"></label>
         <label>الفرع<select id="moBranch"></select></label>
         <label>القسم<select id="moDept"></select></label>
         <button class="pri" onclick="loadMonth()">اعرض</button>
@@ -225,6 +250,16 @@
         <div class="scroll"><table id="tTable">
           <thead><tr><th>الترم</th><th>القسم</th><th>تاريخ البداية</th><th>الأسابيع</th><th>مدة الحلقة (ساعات)</th><th></th></tr></thead>
           <tbody></tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="bar" style="justify-content:space-between;margin-bottom:10px">
+          <h3 class="sec">الأنشطة</h3>
+          <button class="pri" onclick="editAct()">+ نشاط جديد</button>
+        </div>
+        <div class="scroll"><table id="aTable">
+          <thead><tr><th>النشاط</th><th>المدة الافتراضية (ساعات)</th><th></th></tr></thead>
+          <tbody></tbody></table></div>
+        <div class="muted" style="margin-top:6px">«حلقة» مدتها من الترم. باقي الأنشطة (مقرأة، ليسون بلان، تدريب…) مدتها بتتكتب يوم النشاط فوق العمود في شاشة التسجيل؛ المدة الافتراضية هنا بس بتتملى لوحدها لو سبتها فاضية.</div>
       </div>
       <div class="card">
         <h3 class="sec">الفروع والأقسام</h3>
@@ -310,6 +345,20 @@
   </div>
 </div>
 
+<div id="actModal" class="modal hide" onclick="if(event.target===this)this.classList.add('hide')">
+  <div class="card">
+    <h3 style="margin-top:0" id="amTitle">نشاط</h3>
+    <div class="grid2">
+      <label>اسم النشاط<input id="amName" placeholder="مثلاً اجتماع"></label>
+      <label>المدة الافتراضية (ساعات)<input type="number" id="amHours" min="0" step="0.25" placeholder="فاضي = تتكتب كل مرة"></label>
+    </div>
+    <div class="bar" style="justify-content:flex-end;margin-top:14px">
+      <button class="ghost" onclick="$('actModal').classList.add('hide')">إلغاء</button>
+      <button class="pri" onclick="saveAct()">حفظ</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -363,8 +412,8 @@ function init(){
   const roleName = {admin:'أدمن', coord:'منسق', hr:'HR', director:'مدير'}[B.user.role];
   $('who').textContent = `${B.user.name} • ${roleName}` + (B.user.dept !== ALL ? ' • ' + B.user.dept : '') + (B.user.branch !== ALL ? ' • ' + B.user.branch : '');
   const tabs = canEdit()
-    ? [['sess','تسجيل الحلقات'],['mq','المقرأة'],['coaches','المربين'],['rep','التقرير الأسبوعي'],['month','التقرير الشهري']]
-    : [['month','التقرير الشهري'],['rep','التقرير الأسبوعي'],['coaches','المربين']];
+    ? [['sess','التسجيل'],['coaches','المربين'],['cr','تقرير مربي'],['month','التقرير الشهري'],['rep','التقرير الأسبوعي']]
+    : [['month','التقرير الشهري'],['cr','تقرير مربي'],['rep','التقرير الأسبوعي'],['coaches','المربين']];
   if(B.user.role === 'admin') tabs.push(['set','الإعدادات']);
   $('nav').innerHTML = tabs.map(t => `<button data-t="${t[0]}" onclick="show('${t[0]}')">${t[1]}</button>`).join('');
   document.querySelectorAll('.canEdit').forEach(el => el.classList.toggle('hide', !canEdit()));
@@ -381,7 +430,9 @@ function init(){
   const m = new Date(today.getFullYear(), today.getMonth() + (today.getDate() >= B.monthDay ? 1 : 0), 1);
   $('moMonth').value = m.getFullYear() + '-' + String(m.getMonth()+1).padStart(2,'0');
   autoWeek('s'); autoWeek('m');
-  pickTerm(); if(canEdit()) loadGrid();
+  fillActs();
+  pickTerm(); onAct(true); if(canEdit()) loadGrid();
+  fillCrNames(); crQuick('month', true);
   $('cmType').innerHTML = opts(B.lists.contracts, '', '—');
   renderCoachChecks();
   $('cmStatus').innerHTML = opts(B.lists.coachStatus);
@@ -485,9 +536,20 @@ async function delSess(i){
 }
 
 /* ---------- Weekly grid (زي الشيت) ---------- */
-let G = null, gridEdits = {}, gridReq = 0;
+let G = null, gridEdits = {}, dayEdits = {}, gridReq = 0;
+const HALAQA = 'حلقة';
 const CYCLE = ['', 'حضر', 'اعتذر بإبلاغ', 'غاب بدون إبلاغ'];
 const MARK = {'حضر':['✓','P'], 'اعتذر بإبلاغ':['ع','A'], 'غاب بدون إبلاغ':['غ','X'], 'الحلقة ملغية':['م','C']};
+const curAct = () => $('sAct').value || HALAQA;
+const actInfo = n => (B.activities || []).find(a => a.name === n) || {name:n, hours:''};
+function fillActs(){
+  const cur = $('sAct').value;
+  $('sAct').innerHTML = opts((B.activities || [{name:HALAQA}]).map(a => a.name), cur || HALAQA);
+}
+function onAct(noLoad){
+  $('sTermWrap').classList.toggle('hide', curAct() !== HALAQA);
+  if(!noLoad) loadGrid();
+}
 function pickTerm(){
   const d = $('sDept').value, dt = $('sDate').value;
   const mine = B.terms.filter(t => t.dept === d);
@@ -499,37 +561,51 @@ function shiftWeek(n){
   const d = new Date($('sDate').value + 'T12:00:00'); d.setDate(d.getDate() + n);
   $('sDate').value = d.toISOString().slice(0, 10); pickTerm(); loadGrid();
 }
+function gridDirty(){ return Object.keys(gridEdits).length + Object.keys(dayEdits).length; }
 async function loadGrid(){
-  if(Object.keys(gridEdits).length && !confirm('فيه تعديلات مش محفوظة هتضيع. تكمّل؟')) return;
+  if(gridDirty() && !confirm('فيه تعديلات مش محفوظة هتضيع. تكمّل؟')) return;
   $('gridInfo').textContent = 'جاري التحميل…';
   const my = ++gridReq;
   try{
-    const r = await call('gridWeek', {branch:$('sBranch').value, dept:$('sDept').value, date:$('sDate').value});
+    const r = await call('gridWeek', {branch:$('sBranch').value, dept:$('sDept').value, date:$('sDate').value, activity:curAct()});
     if(my !== gridReq) return; // اتغير الاختيار وإحنا مستنيين
-    G = r; gridEdits = {}; renderGrid();
+    G = r; gridEdits = {}; dayEdits = {}; renderGrid();
   }catch(e){ if(my === gridReq){ toast(e.message, true); $('gridInfo').textContent = ''; } }
 }
 function cellVal(c, d){ const k = c + '|' + d; return k in gridEdits ? gridEdits[k] : (G.cells[k] || ''); }
+function dayH(d){
+  // مدة النشاط في اليوم ده: اللي اتكتب دلوقتي ← المحفوظ ← الافتراضي
+  if(curAct() === HALAQA){ const h = termInfo($('sTerm').value).hours; return h === '' ? '' : Number(h); }
+  const v = d in dayEdits ? dayEdits[d] : (G.dayHours && d in G.dayHours ? G.dayHours[d] : actInfo(curAct()).hours);
+  return v === '' || v == null ? '' : Number(v);
+}
 function renderGrid(){
   if(!G) return;
-  const h = termInfo($('sTerm').value).hours;
+  const act = curAct(), isH = act === HALAQA;
   const dm = d => d.slice(8) + '/' + d.slice(5, 7);
-  let html = '<thead><tr><th>م</th><th>المربي</th>' + G.days.map(d => `<th>${d.name}<div class="muted">${dm(d.date)}</div></th>`).join('') +
-    '<th>حضر</th><th>الساعات</th></tr></thead><tbody>';
+  let html = '<thead><tr><th>م</th><th>المربي</th>' + G.days.map(d => {
+    const inp = isH ? '' : `<div><input class="dh${d.date in dayEdits ? ' dirty' : ''}" data-d="${d.date}" type="number" min="0" step="0.25" placeholder="ساعات" value="${dayH(d.date)}"></div>`;
+    return `<th>${d.name}<div class="muted">${dm(d.date)}</div>${inp}</th>`;
+  }).join('') + '<th>حضر</th><th>الساعات</th></tr></thead><tbody>';
+  let missing = 0;
   html += G.coaches.map((c, i) => {
-    let n = 0;
+    let n = 0, hrs = 0;
     const tds = G.days.map(d => {
-      const v = cellVal(c, d.date); if(v === 'حضر') n++;
+      const v = cellVal(c, d.date);
+      if(v === 'حضر'){ n++; const h = dayH(d.date); if(h === '') missing++; else hrs += h; }
       const m = MARK[v] || ['', ''];
       return `<td class="c ${m[1]}${(c + '|' + d.date) in gridEdits ? ' dirty' : ''}" data-c="${esc(c)}" data-d="${d.date}">${m[0]}</td>`;
     }).join('');
-    return `<tr><td class="muted">${i + 1}</td><td class="nm"><b>${esc(c)}</b></td>${tds}<td class="tot">${n}</td><td class="tot">${h !== '' ? n * h : '—'}</td></tr>`;
+    return `<tr><td class="muted">${i + 1}</td><td class="nm"><a href="#" class="cn" onclick='openCoach(${JSON.stringify(c)});return false'><b>${esc(c)}</b></a></td>${tds}<td class="tot">${n}</td><td class="tot">${Math.round(hrs * 100) / 100}</td></tr>`;
   }).join('') || `<tr><td colspan="${G.days.length + 4}" class="muted">مفيش مربين في القسم والفرع دول. ضيفهم من تبويب «المربين».</td></tr>`;
   $('gridTable').innerHTML = html + '</tbody>';
-  const n = Object.keys(gridEdits).length;
-  $('gridInfo').innerHTML = `من ${dm(G.days[0].date)} لـ ${dm(G.days[G.days.length - 1].date)}` +
+  const n = gridDirty();
+  $('gridInfo').innerHTML = `<b>${esc(act)}</b> • من ${dm(G.days[0].date)} لـ ${dm(G.days[G.days.length - 1].date)}` +
     (n ? ` • <b style="color:var(--A)">${n} تعديل مش محفوظ</b>` : '') +
-    (h === '' ? ' • <span style="color:var(--X)">مدة الحلقة مش متحددة للترم ده (من الإعدادات)</span>' : '');
+    (isH && termInfo($('sTerm').value).hours === '' ? ' • <span style="color:var(--X)">مدة الحلقة مش متحددة للترم ده (من الإعدادات)</span>' : '') +
+    (!isH && missing ? ' • <span style="color:var(--X)">اكتب المدة فوق الأيام اللي فيها ✓</span>' : '');
+  $('gridHint').textContent = isH ? 'الساعات = عدد ✓ × مدة الحلقة من الترم.'
+    : 'اكتب مدة «' + act + '» فوق اليوم اللي اتعمل فيه، والساعات بتتحسب لكل اللي عليهم ✓ في اليوم ده.';
 }
 $('gridTable').addEventListener('click', e => {
   const td = e.target.closest('td.c'); if(!td || !G) return;
@@ -538,16 +614,105 @@ $('gridTable').addEventListener('click', e => {
   if(next === (G.cells[k] || '')) delete gridEdits[k]; else gridEdits[k] = next;
   renderGrid();
 });
+$('gridTable').addEventListener('change', e => {
+  const inp = e.target.closest('input.dh'); if(!inp || !G) return;
+  const d = inp.dataset.d, v = inp.value.trim();
+  const saved = G.dayHours && d in G.dayHours ? String(G.dayHours[d]) : '';
+  if(v === saved) delete dayEdits[d]; else dayEdits[d] = v;
+  renderGrid();
+});
 async function saveGrid(){
-  const cells = Object.keys(gridEdits).map(k => { const i = k.lastIndexOf('|'); return {coach:k.slice(0, i), date:k.slice(i + 1), status:gridEdits[k]}; });
-  if(!cells.length) return toast('مفيش تعديلات تتحفظ');
-  if(!$('sTerm').value) return toast('اختار الترم', true);
+  const act = curAct(), isH = act === HALAQA;
+  const map = Object.assign({}, gridEdits);
+  // لو المدة اتغيرت في يوم، كل المتسجلين في اليوم ده يتحفظوا بالمدة الجديدة
+  Object.keys(dayEdits).forEach(d => Object.keys(G.cells).forEach(k => { if(k.endsWith('|' + d) && !(k in map)) map[k] = G.cells[k]; }));
+  const cells = Object.keys(map).map(k => { const i = k.lastIndexOf('|'); return {coach:k.slice(0, i), date:k.slice(i + 1), status:map[k]}; });
+  if(!cells.length) return toast(Object.keys(dayEdits).length ? 'سجّل ✓ الأول في اليوم ده' : 'مفيش تعديلات تتحفظ');
+  if(isH && !$('sTerm').value) return toast('اختار الترم', true);
+  const dayHours = {}; G.days.forEach(d => { const h = dayH(d.date); if(h !== '') dayHours[d.date] = h; });
   $('gridSave').disabled = true;
   try{
-    await call('saveGrid', {branch:$('sBranch').value, dept:$('sDept').value, term:$('sTerm').value, cells});
-    gridEdits = {}; toast('اتحفظ'); await loadGrid();
+    await call('saveGrid', {branch:$('sBranch').value, dept:$('sDept').value, activity:act, term: isH ? $('sTerm').value : '', dayHours, cells});
+    gridEdits = {}; dayEdits = {}; toast('اتحفظ'); await loadGrid();
   }catch(e){ toast(e.message, true); }
   $('gridSave').disabled = false;
+}
+
+/* ---------- تقرير مربي ---------- */
+const isoD = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+function fillCrNames(){
+  const cur = $('crName').value;
+  const names = B.coaches.map(c => c.name).sort((a, b) => a.localeCompare(b, 'ar'));
+  $('crName').innerHTML = opts(names, cur, 'اختار المربي');
+}
+function crQuick(kind, silent){
+  const t = new Date(); t.setHours(12);
+  let a, b;
+  if(kind === 'week'){ a = new Date(t); a.setDate(t.getDate() - ((t.getDay() + 1) % 7)); b = new Date(a); b.setDate(a.getDate() + 6); }
+  else { const md = B.monthDay || 25;
+    a = t.getDate() >= md ? new Date(t.getFullYear(), t.getMonth(), md) : new Date(t.getFullYear(), t.getMonth() - 1, md);
+    b = new Date(a.getFullYear(), a.getMonth() + 1, md - 1); }
+  $('crFrom').value = isoD(a); $('crTo').value = isoD(b);
+  if(!silent && $('crName').value) loadCoachRep();
+}
+function openCoach(name){ fillCrNames(); $('crName').value = name; show('cr'); loadCoachRep(); }
+async function loadCoachRep(){
+  const name = $('crName').value;
+  if(!name) return toast('اختار المربي', true);
+  $('crCard').classList.remove('hide'); $('crCard').innerHTML = '<span class="muted">جاري التحميل…</span>';
+  try{
+    const R = await call('coachReport', {name, from:$('crFrom').value, to:$('crTo').value});
+    const acts = R.acts.filter(a => R.total.act[a]);
+    const cell = (B0, a) => { const x = B0.act[a]; return x ? `${x.h} <span class="muted">(${x.n})</span>` : '<span class="muted">—</span>'; };
+    const table = (title, rows, label) => `<h3 class="sec">${title}</h3><div class="scroll"><table><thead><tr><th>${label}</th>` +
+      acts.map(a => `<th class="tot">${esc(a)}</th>`).join('') + '<th class="tot">إجمالي الساعات</th><th class="tot">اعتذر</th><th class="tot">غاب</th></tr></thead><tbody>' +
+      rows.map(r => `<tr><td><b>${r.label}</b></td>${acts.map(a => `<td class="tot">${cell(r, a)}</td>`).join('')}<td class="tot"><b>${r.total}</b></td><td class="tot">${r.apol || ''}</td><td class="tot">${r.absent || ''}</td></tr>`).join('') +
+      `<tr class="grp"><td>الإجمالي</td>${acts.map(a => `<td class="tot">${cell(R.total, a)}</td>`).join('')}<td class="tot">${R.total.total}</td><td class="tot">${R.total.apol}</td><td class="tot">${R.total.absent}</td></tr></tbody></table></div>`;
+    const dm = d => d.slice(8) + '/' + d.slice(5, 7);
+    const wk = R.weeks.map(w => { const e = new Date(w.key + 'T12:00:00'); e.setDate(e.getDate() + 5); return Object.assign({label:'أسبوع ' + dm(w.key) + ' – ' + dm(isoD(e))}, w); });
+    const mo = R.months.map(m => Object.assign({label:m.key}, m));
+    let h = `<div style="display:flex;align-items:center;gap:12px"><img src="logo-dar.svg" style="height:44px"><div><h2 style="margin:0;color:var(--ink)">${esc(R.name)}</h2>
+      <div class="muted">${esc(R.dept)} • ${esc(R.branch)} • ${esc(R.type)}${R.coord ? ' • المنسق: ' + esc(R.coord) : ''}</div>
+      <div class="muted">الفترة من <b>${R.from}</b> لحد <b>${R.to}</b> • اتعمل ${esc(R.generated)}</div></div></div>`;
+    h += `<div class="kpis"><div class="kpi">إجمالي الساعات<b>${R.total.total}</b></div>` +
+      acts.map(a => `<div class="kpi">${esc(a)}<b>${R.total.act[a].h}</b><span class="muted">${R.total.act[a].n} مرة</span></div>`).join('') +
+      `<div class="kpi">اعتذر<b>${R.total.apol}</b></div><div class="kpi">غاب<b>${R.total.absent}</b></div></div>`;
+    if(!wk.length && !R.events.length){ h += '<div class="muted">مفيش تسجيلات للمربي ده في الفترة دي.</div>'; }
+    else {
+      h += table('بالأسبوع', wk, 'الأسبوع') + (mo.length > 1 ? table('بالشهر', mo, 'الشهر') : '');
+      if(R.events.length) h += '<h3 class="sec">اعتذارات وغياب وبدائل</h3><div class="scroll"><table><thead><tr><th>التاريخ</th><th>النشاط</th><th>اللي حصل</th></tr></thead><tbody>' +
+        R.events.map(e => `<tr class="ev"><td>${e.date}</td><td>${esc(e.act)}</td><td>${esc(e.what)}</td></tr>`).join('') + '</tbody></table></div>';
+      h += '<div class="muted" style="margin-top:6px">الرقم = ساعات، وبين القوسين عدد المرات.</div>';
+    }
+    $('crCard').innerHTML = h;
+  }catch(e){ $('crCard').innerHTML = ''; toast(e.message, true); }
+}
+
+/* ---------- الأنشطة (إعدادات) ---------- */
+let editingAct = null;
+function renderActs(){
+  const L = B.activities || [];
+  $('aTable').tBodies[0].innerHTML = L.map((a, i) => `<tr><td><b>${esc(a.name)}</b></td>
+    <td>${a.name === HALAQA ? '<span class="muted">من الترم</span>' : (a.hours !== '' ? a.hours : '<span class="muted">بتتكتب كل مرة</span>')}</td>
+    <td style="white-space:nowrap">${a.name === HALAQA ? '' : `<button class="ghost" onclick="editAct(${i})">تعديل</button><button class="ghost" style="color:var(--X)" onclick="delAct(${i})">حذف</button>`}</td></tr>`).join('');
+}
+function editAct(i){
+  const a = i != null ? B.activities[i] : null; editingAct = a;
+  $('amTitle').textContent = a ? 'تعديل ' + a.name : 'نشاط جديد';
+  $('amName').value = a ? a.name : ''; $('amHours').value = a ? a.hours : '';
+  $('actModal').classList.remove('hide');
+}
+async function saveAct(){
+  const p = {name:$('amName').value.trim(), hours:$('amHours').value, orig: editingAct ? editingAct.name : ''};
+  if(editingAct && p.name !== editingAct.name && !confirm('الاسم هيتغيّر في كل التسجيلات القديمة كمان. تكمّل؟')) return;
+  try{ B.activities = await call('saveActivity', p); $('actModal').classList.add('hide'); renderActs(); fillActs(); onAct(true); toast('اتحفظ'); }
+  catch(e){ toast(e.message, true); }
+}
+async function delAct(i){
+  const a = B.activities[i];
+  if(!confirm('تمسح نشاط «' + a.name + '»؟')) return;
+  try{ B.activities = await call('deleteActivity', {name:a.name}); renderActs(); fillActs(); onAct(); toast('اتمسح'); }
+  catch(e){ toast(e.message, true); }
 }
 
 /* ---------- Maqraa ---------- */
@@ -593,7 +758,7 @@ function renderCoaches(){
   const q = ($('cSearch').value || '').trim();
   const list = B.coaches.filter(c => !q || c.name.indexOf(q) >= 0).sort((a,b) => (a.branch+a.dept+a.name).localeCompare(b.branch+b.dept+b.name,'ar'));
   $('cTable').tBodies[0].innerHTML = list.map(c => `<tr${c.status === 'متوقف' ? ' style="opacity:.55"' : ''}>
-    <td><b>${esc(c.name)}</b></td><td>${esc(c.branch)}</td><td>${esc(c.dept)}</td>
+    <td><a href="#" class="cn" onclick='openCoach(${JSON.stringify(c.name)});return false'><b>${esc(c.name)}</b></a></td><td>${esc(c.branch)}</td><td>${esc(c.dept)}</td>
     <td>${c.type ? esc(c.type) : '<span style="color:var(--X)">مش متحدد</span>'}</td>
     <td>${esc(c.coord)}</td><td>${esc(c.start)}</td><td>${esc(c.status)}</td>
     <td>${canEdit() ? `<button class="ghost" onclick='editCoach(${JSON.stringify(c.name)})'>تعديل</button>` : ''}</td></tr>`).join('')
@@ -619,8 +784,8 @@ async function saveCoach(){
   const p = {name:$('cmName').value, type:$('cmType').value, branch:getChecks('cmBranch'), dept:getChecks('cmDept'),
     coord:$('cmCoord').value, start:$('cmStart').value, status:$('cmStatus').value, notes:$('cmNotes').value, orig: editingCoach ? editingCoach.name : ''};
   if(!p.type && !confirm('نوع التعاقد فاضي، والتقرير الشهري هيحطه «غير محدد». تكمّل؟')) return;
-  if(editingCoach && p.name.trim() !== editingCoach.name && !confirm('الاسم هيتغيّر في كل الحلقات والمقرأة القديمة كمان. تكمّل؟')) return;
-  try{ const r = await call('saveCoach', p); B.coaches = r.coaches; renderCoaches(); closeModal(); toast(r.msg); }catch(e){ toast(e.message, true); }
+  if(editingCoach && p.name.trim() !== editingCoach.name && !confirm('الاسم هيتغيّر في كل التسجيلات القديمة كمان. تكمّل؟')) return;
+  try{ const r = await call('saveCoach', p); B.coaches = r.coaches; renderCoaches(); fillCrNames(); closeModal(); toast(r.msg); }catch(e){ toast(e.message, true); }
 }
 async function delCoach(){
   if(!editingCoach || !confirm('تمسح «' + editingCoach.name + '» نهائيًا؟')) return;
@@ -646,24 +811,35 @@ async function loadRep(){
 
 /* ---------- Monthly report ---------- */
 async function loadMonth(){
+  const from = $('moFrom').value, to = $('moTo').value;
+  if((from && !to) || (!from && to)) return toast('اختار «من» و«لحد» الاتنين، أو سيبهم فاضيين واختار الشهر', true);
   try{
-    const R = await call('monthly', {month:$('moMonth').value, branch:$('moBranch').value, dept:$('moDept').value});
+    const R = await call('monthly', {month:$('moMonth').value, from, to, branch:$('moBranch').value, dept:$('moDept').value});
+    const acts = R.acts.filter(a => R.rows.some(r => r.act[a]));
     $('moCard').classList.remove('hide');
     $('moInfo').innerHTML = `الفترة من <b>${R.from}</b> لحد <b>${R.to}</b> • ${esc(R.branch)} • ${esc(R.dept)} • اتعمل ${R.generated}` +
-      (R.undated ? ` • <span style="color:var(--X)">${R.undated} صف من غير تاريخ مش محسوبين</span>` : '');
-    $('moSum').innerHTML = `<table style="max-width:720px"><thead><tr><th>نوع التعاقد</th><th class="tot">المربين</th><th class="tot">الحلقات</th><th class="tot">ساعات الحلقات</th><th class="tot">المقرأة</th><th class="tot">ساعات المقرأة</th><th class="tot">الإجمالي</th></tr></thead><tbody>` +
-      R.groups.map(g => `<tr><td><b>${esc(g.type)}</b></td><td class="tot">${g.coaches}</td><td class="tot">${g.sessions}</td><td class="tot">${g.sHours}</td><td class="tot">${g.mq}</td><td class="tot">${g.mqHours}</td><td class="tot">${g.total}</td></tr>`).join('') + '</tbody></table>';
-    let h = `<thead><tr><th>المربي</th><th>الفرع</th><th>القسم</th><th>التعاقد</th><th class="tot">حلقات حضرها</th><th class="tot">منها بديل</th><th class="tot">ساعات الحلقات</th><th class="tot">المقرأة</th><th class="tot">ساعات المقرأة</th><th class="tot">إجمالي الساعات</th><th class="tot">اعتذر</th><th class="tot">غاب</th><th class="tot">ملغية</th><th class="tot">من غير ساعات</th></tr></thead><tbody>`;
+      (R.undated ? ` • <span style="color:var(--X)">${R.undated} صف من غير تاريخ مش محسوبين</span>` : '') +
+      ' • <span class="noprint">دوس على اسم أي مربي تشوف تقريره لوحده</span>';
+    $('moSum').innerHTML = `<table style="max-width:820px"><thead><tr><th>نوع التعاقد</th><th class="tot">المربين</th><th class="tot">الحلقات</th><th class="tot">ساعات الحلقات</th>` +
+      acts.map(a => `<th class="tot">ساعات ${esc(a)}</th>`).join('') + `<th class="tot">الإجمالي</th></tr></thead><tbody>` +
+      R.groups.map(g => `<tr><td><b>${esc(g.type)}</b></td><td class="tot">${g.coaches}</td><td class="tot">${g.sessions}</td><td class="tot">${g.sHours}</td>` +
+        acts.map(a => `<td class="tot">${g.act[a] || 0}</td>`).join('') + `<td class="tot"><b>${g.total}</b></td></tr>`).join('') + '</tbody></table>';
+    const cols = 11 + acts.length;
+    let h = `<thead><tr><th>المربي</th><th>الفرع</th><th>القسم</th><th>التعاقد</th><th class="tot">حلقات حضرها</th><th class="tot">منها بديل</th><th class="tot">ساعات الحلقات</th>` +
+      acts.map(a => `<th class="tot">ساعات ${esc(a)}</th>`).join('') +
+      `<th class="tot">إجمالي الساعات</th><th class="tot">اعتذر</th><th class="tot">غاب</th><th class="tot">ملغية</th></tr></thead><tbody>`;
     let last = '';
     R.rows.forEach(r => {
-      if(r.type !== last){ h += `<tr class="grp"><td colspan="14">${esc(r.type)}</td></tr>`; last = r.type; }
-      h += `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.branch)}</td><td>${esc(r.dept)}</td><td>${esc(r.type)}</td>
-        <td class="tot">${r.own + r.asSub}</td><td class="tot">${r.asSub}</td><td class="tot">${r.sHours}</td><td class="tot">${r.mq}</td><td class="tot">${r.mqHours}</td><td class="tot"><b>${r.total}</b></td>
-        <td class="tot">${r.apol}</td><td class="tot">${r.absent}</td><td class="tot">${r.canc}</td><td class="tot"${r.noHours ? ' style="color:var(--X)"' : ''}>${r.noHours}</td></tr>`;
+      if(r.type !== last){ h += `<tr class="grp"><td colspan="${cols}">${esc(r.type)}</td></tr>`; last = r.type; }
+      h += `<tr><td><a href="#" class="cn" onclick='openCoachRange(${JSON.stringify(r.name)}, ${JSON.stringify(R.from)}, ${JSON.stringify(R.to)});return false'><b>${esc(r.name)}</b></a></td><td>${esc(r.branch)}</td><td>${esc(r.dept)}</td><td>${esc(r.type)}</td>
+        <td class="tot">${r.own + r.asSub}</td><td class="tot">${r.asSub}</td><td class="tot">${r.sHours}</td>` +
+        acts.map(a => `<td class="tot">${r.act[a] || 0}</td>`).join('') +
+        `<td class="tot"><b>${r.total}</b></td><td class="tot">${r.apol}</td><td class="tot">${r.absent}</td><td class="tot">${r.canc}</td></tr>`;
     });
     $('moTable').innerHTML = h + '</tbody>';
   }catch(e){ toast(e.message, true); }
 }
+function openCoachRange(name, from, to){ fillCrNames(); $('crName').value = name; $('crFrom').value = from; $('crTo').value = to; show('cr'); loadCoachRep(); }
 
 /* ---------- CSV ---------- */
 function csv(tableId, name){
@@ -686,7 +862,7 @@ async function loadAdmin(){
     $('appUrl').value = A.url;
     if(!$('runMonth').value) $('runMonth').value = $('moMonth').value;
     applyLists(A.lists);
-    renderUsers(); renderTerms();
+    renderUsers(); renderTerms(); renderActs();
   }catch(e){ toast(e.message, true); }
 }
 function applyLists(L){
@@ -758,6 +934,7 @@ async function refreshAll(){
   const terms = B.lists.terms.slice().reverse();
   ['sTerm','mTerm','rTerm'].forEach(id => { const cur = $(id).value; $(id).innerHTML = opts(terms); if(terms.indexOf(cur) >= 0) $(id).value = cur; });
   autoWeek('s'); autoWeek('m');
+  fillActs(); fillCrNames();
   renderCoaches();
 }
 async function saveTerm(){
