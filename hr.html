@@ -485,12 +485,14 @@ async function delSess(i){
 }
 
 /* ---------- Weekly grid (زي الشيت) ---------- */
-let G = null, gridEdits = {};
+let G = null, gridEdits = {}, gridReq = 0;
 const CYCLE = ['', 'حضر', 'اعتذر بإبلاغ', 'غاب بدون إبلاغ'];
 const MARK = {'حضر':['✓','P'], 'اعتذر بإبلاغ':['ع','A'], 'غاب بدون إبلاغ':['غ','X'], 'الحلقة ملغية':['م','C']};
 function pickTerm(){
   const d = $('sDept').value, dt = $('sDate').value;
-  const c = B.terms.filter(t => (!t.dept || t.dept === d) && t.start && t.start <= dt).sort((a, b) => b.start.localeCompare(a.start))[0];
+  const mine = B.terms.filter(t => t.dept === d);
+  const c = mine.filter(t => t.start && t.start <= dt).sort((a, b) => b.start.localeCompare(a.start))[0]
+    || mine[0] || B.terms.find(t => !t.dept);
   if(c) $('sTerm').value = c.term;
 }
 function shiftWeek(n){
@@ -500,8 +502,12 @@ function shiftWeek(n){
 async function loadGrid(){
   if(Object.keys(gridEdits).length && !confirm('فيه تعديلات مش محفوظة هتضيع. تكمّل؟')) return;
   $('gridInfo').textContent = 'جاري التحميل…';
-  try{ G = await call('gridWeek', {branch:$('sBranch').value, dept:$('sDept').value, date:$('sDate').value}); gridEdits = {}; renderGrid(); }
-  catch(e){ toast(e.message, true); $('gridInfo').textContent = ''; }
+  const my = ++gridReq;
+  try{
+    const r = await call('gridWeek', {branch:$('sBranch').value, dept:$('sDept').value, date:$('sDate').value});
+    if(my !== gridReq) return; // اتغير الاختيار وإحنا مستنيين
+    G = r; gridEdits = {}; renderGrid();
+  }catch(e){ if(my === gridReq){ toast(e.message, true); $('gridInfo').textContent = ''; } }
 }
 function cellVal(c, d){ const k = c + '|' + d; return k in gridEdits ? gridEdits[k] : (G.cells[k] || ''); }
 function renderGrid(){
