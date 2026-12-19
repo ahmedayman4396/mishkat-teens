@@ -116,7 +116,7 @@ input.bad{border-color:var(--bad)!important;background:#fdecea!important}
 <script>
 // v5.50: نسخ منفصلة — كل واحدة بسيرفرها وشيتها. ?site=dar = دار مشكاة، ?site=online = دار مشكاة أونلاين (v5.52)
 var SITES = {
-  teens: { api: 'https://script.google.com/macros/s/AKfycbxMaU2MpXEFYy2rHQOLLWH_9wAHpfthVP5zTXWCN6QgVHxBD-50BVQ3KeydDspvrzGorw/exec', name: 'مشكاة Teens', url: './' },
+  teens: { api: 'https://script.google.com/macros/s/AKfycbxMaU2MpXEFYy2rHQOLLWH_9wAHpfthVP5zTXWCN6QgVHxBD-50BVQ3KeydDspvrzGorw/exec', edge: 'https://bggmcvxhcnmyubqhgoqj.supabase.co/functions/v1/portal', name: 'مشكاة Teens', url: './' },
   dar:   { api: 'https://script.google.com/macros/s/AKfycbwJcdDnZr0tFzMEIdVjWRu8-zwacJmhQKUnz8NpRsoGsosLqQ8BFbbzMfHPKz5vmd6nrQ/exec', name: 'دار مشكاة', url: './?site=dar' },
   online: { api: 'https://script.google.com/macros/s/AKfycby6RkIZ27c-yJYxOL6kWM3eAJ4N_Q6T5RqN-WWtD8s8zqL9bR3BSFTEmJz_rU7zXsCY7w/exec', name: 'دار مشكاة أونلاين', url: './?site=online' }   // v5.52: قسم الأونلاين، نسخة تالتة بسيرفرها وشيتها
 };
@@ -124,6 +124,23 @@ var SITE = /[?&]site=dar(&|$)/.test(location.search) ? 'dar' : /[?&]site=online(
 var DARLIKE = SITE !== 'teens';   // الأونلاين بيمشي بشكل دار مشكاة
 var OTHER = { teens: 'dar', dar: 'online', online: 'teens' }[SITE];
 var API_URL = SITES[SITE].api;
+// v6.2: السيرفر الجديد على Supabase (تجريبي). ?api=edge يشغّله على الجهاز ده، و ?api=gas يرجّع السيرفر القديم
+(function () {
+  var k = 'mk_api_' + SITE, m = location.search.match(/[?&]api=(edge|gas)(&|$)/);
+  try { if (m) { if (m[1] === 'edge') localStorage.setItem(k, 'edge'); else localStorage.removeItem(k); } } catch (e) {}
+  var on = false; try { on = localStorage.getItem(k) === 'edge'; } catch (e) {}
+  if (on && SITES[SITE].edge) {
+    API_URL = SITES[SITE].edge;
+    document.addEventListener('DOMContentLoaded', function () {
+      var b = document.createElement('a');
+      b.href = '?' + (SITE === 'teens' ? '' : 'site=' + SITE + '&') + 'api=gas';
+      b.textContent = '⚡ السيرفر الجديد';
+      b.title = 'اضغط عشان ترجع للسيرفر القديم';
+      b.style.cssText = 'position:fixed;bottom:10px;left:10px;z-index:9999;background:#0b3c5d;color:#fff;padding:5px 10px;border-radius:14px;font-size:12px;text-decoration:none;opacity:.85';
+      document.body.appendChild(b);
+    });
+  }
+})();
 var LOGOS = { teens: 'logo-teens.svg', dar: 'logo-dar.svg' };
 var ME = null, VIEW = '', ST = {};
 var VIEWS = { coach: '📋 مجموعاتي', follow: '📊 المتابعة', asmt: '📝 التقييمات', meet: '👤 المربين', complaints: '📞 الشكاوى', qplans: '📗 خطط القرآن', cert: '📜 الشهادات', quran: '📖 القرآن', acad: '🎓 الأكاديمي', quality: '✅ الجودة', board: '📈 تقدّم الأطفال', admin: '⚙️ الأدمن' };
