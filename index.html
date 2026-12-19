@@ -117,26 +117,27 @@ input.bad{border-color:var(--bad)!important;background:#fdecea!important}
 // v5.50: نسخ منفصلة — كل واحدة بسيرفرها وشيتها. ?site=dar = دار مشكاة، ?site=online = دار مشكاة أونلاين (v5.52)
 var SITES = {
   teens: { api: 'https://script.google.com/macros/s/AKfycbxMaU2MpXEFYy2rHQOLLWH_9wAHpfthVP5zTXWCN6QgVHxBD-50BVQ3KeydDspvrzGorw/exec', edge: 'https://bggmcvxhcnmyubqhgoqj.supabase.co/functions/v1/portal', name: 'مشكاة Teens', url: './' },
-  dar:   { api: 'https://script.google.com/macros/s/AKfycbwJcdDnZr0tFzMEIdVjWRu8-zwacJmhQKUnz8NpRsoGsosLqQ8BFbbzMfHPKz5vmd6nrQ/exec', name: 'دار مشكاة', url: './?site=dar' },
+  dar:   { api: 'https://script.google.com/macros/s/AKfycbwJcdDnZr0tFzMEIdVjWRu8-zwacJmhQKUnz8NpRsoGsosLqQ8BFbbzMfHPKz5vmd6nrQ/exec', edge: 'https://guzxcczxsykpfapvqict.supabase.co/functions/v1/portal', name: 'دار مشكاة', url: './?site=dar' },
   online: { api: 'https://script.google.com/macros/s/AKfycby6RkIZ27c-yJYxOL6kWM3eAJ4N_Q6T5RqN-WWtD8s8zqL9bR3BSFTEmJz_rU7zXsCY7w/exec', name: 'دار مشكاة أونلاين', url: './?site=online' }   // v5.52: قسم الأونلاين، نسخة تالتة بسيرفرها وشيتها
 };
 var SITE = /[?&]site=dar(&|$)/.test(location.search) ? 'dar' : /[?&]site=online(&|$)/.test(location.search) ? 'online' : 'teens';
 var DARLIKE = SITE !== 'teens';   // الأونلاين بيمشي بشكل دار مشكاة
 var OTHER = { teens: 'dar', dar: 'online', online: 'teens' }[SITE];
 var API_URL = SITES[SITE].api;
-// v6.2: السيرفر الجديد على Supabase (تجريبي). ?api=edge يشغّله على الجهاز ده، و ?api=gas يرجّع السيرفر القديم
+// v6.3: السيرفر الجديد على Supabase هو الافتراضي لتينز ودار (الأونلاين لسه على جوجل).
+// ?api=gas يرجّع السيرفر القديم على الجهاز ده (لحد ما تفتح ?api=edge)
 (function () {
   var k = 'mk_api_' + SITE, m = location.search.match(/[?&]api=(edge|gas)(&|$)/);
-  try { if (m) { if (m[1] === 'edge') localStorage.setItem(k, 'edge'); else localStorage.removeItem(k); } } catch (e) {}
-  var on = false; try { on = localStorage.getItem(k) === 'edge'; } catch (e) {}
-  if (on && SITES[SITE].edge) {
-    API_URL = SITES[SITE].edge;
+  try { if (m) { if (m[1] === 'gas') localStorage.setItem(k, 'gas'); else localStorage.removeItem(k); } } catch (e) {}
+  var old = false; try { old = localStorage.getItem(k) === 'gas'; } catch (e) {}
+  if (SITES[SITE].edge && !old) { API_URL = SITES[SITE].edge; return; }
+  if (SITES[SITE].edge && old) {
     document.addEventListener('DOMContentLoaded', function () {
       var b = document.createElement('a');
-      b.href = '?' + (SITE === 'teens' ? '' : 'site=' + SITE + '&') + 'api=gas';
-      b.textContent = '⚡ السيرفر الجديد';
-      b.title = 'اضغط عشان ترجع للسيرفر القديم';
-      b.style.cssText = 'position:fixed;bottom:10px;left:10px;z-index:9999;background:#0b3c5d;color:#fff;padding:5px 10px;border-radius:14px;font-size:12px;text-decoration:none;opacity:.85';
+      b.href = '?' + (SITE === 'teens' ? '' : 'site=' + SITE + '&') + 'api=edge';
+      b.textContent = '🐢 السيرفر القديم';
+      b.title = 'اضغط عشان ترجع للسيرفر الجديد';
+      b.style.cssText = 'position:fixed;bottom:10px;left:10px;z-index:9999;background:#7a4b00;color:#fff;padding:5px 10px;border-radius:14px;font-size:12px;text-decoration:none;opacity:.85';
       document.body.appendChild(b);
     });
   }
