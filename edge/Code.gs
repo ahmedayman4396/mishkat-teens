@@ -417,7 +417,7 @@ function verifySupabase() {
 // نسخة ليلية: Supabase ← الشيت، كل صف في نفس رقمه. الشيت بيبقى للقراية والنسخ الاحتياطي.
 function mirrorToSheet() {
   // v6.4: كل تاب لوحده (لو تاب وقع الباقي يكمل)، من غير ما يفضّي التاب قبل الكتابة، ومن غير قوايم منسدلة (الشيت بقى نسخة)،
-  // وبيعمل التاب لو جديد، وبيبعت إيميل لو فيه مشكلة
+  // وبيعمل التاب لو جديد، ولو تاب وقع التشغيل بيفشل في الآخر فجوجل بيبعت إيميل
   if (!sbOn_()) { Logger.log('STORE مش supabase — مفيش نسخ'); return; }
   var ss = ss_(), out = [], bad = [];
   Object.keys(T).forEach(function (k) {
@@ -438,10 +438,8 @@ function mirrorToSheet() {
     } catch (err) { bad.push(t.name + ': ' + (err.message || err)); }
   });
   Logger.log(out.join('\n') + (bad.length ? '\n\n⚠️ مشاكل:\n' + bad.join('\n') : ''));
-  if (bad.length) try {
-    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), '⚠️ ' + APP_NAME + ': مشكلة في النسخة الليلية للشيت',
-      'التابات دي ما اتنسختش الليلة (البيانات في Supabase سليمة، والباقي اتنسخ عادي):\n\n' + bad.join('\n'));
-  } catch (e2) { Logger.log(e2); }
+  // لو فيه تاب ما اتنسخش: التشغيل بيتعلّم «فشل» وجوجل بيبعت إيميل لصاحب السكريبت (من غير صلاحيات جديدة)
+  if (bad.length) throw new Error('النسخة الليلية: ' + bad.length + ' تاب ما اتنسخش — ' + bad.join(' | ').slice(0, 900));
 }
 // اختبار كتابة على تاب تجربة (zz_test) — مش بيلمس بيانات حقيقية
 function sbSelfTest() {
