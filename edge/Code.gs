@@ -416,22 +416,32 @@ function verifySupabase() {
 }
 // نسخة ليلية: Supabase ← الشيت، كل صف في نفس رقمه. الشيت بيبقى للقراية والنسخ الاحتياطي.
 function mirrorToSheet() {
+  // v6.4: كل تاب لوحده (لو تاب وقع الباقي يكمل)، من غير ما يفضّي التاب قبل الكتابة، ومن غير قوايم منسدلة (الشيت بقى نسخة)،
+  // وبيعمل التاب لو جديد، وبيبعت إيميل لو فيه مشكلة
   if (!sbOn_()) { Logger.log('STORE مش supabase — مفيش نسخ'); return; }
-  var ss = ss_(), out = [];
+  var ss = ss_(), out = [], bad = [];
   Object.keys(T).forEach(function (k) {
-    var t = T[k], sh = ss.getSheetByName(t.name);
-    if (!sh) return;
-    var n = t.cols.length, data = sbReadTab_(t), maxR = 1;
-    data.forEach(function (r) { if (r[n] > maxR) maxR = r[n]; });
-    var grid = [];
-    for (var i = 2; i <= maxR; i++) { var e = []; for (var j = 0; j < n; j++) e.push(''); grid.push(e); }
-    data.forEach(function (r) { grid[r[n] - 2] = r.slice(0, n); });
-    var last = sh.getLastRow();
-    if (last >= 2) sh.getRange(2, 1, last - 1, n).clearContent();
-    if (grid.length) sh.getRange(2, 1, grid.length, n).setValues(grid);
-    out.push(t.name + ': ' + data.length);
+    var t = T[k];
+    try {
+      var n = t.cols.length, data = sbReadTab_(t), sh = ss.getSheetByName(t.name);
+      if (!sh) { if (!data.length) return; sh = ss.insertSheet(t.name); }
+      var hdr = sh.getRange(1, 1, 1, n).getValues()[0];
+      if (hdr.some(function (h) { return h === '' || h === null; })) sh.getRange(1, 1, 1, n).setValues([t.cols.map(function (c, i) { return hdr[i] || c[1]; })]);
+      var maxR = 1; data.forEach(function (r) { if (r[n] > maxR) maxR = r[n]; });
+      var grid = [];
+      for (var i = 2; i <= maxR; i++) { var e = []; for (var j = 0; j < n; j++) e.push(''); grid.push(e); }
+      data.forEach(function (r) { grid[r[n] - 2] = r.slice(0, n); });
+      if (grid.length) { var rg = sh.getRange(2, 1, grid.length, n); rg.clearDataValidations(); rg.setValues(grid); }
+      var last = sh.getLastRow(), keep = grid.length + 1;
+      if (last > keep) sh.getRange(keep + 1, 1, last - keep, Math.max(n, sh.getLastColumn())).clearContent();
+      out.push(t.name + ': ' + data.length);
+    } catch (err) { bad.push(t.name + ': ' + (err.message || err)); }
   });
-  Logger.log(out.join('\n'));
+  Logger.log(out.join('\n') + (bad.length ? '\n\n⚠️ مشاكل:\n' + bad.join('\n') : ''));
+  if (bad.length) try {
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), '⚠️ ' + APP_NAME + ': مشكلة في النسخة الليلية للشيت',
+      'التابات دي ما اتنسختش الليلة (البيانات في Supabase سليمة، والباقي اتنسخ عادي):\n\n' + bad.join('\n'));
+  } catch (e2) { Logger.log(e2); }
 }
 // اختبار كتابة على تاب تجربة (zz_test) — مش بيلمس بيانات حقيقية
 function sbSelfTest() {
