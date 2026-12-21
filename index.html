@@ -120,9 +120,11 @@ var SITES = {
   dar:   { api: 'https://script.google.com/macros/s/AKfycbwJcdDnZr0tFzMEIdVjWRu8-zwacJmhQKUnz8NpRsoGsosLqQ8BFbbzMfHPKz5vmd6nrQ/exec', edge: 'https://guzxcczxsykpfapvqict.supabase.co/functions/v1/portal', name: 'دار مشكاة', url: './?site=dar' },
   online: { api: 'https://script.google.com/macros/s/AKfycby6RkIZ27c-yJYxOL6kWM3eAJ4N_Q6T5RqN-WWtD8s8zqL9bR3BSFTEmJz_rU7zXsCY7w/exec', name: 'دار مشكاة أونلاين', url: './?site=online' }   // v5.52: قسم الأونلاين، نسخة تالتة بسيرفرها وشيتها
 };
-var SITE = /[?&]site=dar(&|$)/.test(location.search) ? 'dar' : /[?&]site=online(&|$)/.test(location.search) ? 'online' : 'teens';
+// v6.4: الأونلاين بقى فرع جوه دار مشكاة — لينك ?site=online القديم بيفتح دار
+if (/[?&]site=online(&|$)/.test(location.search)) location.replace(location.pathname + location.search.replace(/site=online/, 'site=dar'));
+var SITE = /[?&]site=dar(&|$)/.test(location.search) ? 'dar' : 'teens';
 var DARLIKE = SITE !== 'teens';   // الأونلاين بيمشي بشكل دار مشكاة
-var OTHER = { teens: 'dar', dar: 'online', online: 'teens' }[SITE];
+var OTHER = { teens: 'dar', dar: 'teens' }[SITE];
 var API_URL = SITES[SITE].api;
 // v6.3: السيرفر الجديد على Supabase هو الافتراضي لتينز ودار (الأونلاين لسه على جوجل).
 // ?api=gas يرجّع السيرفر القديم على الجهاز ده (لحد ما تفتح ?api=edge)
@@ -336,7 +338,7 @@ function openSession(cls, n, sub) {
 
 function sessionLabel(s) {
   var st = { done: '✅', cancelled: '🚫', open: '', future: '⏳', before: '⏸ قبل السيستم' }[s.status];
-  return 'حلقة ' + s.n + ' — أسبوع ' + s.week + (s.mid ? ' • ميد' : '') + (s.final ? ' • فاينال' : '') + ' ' + st;
+  return (s.part ? 'حلقة ' + s.week + ' — الجزء ' + s.part : 'حلقة ' + s.n + ' — أسبوع ' + s.week) + (s.mid ? ' • ميد' : '') + (s.final ? ' • فاينال' : '') + ' ' + st;
 }
 
 function renderSession() {
@@ -761,11 +763,13 @@ function timingCls(t) { return t === 'في ميعاده' ? 'ok' : t === 'فائ�
 var TIMING_LEGEND = '<div class="sub" style="margin:6px 0 0">ألوان الحلقات: <span class="pill ok">اتسجلت في ميعادها</span> <span class="pill wait">اتسجلت متأخر</span> <span class="pill no">اتسجلت بعد ما الميعاد فات خالص</span> <span class="pill no">⏳ لسه ما اتسجلتش</span> • <b>📋⏳</b> = فيه مهمة لسه «لم يتم»</div>';
 // v5.31: لو edit = {n, k} الخانة بتبقى زرار (المنسق / الإدارة بيسجّلوا بدل المربي)
 // v5.33: حالة المهمة: فاضي = لسه المنسق ما راجعش • تم • لم يتم (= ما اتبعتش)
-function taskTxt(v) { return v === 'تم' ? '✓ اتبعت' : v === 'لم يتم' ? '✗ ما اتبعتش' : '⏳ لسه ما اتراجعش'; }
-function taskCls(v) { return v === 'تم' ? 'ok' : v === 'لم يتم' ? 'no' : 'wait'; }
+function sN(s) { return s.part ? s.week + '.' + s.part : s.n; }   // v6.4: رقم الحلقة (أسبوع.جزء للحلقة اللي على جزئين)
+function taskTxt(v) { return v === 'تم' ? '✓ اتبعت' : v === 'لم يتم' ? '✗ ما اتبعتش' : v === 'مش مطلوب' ? '— مش مطلوب في الجزء ده' : '⏳ لسه ما اتراجعش'; }
+function taskCls(v) { return v === 'تم' || v === 'مش مطلوب' ? 'ok' : v === 'لم يتم' ? 'no' : 'wait'; }
 function taskCell(x, edit) {
   var who = x && x.at ? '<br><small style="color:var(--m)">' + (x.sup ? 'سجّلها ' + esc(x.by) + ' ' : 'اتأكدت ') + esc(x.at) + '</small>' : '';
   var pill = !x || !x.v ? '—' : x.v === 'لم يتم' ? '<span class="pill wait">⏳</span>' : '<span class="pill ok">✓</span>';
+  if (x && x.v === 'مش مطلوب') return '<td><small style="color:var(--m)">—</small></td>';   // v6.4: الجزء ده مالوش المهمة دي
   if (!edit) return '<td>' + pill + who + '</td>';
   var v = x && x.v || '';   // v5.33: المنسق بيختار
   return '<td><select data-tsel="1" data-n="' + edit.n + '" data-k="' + esc(edit.k) + '" style="min-width:110px;padding:4px">' +
@@ -779,10 +783,10 @@ function classCardHTML(c) {
   var cls = missing ? 'late' : (tasksPend || c.pending ? 'warn' : 'ok');
   return '<div class="cls ' + cls + '" data-fc="' + esc(c.name) + '"><h4>' + esc(c.name) + '</h4><div class="m">' + esc(c.program) + ' • ' + esc(c.level || '') + ' • أسبوع ' + c.week + ' • 👤 ' + esc(c.coaches.join(' • ') || '—') + '</div>' +
     '<div class="line"><span class="k">الحلقات</span>' + (c.sessions.length ? c.sessions.map(function (s) {
-      if (s.status === 'cancelled') return '<span class="pill">🚫 ح' + s.n + '</span>';
+      if (s.status === 'cancelled') return '<span class="pill">🚫 ح' + sN(s) + '</span>';
       if (s.log) { var tp = ME.tasks.filter(function (t) { return !s.log.tasks[t[0]]; });
-        return '<span class="pill ' + timingCls(s.log.timing) + '" title="' + esc('اتسجلت ' + (s.log.timing || '') + (tp.length ? ' — مهام مستنية مراجعتك: ' + tp.map(function (t) { return t[1]; }).join('، ') : ' — المهام اتراجعت')) + '">✓ ح' + s.n + ' (' + s.log.present + '/' + (s.log.present + s.log.absent) + ')' + (s.log.mode === 'بديل' ? ' بديل' : '') + (tp.length ? ' 📋⏳' : '') + '</span>'; }
-      return '<span class="pill ' + (s.status === 'open' ? 'no' : '') + '">' + (s.status === 'open' ? '⏳' : '…') + ' ح' + s.n + '</span>'; }).join('') : '—') + '</div>' +
+        return '<span class="pill ' + timingCls(s.log.timing) + '" title="' + esc('اتسجلت ' + (s.log.timing || '') + (tp.length ? ' — مهام مستنية مراجعتك: ' + tp.map(function (t) { return t[1]; }).join('، ') : ' — المهام اتراجعت')) + '">✓ ح' + sN(s) + ' (' + s.log.present + '/' + (s.log.present + s.log.absent) + ')' + (s.log.mode === 'بديل' ? ' بديل' : '') + (tp.length ? ' 📋⏳' : '') + '</span>'; }
+      return '<span class="pill ' + (s.status === 'open' ? 'no' : '') + '">' + (s.status === 'open' ? '⏳' : '…') + ' ح' + sN(s) + '</span>'; }).join('') : '—') + '</div>' +
     (tasksPend ? '<div class="line"><span class="k">المهام</span><span class="pill wait">📋 مهام مستنية مراجعتك</span></div>' : '') +
     (c.pending ? '<div class="line"><span class="k">طلاب</span><span class="pill wait">' + c.pending + ' مستني تأكيد</span></div>' : '') +
     '<div class="line"><span class="k">آخر زيارة</span>' + (c.lastVisit ? 'أسبوع ' + esc(c.lastVisit.week) + ' — ' + esc(c.lastVisit.by) : '<span class="pill">مفيش لسه</span>') + '</div></div>';
@@ -828,7 +832,7 @@ function followClass(cls) {
     h += '<div class="panel"><h3>🏫 الزيارات الصفية</h3><div id="vhist" class="sub">جاري التحميل…</div></div>';
     h += '<div class="panel"><h3>⚠️ التنبيهات والإنذارات</h3><div id="whist" class="sub">جاري التحميل…</div></div>';
     h += '<div class="panel"><h3>🔁 المربي البديل</h3><div id="sbox" class="sub">جاري التحميل…</div></div>';
-    h += '<div class="panel"><h3>🗓️ الحلقات المسجلة</h3>' + (done.length ? done.map(function (s) { return '<button class="btn sm sec" type="button" data-a="sess" data-n="' + s.n + '" style="margin:3px">ح' + s.n + '</button>'; }).join('') : '<div class="empty">لسه مفيش.</div>') + '</div><div id="fbox"></div>';
+    h += '<div class="panel"><h3>🗓️ الحلقات المسجلة</h3>' + (done.length ? done.map(function (s) { return '<button class="btn sm sec" type="button" data-a="sess" data-n="' + s.n + '" style="margin:3px">ح' + sN(s) + '</button>'; }).join('') : '<div class="empty">لسه مفيش.</div>') + '</div><div id="fbox"></div>';
     main(h); visitHistoryBox(cls); warnBox(cls); subBox(cls);
     var m = $('main');
     m.onclick = function (e) { var b = e.target.closest('[data-a]'); if (!b) return; e.preventDefault(); var a = b.dataset.a;

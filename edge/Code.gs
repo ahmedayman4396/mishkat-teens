@@ -90,7 +90,7 @@ var FOLLOWUPS = [['family', 'نشاط الأسرة']];   // بيظهر بس في
 var TASKS = [['newsletter', 'النيوزليتر'], ['reviewLinks', 'لينكات المراجعة']];
 function taskUnreviewed_(lg) { return TASKS.some(function (t) { return !norm_(lg[t[0]]); }); }
 function taskNotDone_(lg) { return TASKS.some(function (t) { return lg[t[0]] === NOT_DONE; }); }
-var DONE = 'تم', NOT_DONE = 'لم يتم';
+var DONE = 'تم', NOT_DONE = 'لم يتم', NA_TASK = 'مش مطلوب';   // v6.4: مهمة مش مطلوبة في الجزء ده
 var PROJECT_STATUSES = ['لم يبدأ', 'جاري', 'سلّم', 'متعثر'];
 var PROJECT_DONE = 'سلّم';
 var PROJECT_DIMS = [['impact', 'اتغير إيه؟']];   // المشروع بيتقاس بأثره بس (معنى الدرجات في «مقاييس_الدرجات»)
@@ -612,6 +612,7 @@ function sessionList_(term, clsName) {
     var w = weekOf_(term, n);
     out.push({ n: n, week: w, status: done[n] ? 'done' : (cancelled[n] ? 'cancelled' : (w < term.startWeek ? 'before' : (w <= nowWeek ? 'open' : 'future'))),
                reason: cancelled[n] || '', mid: w === term.mid, final: w === term.final, support: term.supportWeeks.indexOf(w) !== -1, family: term.familyWeeks.indexOf(w) !== -1 });
+    if (term.days > 1) out[out.length - 1].part = partOf_(term, n);   // v6.4
   }
   return out;
 }
@@ -869,9 +870,21 @@ function savedSession_(term, clsName, n) {
 // v5.39: ميعاد الحلقة في الجدول (أسبوعها + يوم المجموعة) — null لو الترم مالوش تاريخ بداية
 function schedDate_(term, c, n) {
   if (!term.start) return null;
-  var ws = addDays_(term.start, (weekOf_(term, n) - 1) * 7), dow = dayIdx_(c.day);
+  var ws = addDays_(term.start, (weekOf_(term, n) - 1) * 7), dow = partDay_(term, c, n);
   return dow < 0 ? ws : addDays_(ws, (dow - ws.getDay() + 7) % 7);
 }
+// v6.4: الحلقة على كذا جزء (زي الأونلاين: «السبت + الخميس») — الترم فيه «حلقات في الأسبوع» = عدد الأجزاء،
+// ويوم كل جزء من يوم المجموعة. الجزء الأول = أول يوم من الأيام ييجي من أول الأسبوع (من تاريخ بداية الترم).
+function classDays_(c) { return norm_(c.day).split(/\s*[+،,\/]\s*|\s+و\s*/).map(dayIdx_).filter(function (d) { return d >= 0; }); }
+function partDay_(term, c, n) {
+  var ds = classDays_(c);
+  if (!ds.length) return -1;
+  if (ds.length === 1 || term.days < 2) return ds[0];
+  var ws = addDays_(term.start, (weekOf_(term, n) - 1) * 7), w0 = ws.getDay();
+  ds = ds.slice().sort(function (a, b) { return (a - w0 + 7) % 7 - (b - w0 + 7) % 7; });
+  return ds[(n - 1) % term.days] !== undefined ? ds[(n - 1) % term.days] : ds[ds.length - 1];
+}
+function partOf_(term, n) { return term.days > 1 ? ((n - 1) % term.days) + 1 : 0; }
 // v5.39: «التوقيت» كان بيتحسب من التاريخ اللي المربي كتبه (وغالبًا يوم التسجيل نفسه) → إعادة حسابه من ميعاد الحلقة
 // ووقت الإدخال. بتشتغل كل setup، وبتعدّل بس الصفوف اللي توقيتها مختلف.
 function migrate539_() {
@@ -991,6 +1004,8 @@ function saveSession(code, clsName, n, data, asSubstitute) {
     var logRow = { time: now, coachCode: u.code, coachName: u.name, term: term.code, cls: c.name, session: n, week: week, date: date,
                    present: present, absent: absent, mode: cc.mode, timing: timing_(schedDate_(term, c, n) || date) };   // v5.39
     TASKS.forEach(function (t) { logRow[t[0]] = ''; });   // v5.33: المنسق هو اللي بيراجع المهام
+    // v6.4: الحلقة على جزئين: النيوزليتر في جزء واحد بس (إعداد newsletterPart)، ولينكات المراجعة في كل جزء
+    if (term.days > 1 && partOf_(term, n) !== (Number(cfg_('newsletterPart')) || term.days)) logRow.newsletter = NA_TASK;
 
     var supRows = s.support ? supportRows_(u, term, c, n, week, items, byCode) : [];
     append_(T.evals, rowsOut);
@@ -3377,7 +3392,7 @@ function sessionDate_(term, c, n) {
   var log = find_(T.classLog, function (r) { return r.term === term.code && r.cls === c.name && Number(r.session) === n; });
   var d = log ? (log.date instanceof Date ? startOfDay_(log.date) : parseDate_(norm_(log.date))) : null;
   if (term.start) {
-    var ws = addDays_(term.start, (weekOf_(term, n) - 1) * 7), dow = dayIdx_(c.day);
+    var ws = addDays_(term.start, (weekOf_(term, n) - 1) * 7), dow = partDay_(term, c, n);
     return { date: dow < 0 ? ws : addDays_(ws, (dow - ws.getDay() + 7) % 7), logged: !!log, logDate: d };
   }
   return d ? { date: d, logged: true, logDate: d } : null;
@@ -5581,7 +5596,7 @@ function coachKpi_(coachCode, from, to) {
   // 3) مهام الحلقة اللي المنسق راجعها + 7) حضور الطلاب
   var tDone = 0, tN = 0, pres = 0, abs = 0;
   logs.forEach(function (lg) {
-    TASKS.forEach(function (tk) { var v = norm_(lg[tk[0]]); if (!v) return; tN++; if (v === DONE) tDone++; });
+    TASKS.forEach(function (tk) { var v = norm_(lg[tk[0]]); if (!v || v === NA_TASK) return; tN++; if (v === DONE) tDone++; });
     pres += Number(lg.present) || 0; abs += Number(lg.absent) || 0; });
   k.tasks = pct(tDone, tN); info.tasks = tN ? tDone + ' من ' + tN + ' اتبعت' : '';
   var m = coachMetrics_(coachCode, from, to);
@@ -5822,3 +5837,5 @@ function surveyResults(code, sv) {
 API_FUNCS.coachSurveyMeta = coachSurveyMeta; API_FUNCS.coachSurveySave = coachSurveySave;
 API_FUNCS.parentSurveyMeta = parentSurveyMeta; API_FUNCS.parentSurveySave = parentSurveySave; API_FUNCS.surveyResults = surveyResults;
 OPS_CONFIG.push(['parentSurveyOpen', 0, 'استبيان أولياء الأمور مفتوح؟ (1 = مفتوح، 0 = مقفول) — افتحه آخر أسبوع في الترم']);
+
+OPS_CONFIG.push(['newsletterPart', 0, 'الحلقة اللي على جزئين (الأونلاين): النيوزليتر بيتبعت في أنهي جزء (0 = آخر جزء)']);
