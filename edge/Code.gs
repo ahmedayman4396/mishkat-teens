@@ -5901,6 +5901,7 @@ function cfgTables_() {
     { id: 'coordItems', t: T.coordItems, title: '🧭 بنود تقييم المنسقين' },
     { id: 'formItems', t: T.formItems, title: '📗 بنود نماذج القرآن (المقرأة وزيارة القرآن)' },
     { id: 'examTpl', t: T.examTpl, title: '📝 نماذج الاختبارات (الميد والفاينال)' },
+    { id: 'prices', t: T.prices, title: '💰 أسعار الاشتراك (الفرونت ديسك)', note: 'البرنامج + الفرع (فاضي = كل الفروع) + الترم (فاضي = كل الترمات) + السعر. الأدق بيكسب.' },
     { id: 'weights', t: T.weights, title: '⚖️ أوزان الاختبار' },
     { id: 'scales', t: T.scales, title: '📏 مقاييس الدرجات' },
     { id: 'growth', t: T.growth, title: '🌱 مجالات النمو' },
