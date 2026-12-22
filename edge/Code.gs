@@ -3070,7 +3070,7 @@ function opsViews_(u) {
   if (isQuranRole_(u)) v.push('quran');
   if (KIND_ORDER.some(function (k) { return canViewKind_(u, k) && !(KINDS[k].coachOwn && coachOnly_(u)); })) v.push('acad');
   if (canQuality_(u)) v.push('quality');
-  if (deskOn_() && has_(u, DESK_VIEW)) v.push('desk');   // v6.5
+  if (deskOn_() && canDeskView_(u)) v.push('desk');   // v6.5
   v.push('board');
   return v;
 }
@@ -5561,11 +5561,11 @@ function renameStudent(code, clsName, studentCode, name) {
   audit_(u.name, 'الطلاب', st.code, 'الاسم', before, name);
   return { status: 'ok' };
 }
-function canManageClasses_(u) { return isAdmin_(u) || has_(u, [R_.gm, R_.bm]); }
+function canManageClasses_(u) { return isAdmin_(u) || has_(u, [R_.gm, R_.bm]) || (has_(u, [R_.coord]) && !!Number(cfg_('coordClasses'))); }   // v6.5.2: المنسق كمان لو الإعداد شغال
 var CLASS_EDIT = ['branch', 'program', 'level', 'coach', 'assistant', 'day', 'quranSlot', 'quranTeach', 'quranTo'];
 function classAdmin(code) {
   var u = need_(code);
-  if (!canManageClasses_(u)) throw new Error('إدارة المجموعات للأدمن والمديرين');
+  if (!canManageClasses_(u)) throw new Error('إدارة المجموعات للأدمن والمديرين والمنسق (لو مسموحله)');
   var users = usersByCode_();
   var coaches = rows_(T.users).filter(function (x) { return x.active !== 'لا' && list_(x.roles).indexOf(R_.coach) !== -1; }).map(function (x) { return { code: x.code, name: x.name, branch: x.branch }; })
     .sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
@@ -5590,7 +5590,7 @@ function classDayOptions_() {
 }
 function saveClass(code, data, isNew) {
   var u = need_(code);
-  if (!canManageClasses_(u)) throw new Error('إدارة المجموعات للأدمن والمديرين');
+  if (!canManageClasses_(u)) throw new Error('إدارة المجموعات للأدمن والمديرين والمنسق (لو مسموحله)');
   data = data || {};
   var name = norm_(data.name).replace(/\s+/g, ' ');
   if (name.length < 2) throw new Error('اكتب اسم المجموعة');
@@ -5614,6 +5614,7 @@ function saveClass(code, data, isNew) {
       if (!old) throw new Error('المجموعة مش موجودة');
       if (!inScope_(u, old)) throw new Error('المجموعة دي مش ضمن صلاحياتك');
       if (row.program !== old.program && rows_(T.enroll).some(function (e) { return e.cls === name; })) throw new Error('فيه طلاب متسجلين — مينفعش تغيّر البرنامج');
+      if (row.coach && row.coach !== norm_(old.coach) && norm_(old.proposedCoach)) setCell_(T.classes, old._r, 'proposedCoach', '');   // v6.5.2: المربي اتحدد خلاص
       CLASS_EDIT.forEach(function (k) { if (norm_(old[k]) !== row[k]) { audit_(u.name, 'المجموعات', name, k, norm_(old[k]), row[k]); setCell_(T.classes, old._r, k, row[k]); } });
     }
     return { status: 'ok' };
@@ -6103,11 +6104,14 @@ CFG_LIST_NAMES_.payMethod = 'طرق الدفع'; CFG_LIST_NAMES_.source = 'ال�
 OPS_CONFIG.push(['frontDesk', 0, 'الفرونت ديسك (التسجيل والاشتراكات والمدفوعات): 1 = شغال']);
 OPS_CONFIG.push(['ageLevels', '48:تمهيدي, 59:أول, 71:تاني, 83:تالت, 95:رابع, 107:خامس, 119:سادس, 143:تينز',
                  'المستوى من السن بالشهور في أول الترم (أقل حد لكل مستوى). أقل من أول رقم = سنه صغير']);
+// v6.5.2: الفلوس للفرونت ديسك والأدمن والمديرين. اللي معاه دور «منسق» ما يشوفهاش حتى لو معاه «مدير فرع» كمان
+function canDeskView_(u) { return has_(u, DESK_EDIT) || (has_(u, DESK_VIEW) && !has_(u, [ROLES.coord])); }
+OPS_CONFIG.push(['coordClasses', 0, 'المنسق يعمل المجموعات ويعدّلها ويحدد المربي بنفسه: 1 = أيوه']);
 function deskOn_() { return !!Number(cfg_('frontDesk')); }
 function needDesk_(code, edit) {
   var u = need_(code);
   if (!deskOn_()) throw new Error('الفرونت ديسك مش شغال');
-  if (!has_(u, edit ? DESK_EDIT : DESK_VIEW)) throw new Error(edit ? 'ده للفرونت ديسك' : 'مش ضمن صلاحياتك');
+  if (!(edit ? has_(u, DESK_EDIT) : canDeskView_(u))) throw new Error(edit ? 'ده للفرونت ديسك' : 'مش ضمن صلاحياتك');
   return u;
 }
 function deskBranchOk_(u, branch) { return isAdmin_(u) || !u.branch.length || !branch || u.branch.indexOf(branch) !== -1; }
