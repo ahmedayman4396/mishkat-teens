@@ -3465,7 +3465,7 @@ function asmtLate_(a) { var d = parseDate_(a.due); return !!(d && today_() > d);
 // v5.12: موعد التسليم ممكن يبقى «بعد الحلقة رقم N بكام ساعة» — بيتحسب لكل مجموعة على حسب يوم حلقتها
 function dayIdx_(name) {
   var n = norm_(name).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه');
-  var m = [['احد', 0], ['اثن', 1], ['اتن', 1], ['ثلاث', 2], ['تلات', 2], ['ربع', 3], ['خميس', 4], ['جمع', 5], ['سبت', 6]];
+  var m = [['احد', 0], ['الحد', 0], ['اثن', 1], ['اتن', 1], ['ثلاث', 2], ['تلات', 2], ['ربع', 3], ['خميس', 4], ['جمع', 5], ['سبت', 6]];
   for (var i = 0; i < m.length; i++) if (n.indexOf(m[i][0]) !== -1) return m[i][1];
   return -1;
 }
@@ -5580,7 +5580,13 @@ function classAdmin(code) {
              return { code: p.code, name: p.name, section: p.section,
                       levels: rows_(T.levels).filter(function (l) { return l.section === p.section; }).map(function (l) { return l.name; }),
                       quranLevels: rows_(T.quranLevels).filter(function (q) { return q.section === p.section; }).map(function (q) { return q.name; }) }; }),
-           days: ['السبت', 'الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة'] };
+           days: classDayOptions_() };
+}
+// v6.5: لو فيه برنامج حلقته على جزئين (ترم فيه «حلقات في الأسبوع» أكتر من 1) الأزواج الثابتة بتظهر في الاختيارات
+function classDayOptions_() {
+  var one = ['السبت', 'الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة'];
+  var two = rows_(T.terms).some(function (t) { return (t.status === 'حالي' || t.status === 'قادم') && (num_(t.days) || 1) > 1; });
+  return two ? ['السبت + الخميس', 'الأحد + التلات', 'الاتنين + الأربع'].concat(one) : one;
 }
 function saveClass(code, data, isNew) {
   var u = need_(code);
@@ -6183,6 +6189,7 @@ function deskHome(code, termCode) {
   out.totals = tot;
   var td = norm_(today_());
   out.today = rows_(T.pays).filter(function (p) { return norm_(p.date) === td && deskBranchOk_(u, p.branch); }).map(payView_);
+  out.days = classDayOptions_(); out.twoParts = term.days > 1;
   out.pendingCoach = out.classes.filter(function (c) { return c.proposed && !c.coach; }).length;
   out.coaches = activeCoaches_().map(function (x) { return { code: x.code, name: x.name, branch: x.branch }; });
   out.levels = rows_(T.levels).filter(function (l) { return l.section === programOf_(t.program).section; }).map(function (l) { return l.name; });
