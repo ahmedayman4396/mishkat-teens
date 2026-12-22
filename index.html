@@ -1464,22 +1464,20 @@ function renderExam() {
   main(h + d.students.map(examStudentHTML).join('')); bindExam();
 }
 // v6.4: اختبار دار — محطات من 1 لـ qMax (4=A … 1=D) وأسئلة قرآن بدرجاتها
-var ST_LETTER = { 4: 'A', 3: 'B', 2: 'C', 1: 'D', 0: 'N' };
 function isNum(v) { return v !== '' && v != null && !isNaN(Number(v)); }
 var ST_Q = ['السؤال الأول', 'السؤال التاني', 'السؤال التالت', 'السؤال الرابع'];   // v6.6.1: سطمبة ثابتة من غير مواضيع
 function stationRow(label, code, i, val, max, scale) {
-  var b = [], has = isNum(val); for (var v = max; v >= (scale ? 0 : 1); v--) b.push('<button type="button" data-x="eq" data-s="' + esc(code) + '" data-k="' + i + '" data-v="' + v + '" class="' + (has && Number(val) === v ? 'on' : '') + '">' + (scale ? ST_LETTER[v] : v) + '</button>');
+  var b = [], has = isNum(val); for (var v = max; v >= (scale ? 0 : 1); v--) b.push('<button type="button" data-x="eq" data-s="' + esc(code) + '" data-k="' + i + '" data-v="' + v + '" class="' + (has && Number(val) === v ? 'on' : '') + '">' + v + '</button>');
   var d = scale && has ? scale.filter(function (x) { return x.v === Number(val); })[0] : null;
   return '<div class="crit"><div class="crit-r"><div class="crit-t">' + esc(label) + '</div><div class="lv">' + b.join('') + '</div></div>' + (d ? '<div class="desc">' + esc(d.d) + '</div>' : '') + '</div>';
 }
-function scaleHelp(scale) { return scale ? '<details class="scl"><summary>ⓘ معنى الدرجات</summary>' + scale.map(function (x) { return '<div><b>' + x.l + '</b>' + esc(x.d) + '</div>'; }).join('') + '</details>' : ''; }
+function scaleHelp(scale) { return scale ? '<details class="scl"><summary>ⓘ معنى الدرجات</summary>' + scale.map(function (x) { return '<div><b>' + x.v + '</b>' + esc(x.d) + '</div>'; }).join('') + '<div style="color:var(--m)">الدرجات بتتحول لحروف في الشهادة بس.</div></details>' : ''; }
 // v6.7: الحفظ لوحده والتجويد لوحده زي شيت دار
 function quranQRow(code, i, p, h, t) {
   var inp = function (kind, max, val, lab) { return '<label class="lb" style="flex:1;margin:0">' + lab + ' <small style="color:var(--m)">من ' + max + '</small><input type="number" inputmode="decimal" min="0" max="' + max + '" step="0.25" data-rq="' + i + '" data-rk="' + kind + '" data-s="' + esc(code) + '" value="' + (isNum(val) ? esc(String(val)) : '') + '" style="text-align:center"></label>'; };
   return '<div class="crit"><div class="crit-t">سؤال القرآن ' + (i + 1) + '</div><div style="display:flex;gap:10px;margin-top:4px">' + (p.h ? inp('h', p.h, h, 'الحفظ') : '') + (p.t ? inp('t', p.t, t, 'التجويد') : '') + '</div></div>';
 }
-// v6.7: التقدير بالحروف زي الشهادة (والكلمة جنبه)
-function wordOf(p) { return p == null ? '' : p >= 90 ? 'ممتاز' : p >= 80 ? 'جيد جدًا' : p >= 70 ? 'جيد' : p >= 60 ? 'مقبول' : 'ضعيف'; }
+// v6.8: الرصد والتقارير أرقام — الحروف في الشهادة بس
 function quranCrit(b) { return b.quran.filter(function (c) { return b.quranKeys.indexOf(c.key) !== -1; }); }
 function examStudentHTML(st) {
   var x = ST.ex, d = x.d, sv = d.saved[st.code], open = x.open === st.code, b = d.bands[st.band];
@@ -1508,10 +1506,9 @@ function examStudentHTML(st) {
 function examSavedHTML(sv, b) {
   if (sv.att !== 'حاضر') return '<div class="sub" style="margin:8px 0 0">' + esc(sv.att) + ' — سجّله ' + esc(sv.by) + '</div>';
   var h = sv.r ? '<div class="line"><span class="k">القرآن</span>' + sv.r.map(function (v, i) { return '<span class="pill">س' + (i + 1) + ' <bdi>' + esc(String(v)) + ' / ' + sv.rMax[i] + '</bdi></span>'; }).join('') +
-      (sv.htL && sv.htL.hifz ? '<span class="pill">الحفظ ' + sv.htL.hifz + '</span>' : '') + (sv.htL && sv.htL.tajweed ? '<span class="pill">التجويد ' + sv.htL.tajweed + '</span>' : '') +
-      (sv.quranPct != null ? '<span class="pill c"><bdi>' + sv.quranPct + '%</bdi> ' + sv.letters.quran + ' — ' + wordOf(sv.quranPct) + '</span>' : '') + '</div>' +
-      '<div class="line"><span class="k">خُلُق القرآن</span>' + sv.q.filter(function (v) { return v !== '' && v != null; }).map(function (v, i) { return '<span class="pill">' + 'س' + (i + 1) + ' ' + (ST_LETTER[v] || esc(String(v))) + '</span>'; }).join('') +
-      (sv.qPct != null ? '<span class="pill c"><bdi>' + sv.qPct + '%</bdi> ' + sv.letters.questions + ' — ' + wordOf(sv.qPct) + '</span>' : '') + '</div>'
+      (sv.quranPct != null ? '<span class="pill c"><bdi>' + sv.quranPct + '%</bdi></span>' : '') + '</div>' +
+      '<div class="line"><span class="k">خُلُق القرآن</span>' + sv.q.filter(function (v) { return v !== '' && v != null; }).map(function (v, i) { return '<span class="pill">' + 'س' + (i + 1) + ' ' + '<bdi>' + esc(String(v)) + ' / 4</bdi>' + '</span>'; }).join('') +
+      (sv.qPct != null ? '<span class="pill c"><bdi>' + sv.qPct + '%</bdi></span>' : '') + '</div>'
     : '<div class="line"><span class="k">الأسئلة</span>' + sv.q.filter(function (v) { return v !== '' && v != null; }).map(sc).join(' ') + '</div>' +
     '<div class="line"><span class="k">القرآن</span>' + quranCrit(b).map(function (c) { return '<span class="pill">' + esc(c.name) + ' ' + sc(sv[c.key]) + '</span>'; }).join('') + '</div>' +
     (b.domains.length ? '<div class="line"><span class="k">المجالات</span>' + b.domains.map(function (g) { return '<span class="pill">' + esc(g.name) + ' ' + sc(sv.g[g.key]) + '</span>'; }).join('') + '</div>' : '');
@@ -1571,7 +1568,7 @@ function examReportHTML(x) {
   if (!x || !x.exams.length) return '';
   var h = '';
   if (x.exams.length) h += '<h3 style="margin-top:14px">📝 الاختبارات</h3><div class="line">' + x.exams.map(function (e) {
-    return '<span class="pill ' + (e.att === 'حاضر' ? 'c' : 'wait') + '">' + esc(e.exam) + ': ' + (e.att === 'حاضر' ? (e.total == null ? '—' : '<bdi>' + e.total + '%</bdi>' + (e.letters ? ' (قرآن ' + (e.quranPct == null ? '—' : '<bdi>' + e.quranPct + '%</bdi> ' + e.letters.quran + ' ' + wordOf(e.quranPct)) + '، خُلُق القرآن ' + (e.qPct == null ? '—' : '<bdi>' + e.qPct + '%</bdi> ' + e.letters.questions + ' ' + wordOf(e.qPct)) + ')' : '')) : esc(e.att)) + '</span>'; }).join('') + '</div>';
+    return '<span class="pill ' + (e.att === 'حاضر' ? 'c' : 'wait') + '">' + esc(e.exam) + ': ' + (e.att === 'حاضر' ? (e.total == null ? '—' : '<bdi>' + e.total + '%</bdi>' + (e.letters ? ' (قرآن ' + (e.quranPct == null ? '—' : '<bdi>' + e.quranPct + '%</bdi>') + '، خُلُق القرآن ' + (e.qPct == null ? '—' : '<bdi>' + e.qPct + '%</bdi>') + ')' : '')) : esc(e.att)) + '</span>'; }).join('') + '</div>';
   if (x.profile.some(function (p) { return p.coach != null; })) {
     h += '<h3 style="margin-top:14px">🌱 مجالات النمو</h3>' + x.profile.map(function (p) {
       return '<div class="bar"><span class="nm">' + esc(p.name) + '</span><div class="tr"><div class="fl" style="width:' + (p.coach ? p.coach / 5 * 100 : 0) + '%"></div></div><span class="vl">' + (p.coach == null ? '—' : p.coach) + '</span></div>'; }).join('') +
