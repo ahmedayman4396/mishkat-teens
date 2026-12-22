@@ -1457,19 +1457,13 @@ function renderExam() {
     '<select id="exsel" style="width:auto;flex:0 0 auto">' + opts(d.exams, d.exam) + '</select></div>' +
     '<div class="line"><span class="pill ' + (done === d.students.length ? 'ok' : 'wait') + '">اتسجل ' + done + ' من ' + d.students.length + '</span>' +
     '<span class="pill">' + d.tpl.questions + ' ' + (d.tpl.qLabel ? esc(d.tpl.qLabel) : (d.tpl.questions === 1 ? 'سؤال' : 'أسئلة') + ' محتوى') + '</span>' + (d.tpl.quranQs ? '<span class="pill">قرآن: ' + d.tpl.quranQs.length + ' أسئلة من ' + d.tpl.quranQs.reduce(function (a, b) { return a + b; }, 0) + '</span>' : '') + (d.tpl.surah ? '<span class="pill c">' + esc(d.tpl.surah) + '</span>' : '') + '</div>' +
-    '<div class="sub" style="margin:6px 0 0">اضغط على اسم الطالب علشان تفتح اختباره. كل طالب بيتحفظ لوحده' + (d.tpl.scale ? '' : '، والأوصاف على حسب سنه') + '.</div>' + topicsBox(d) + '</div>';
+    '<div class="sub" style="margin:6px 0 0">اضغط على اسم الطالب علشان تفتح اختباره. كل طالب بيتحفظ لوحده' + (d.tpl.scale ? '' : '، والأوصاف على حسب سنه') + '.</div>' + '</div>';
   main(h + d.students.map(examStudentHTML).join('')); bindExam();
 }
 // v6.4: اختبار دار — محطات من 1 لـ qMax (4=A … 1=D) وأسئلة قرآن بدرجاتها
 var ST_LETTER = { 4: 'A', 3: 'B', 2: 'C', 1: 'D', 0: 'N' };
 function isNum(v) { return v !== '' && v != null && !isNaN(Number(v)); }
-// v6.6: السطمبة ثابتة والموضوع بيتغيّر — مواضيع أسئلة خُلُق القرآن بتتكتب مرة للمجموعة
-function topicsBox(d) {
-  if (!d.tpl.qMax || !d.tpl.questions) return '';
-  var h = '<details class="scl" style="margin-top:8px"><summary>✍️ مواضيع أسئلة خُلُق القرآن (تتعدّل)</summary>';
-  for (var i = 0; i < d.tpl.questions; i++) h += '<div class="f" style="margin:6px 0 0"><label class="lb" for="tp' + i + '">السؤال ' + (i + 1) + '</label><input type="text" id="tp' + i + '" list="tpbank" maxlength="80" data-tp="' + i + '" value="' + esc(d.tpl.texts[i] || '') + '" placeholder="موضوع السؤال (اختياري)"></div>';
-  return h + '<datalist id="tpbank">' + (d.tpl.bank || []).map(function (t) { return '<option value="' + esc(t) + '">'; }).join('') + '</datalist></details>';
-}
+var ST_Q = ['السؤال الأول', 'السؤال التاني', 'السؤال التالت', 'السؤال الرابع'];   // v6.6.1: سطمبة ثابتة من غير مواضيع
 function stationRow(label, code, i, val, max, scale) {
   var b = [], has = isNum(val); for (var v = max; v >= (scale ? 0 : 1); v--) b.push('<button type="button" data-x="eq" data-s="' + esc(code) + '" data-k="' + i + '" data-v="' + v + '" class="' + (has && Number(val) === v ? 'on' : '') + '">' + (scale ? ST_LETTER[v] : v) + '</button>');
   var d = scale && has ? scale.filter(function (x) { return x.v === Number(val); })[0] : null;
@@ -1492,7 +1486,7 @@ function examStudentHTML(st) {
   h += '<div class="chips">' + d.att.map(function (a) { return '<button type="button" class="chip' + (r.att === a ? ' on' + (a !== 'حاضر' ? ' absent' : '') : '') + '" data-x="att" data-s="' + esc(st.code) + '" data-v="' + a + '">' + a + '</button>'; }).join('') + '</div>';
   if (r.att === 'حاضر') {
     if (d.tpl.questions) h += '<div class="grp">💡 ' + esc(d.tpl.qLabel || 'أسئلة المحتوى') + '</div>' + scaleHelp(d.tpl.scale);
-    for (var i = 0; i < d.tpl.questions; i++) h += d.tpl.qMax ? stationRow('س' + (i + 1) + (d.tpl.texts[i] ? ': ' + d.tpl.texts[i] : ''), st.code, i, r.q[i], d.tpl.qMax, d.tpl.scale)
+    for (var i = 0; i < d.tpl.questions; i++) h += d.tpl.qMax ? stationRow(ST_Q[i], st.code, i, r.q[i], d.tpl.qMax, d.tpl.scale)
       : (d.tpl.texts[i] ? '<div class="desc" style="margin-top:6px">' + esc(d.tpl.texts[i]) + '</div>' : '') + lvRow('سؤال ' + (i + 1), st.code, String(i), r.q[i], scaleOf('question', st.band), 'eq');
     h += '<div class="grp">📖 القرآن</div>';
     if (d.tpl.quranQs) d.tpl.quranQs.forEach(function (m, i) { h += quranQRow(st.code, i, (r.r || [])[i], m); });
@@ -1510,7 +1504,7 @@ function examSavedHTML(sv, b) {
   if (sv.att !== 'حاضر') return '<div class="sub" style="margin:8px 0 0">' + esc(sv.att) + ' — سجّله ' + esc(sv.by) + '</div>';
   var h = sv.r ? '<div class="line"><span class="k">القرآن</span>' + sv.r.map(function (v, i) { return '<span class="pill">س' + (i + 1) + ' <bdi>' + esc(String(v)) + ' / ' + sv.rMax[i] + '</bdi></span>'; }).join('') +
       (sv.quranPct != null ? '<span class="pill c"><bdi>' + sv.quranPct + '%</bdi> ' + sv.letters.quran + '</span>' : '') + '</div>' +
-      '<div class="line"><span class="k">خُلُق القرآن</span>' + sv.q.filter(function (v) { return v !== '' && v != null; }).map(function (v, i) { return '<span class="pill">' + ((sv.topics || [])[i] ? esc(sv.topics[i]) + ' ' : '') + (ST_LETTER[v] || esc(String(v))) + '</span>'; }).join('') +
+      '<div class="line"><span class="k">خُلُق القرآن</span>' + sv.q.filter(function (v) { return v !== '' && v != null; }).map(function (v, i) { return '<span class="pill">' + 'س' + (i + 1) + ' ' + (ST_LETTER[v] || esc(String(v))) + '</span>'; }).join('') +
       (sv.qPct != null ? '<span class="pill c"><bdi>' + sv.qPct + '%</bdi> ' + sv.letters.questions + '</span>' : '') + '</div>'
     : '<div class="line"><span class="k">الأسئلة</span>' + sv.q.filter(function (v) { return v !== '' && v != null; }).map(sc).join(' ') + '</div>' +
     '<div class="line"><span class="k">القرآن</span>' + quranCrit(b).map(function (c) { return '<span class="pill">' + esc(c.name) + ' ' + sc(sv[c.key]) + '</span>'; }).join('') + '</div>' +
@@ -1544,8 +1538,7 @@ function bindExam() {
     else return;
     Sound.play(/^[1-5]$/.test(b.dataset.v) ? 'lv' + b.dataset.v : 'tap'); updateExamStudent(code);
   };
-  m.oninput = function (e) { var el = e.target; if (el.dataset.tp !== undefined) { x.d.tpl.texts[Number(el.dataset.tp)] = el.value.trim(); if (x.open) updateExamStudent(x.open); return; }
-    if (el.dataset.rq !== undefined && el.dataset.s) { var rr = x.rows[el.dataset.s]; (rr.r = rr.r || [])[Number(el.dataset.rq)] = el.value; return; }
+  m.oninput = function (e) { var el = e.target; if (el.dataset.rq !== undefined && el.dataset.s) { var rr = x.rows[el.dataset.s]; (rr.r = rr.r || [])[Number(el.dataset.rq)] = el.value; return; }
     if (el.dataset.in && el.dataset.s) x.rows[el.dataset.s][el.dataset.in] = el.value; };
   m.onchange = function (e) { var el = e.target; if (el.id === 'exsel') openExam(x.d.cls, el.value); else if (el.dataset.in && el.dataset.s) x.rows[el.dataset.s][el.dataset.in] = el.value; };
 }
@@ -1560,7 +1553,6 @@ function saveExamRow(code, btn) {
     if (miss.length) { Sound.play('err'); toast('ناقص: ' + miss.join('، ')); return; }
   }
   var data = { att: r.att, q: r.q.slice(0, d.tpl.questions), r: (r.r || []).map(Number), hifz: r.hifz, tajweed: r.tajweed, maani: r.maani, g: r.g, contentEval: r.contentEval, quranEval: r.quranEval, notes: r.notes };
-  if (d.tpl.qMax) data.topics = d.tpl.texts;
   busy(btn, 'جاري الحفظ… ⏳');
   call('saveExam', [ME.code, d.cls, d.exam, code, data, ST.exSub], function (res) {
     Sound.play('ok'); toast('اتحفظ ✅ ' + st.name + (res.total != null ? ' — ' + res.total + '٪' : ''));
