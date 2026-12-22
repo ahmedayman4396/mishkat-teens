@@ -825,6 +825,7 @@ function getSession(code, clsName, n, asSubstitute) {
   res.projectStatus = res.project ? projectStatus_(term, c.name, res.project.name) : {};
   res.asmts = sessionAsmts_(term, c, n);   // v5.17
   res.absReasons = optionsPack_().absence || [];   // v6.4
+  res.examOn = examOn_(c);   // v6.7.1
   var sdl = schedDate_(term, c, n);   // v6.4: آخر ميعاد لتسجيل الحلقة «في ميعادها»
   if (sdl && s.status === 'open') { var dl = new Date(sdl.getTime() + (24 + Number(config_('onTimeHours'))) * 36e5); res.deadline = { at: Utilities.formatDate(dl, tz_(), 'yyyy-MM-dd HH:mm'), passed: new Date() > dl }; }
   res.branches = rows_(T.branches).map(function (x) { return { code: x.code, name: x.name }; });
@@ -2392,8 +2393,10 @@ function classExamSummary_(term, c) {
   rows_(T.exams).forEach(function (r) { if (r.term === term.code && r.cls === c.name && out[r.exam]) out[r.exam].done++; });
   var self = {}; SELF_WHEN.forEach(function (w) { self[w] = 0; });
   rows_(T.selfLog).forEach(function (r) { if (r.term === term.code && r.cls === c.name && self[r.when] !== undefined) self[r.when]++; });
-  return { exams: out, self: self, students: n };
+  return { exams: out, self: self, students: n, on: examOn_(c) };
 }
+// v6.7.1: القسم بيختبر من شاشة الميد / الفاينال (نموذجه فيه درجات خُلُق القرآن) — غير كده من «📝 التقييمات»
+function examOn_(c) { return !!examTpl_(c, 'ميد').qMax || !!examTpl_(c, 'فاينال').qMax; }
 
 API_FUNCS.examForm = examForm;
 API_FUNCS.saveExam = saveExam;
@@ -3603,7 +3606,14 @@ function asmtHome(code) {
                 nContent: a.domains.filter(function (d) { return d.g !== 'quran'; }).length, classes: cl, byName: a.byName });
   });
   list.reverse();
-  return { list: list, canCreate: canCreateAsmt_(u), canSeeAll: all };
+  var exams = [];   // v6.7.1
+  rows_(T.classes).forEach(function (c) {
+    var mine = isClassCoach_(u, c); if (!mine && !(all && has_(u, FOLLOW_ROLES) && inScope_(u, c))) return;
+    var term = currentTerm_(c.program); if (!term || !examOn_(c)) return;
+    var x = classExamSummary_(term, c).exams, wk = weekNow_(term);
+    exams.push({ cls: c.name, level: c.level, coach: users[c.coach] ? users[c.coach].name : '', mine: mine, mid: x['ميد'], final: x['فاينال'], midWeek: term.mid, finalWeek: term.final, week: wk });
+  });
+  return { list: list, canCreate: canCreateAsmt_(u), canSeeAll: all, exams: exams };
 }
 
 function asmtMeta(code) {

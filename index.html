@@ -42,6 +42,7 @@ textarea{min-height:60px;resize:vertical}input:focus,select:focus,textarea:focus
 .tabs button.on{background:var(--c);color:#fff;font-weight:bold}
 .panel{background:#fff;border-radius:16px;padding:14px;box-shadow:0 4px 14px rgba(0,0,0,.06);margin-bottom:12px;text-align:right}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1;min-width:0}
+.btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.btns .btn{padding:11px 8px;font-size:14.5px}
 .pill{display:inline-block;padding:3px 9px;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap;background:#eef1f5;color:#555}
 .pill.ok{background:#d5f5e3;color:var(--ok)}.pill.no{background:#fdecea;color:var(--bad)}.pill.wait{background:#fde3c8;color:var(--warn)}.pill.c{background:#e3f1f8;color:var(--c)}
 .line{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:13px}.line .k{color:var(--m);min-width:62px}
@@ -355,6 +356,7 @@ function renderSession() {
   if (r.deadline && !r.readonly) info += '<div class="info"' + (r.deadline.passed ? ' style="border-color:#e67e22"' : '') + '>⏰ آخر ميعاد لتسجيل الحلقة دي في ميعادها: <b>' + esc(dlTxt(r.deadline.at)) + '</b>' +
     (r.deadline.passed ? ' — الميعاد عدّى، هتتسجل «متأخر» (نص درجة)' : '') + '</div>';   // v6.4
   if ((r.asmts || []).length) info += asmtSessionHTML(r);
+  else if ((s.mid || s.final) && r.examOn) info += '<div class="info">📝 الأسبوع ده أسبوع ' + (s.mid ? 'الميد' : 'الفاينال') + '. <button class="btn sm" type="button" data-act="exopen" data-ex="' + (s.mid ? 'ميد' : 'فاينال') + '" style="margin-top:6px">سجّل درجات ' + (s.mid ? 'الميد' : 'الفاينال') + '</button></div>';   // v6.7.1
   else if (s.mid || s.final) info += '<div class="info">📝 الأسبوع ده أسبوع ' + (s.mid ? 'الميد ترم' : 'الفاينال') + ' — التقييم لسه ما اتعملش، المنسق هيضيفه من «📝 التقييمات».</div>';
   if (r.readonly) { main(head + info + savedHTML(r) + qGuestsHTML(r)); bindSession(); if (r.editLeft) { var mm = $('main'), prev = mm.onclick; mm.onclick = function (e) { if (coachEditClick(e)) return; if (prev) prev.call(this, e); }; } return; }   // v5.37
   var body = '<div class="panel"><div class="row"><div class="f" style="margin:0"><label class="lb" for="sdate">تاريخ الحلقة:</label><input type="date" id="sdate" value="' + esc(ST.date) + '" max="' + esc(r.today) + '"></div>' +
@@ -512,6 +514,7 @@ function bindSession() {
     var a = b.dataset.act, row = b.dataset.s ? rowOf(b.dataset.s) : null;
     if (a === 'home') { coachHome(); return; }
     if (a === 'history') { history(); return; }
+    if (a === 'exopen') { var xc = ST.s.cls, xs = ST.sub, xn = ST.s.session.n; openExam(xc, b.dataset.ex, function () { openSession(xc, xn, xs); }, !!xs); return; }
     if (a === 'asmt') { var rc = ST.s.cls, rs = ST.sub, rn = ST.s.session.n; asmtEntry(b.dataset.id, rc, function () { openSession(rc, rn, rs); }); return; }
     if (a === 'att') { row.att = b.dataset.v; }
     else if (a === 'absr') { row.absReason = row.absReason === b.dataset.v ? '' : b.dataset.v; }
@@ -698,7 +701,7 @@ function followHome(off) {
     var h = '<div class="panel"><div class="row"><button class="btn sm sec" type="button" data-w="' + (off - 1) + '">→ الأسبوع اللي فات</button><div style="text-align:center;font-weight:bold;color:var(--c)">' +
       (off === 0 ? 'الأسبوع الحالي' : off < 0 ? 'قبل ' + (-off) + ' أسبوع' : 'بعد ' + off + ' أسبوع') + '</div><button class="btn sm sec" type="button" data-w="' + (off + 1) + '"' + (off >= 0 ? ' disabled' : '') + '>الأسبوع الجاي ←</button></div></div>' +
       '<div class="stats"><div class="stat"><b>' + done + '/' + sessions.length + '</b><span>حلقات اتسجلت</span></div><div class="stat"><b>' + late + '</b><span>متأخرة / فائتة</span></div><div class="stat"><b>' + (total ? Math.round(present / total * 100) + '%' : '—') + '</b><span>الحضور</span></div></div>';
-    h += '<div class="panel"><div class="row">' + (ME.isCoord ? '<button class="btn sec" type="button" data-myev="1">📝 متابعتي وتقييماتي</button>' : '') +
+    h += '<div class="panel"><div class="btns">' + (ME.isCoord ? '<button class="btn sec" type="button" data-myev="1">📝 متابعتي وتقييماتي</button>' : '') +
       '<button class="btn sec" type="button" data-xla="1">⬇️ Excel (كل مجموعاتي)</button>' + (ME.canClasses ? '<button class="btn sec" type="button" data-cman="1">🏫 المجموعات</button>' : '') +
       '<button class="btn sec" type="button" data-ogst="1">🏢 طلاب من فروع تانية</button><button class="btn sec" type="button" data-svr="1">🗳️ الاستبيانات</button></div></div>';
     h += '<div id="capr"></div><div class="panel" style="padding:8px 12px">' + TIMING_LEGEND + '</div>';
@@ -801,10 +804,10 @@ function followClass(cls) {
     var done = d.sessions.filter(function (s) { return s.status === 'done'; });
     var h = '<button class="back" type="button" data-a="back">→ رجوع للوحة</button><div class="panel"><h3>' + esc(d.cls) + '</h3><div class="sub">' + esc(d.level || '') + ' • ' + esc(d.term) + ' • 👤 ' + esc(d.coaches.join(' • ')) + '</div>' +
       (ME.qualityOnly ? '<div class="sub">👁️ مشاهدة بس (الجودة)</div>' : '<div class="row"><button class="btn sm" type="button" data-a="visit">🏫 زيارة صفية جديدة</button><button class="btn sm sec" type="button" data-a="cancel">🚫 إلغاء حلقة</button></div>') + '</div>';
-    if (false && d.examSummary) { var es = d.examSummary;   // v5.17: النموذج القديم اتشال — التقييم من «📝 التقييمات»
-      h += '<div class="panel"><h3>📝 الاختبارات</h3><div class="line"><span class="k">الاختبارات</span>' + Object.keys(es.exams).map(function (k) { var x = es.exams[k];
+    if (d.examSummary && d.examSummary.on) { var es = d.examSummary;   // v5.17: من «📝 التقييمات» — v6.7.1: دار من هنا
+      h += '<div class="panel"><h3>📝 الميد والفاينال</h3><div class="line"><span class="k">اتسجل</span>' + Object.keys(es.exams).map(function (k) { var x = es.exams[k];
           return '<span class="pill ' + (x.done >= x.total && x.total ? 'ok' : x.done ? 'wait' : '') + '">' + esc(k) + ' ' + x.done + '/' + x.total + '</span>'; }).join('') + '</div>' +
-        '<div class="row" style="margin-top:8px"><button class="btn sm sec" type="button" data-a="exam">📝 الميد / الفاينال</button></div></div>'; }
+        '<div class="row" style="margin-top:8px"><button class="btn sm sec" type="button" data-a="exam">📝 افتح الدرجات</button></div></div>'; }
     if (d.pending.length) h += '<div class="panel"><h3>🆕 طلاب مستنيين تأكيد</h3>' + d.pending.map(function (p) {
       return '<div class="ur"><span>' + esc(p.name) + ' <small style="color:var(--m)">أضافه ' + esc(p.by) + ' من حلقة ' + esc(p.from) + '</small></span>' + (ME.qualityOnly ? '' : '<span><button class="btn sm" type="button" data-a="confirm" data-c="' + esc(p.code) + '">تأكيد</button> <button class="btn sm sec" type="button" data-a="reject" data-c="' + esc(p.code) + '">رفض</button></span>') + '</div>'; }).join('') + '</div>';
     var gone = function (s) { return s.status === 'منسحب' || s.status === 'اتنقل'; };
@@ -1952,7 +1955,10 @@ function asmtHome() {
     ST.ah = d;
     var h = '<div class="panel"><div class="row"><h3 style="margin:0">📝 التقييمات</h3>' + (d.canCreate ? '<button class="btn sm" type="button" data-an="1" style="flex:0 0 auto">➕ تقييم جديد</button>' : '') + '</div>' +
       '<div class="sub">تقييمات المتابعة الداخلية — منفصلة عن تقييم الحلقة والقرآن، ومفيش فيها ترتيب للطلاب.</div></div>';
-    if (!d.list.length) h += '<div class="panel empty">لسه مفيش تقييمات' + (d.canCreate ? '. اضغط «➕ تقييم جديد».' : ' عليك.') + '</div>';
+    if ((d.exams || []).length) h += '<div class="panel"><h3>📝 الميد والفاينال</h3><div class="sub">القرآن وخُلُق القرآن — ودول اللي بيطلعوا في الشهادة.</div>' + d.exams.map(function (x) {   // v6.7.1
+      var b = function (k, ex, wk) { var v = x[k] || { done: 0, total: 0 }, full = v.total && v.done >= v.total; return '<button class="btn sm sec" type="button" data-ex="' + ex + '" data-c="' + esc(x.cls) + '">' + ex + (wk ? ' <small>(أسبوع ' + wk + ')</small>' : '') + ' <span class="pill ' + (full ? 'ok' : v.done ? 'wait' : '') + '"><bdi>' + v.done + ' / ' + v.total + '</bdi></span></button>'; };
+      return '<div style="padding:10px 0;border-top:1px solid var(--ln)"><b>' + esc(x.cls) + '</b> <small style="color:var(--m)">' + esc(x.level || '') + (x.coach && !x.mine ? ' • ' + esc(x.coach) : '') + '</small><div class="row" style="margin-top:6px">' + b('mid', 'ميد', x.midWeek) + b('final', 'فاينال', x.finalWeek) + '</div></div>'; }).join('') + '</div>';
+    if (!d.list.length && !(d.exams || []).length) h += '<div class="panel empty">لسه مفيش تقييمات' + (d.canCreate ? '. اضغط «➕ تقييم جديد».' : ' عليك.') + '</div>';
     d.list.forEach(function (x) {
       h += '<div class="panel"><div class="row"><div><h3 style="margin:0">' + esc(x.name) + '</h3><div class="sub" style="margin:2px 0 0">' + esc(x.program) + ' • ' + esc(x.kind) +
         (x.week ? ' • أسبوع ' + esc(x.week) : '') + (x.date ? ' • ' + esc(x.date) : '') + ' • ' + (x.nQuran ? x.nContent + ' محتوى + ' + x.nQuran + ' قرآن' : x.domains + ' مجال') + '</div>' +
@@ -1975,6 +1981,7 @@ function asmtHome() {
     $('main').onclick = function (e) {
       var b;
       if (e.target.closest('[data-an]')) { asmtForm(null); return; }
+      if ((b = e.target.closest('[data-ex]'))) { Sound.play('tap'); openExam(b.dataset.c, b.dataset.ex, function () { go('asmt'); }, false); return; }
       if ((b = e.target.closest('[data-ae]'))) { asmtEntry(b.dataset.ae, b.dataset.c, null); return; }
       if ((b = e.target.closest('[data-ar]'))) { asmtReportView(b.dataset.ar); return; }
       if ((b = e.target.closest('[data-aedit]'))) { var id = b.dataset.aedit; loading(); call('asmtReport', [ME.code, id], function (r) { asmtForm(r.a); }); return; }
