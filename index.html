@@ -2607,10 +2607,10 @@ function adminHome() {
   loading();
   call('adminData', [ME.code], function (d) {
     ST.ad = d;
-    main('<div class="panel"><div class="row"><h3 style="margin:0">👥 المستخدمين (' + d.users.length + ')</h3><button class="btn sm" type="button" data-a="new" style="flex:0 0 auto">➕ مستخدم جديد</button></div>' +
+    main('<div id="cnews"></div><div class="panel"><div class="row"><h3 style="margin:0">👥 المستخدمين (' + d.users.length + ')</h3><button class="btn sm" type="button" data-a="new" style="flex:0 0 auto">➕ مستخدم جديد</button></div>' +
       '<div class="f" style="margin-top:10px"><input type="text" id="uq" placeholder="بحث بالاسم أو الكود أو الدور"></div><div id="ulist"></div></div><div id="uform"></div>' +
       '<div id="terms-box"></div><div id="psv-box"></div><div id="cfg-box"></div>' + speedPanel());
-    termsPanel(); cfgPanel(); psvPanel();
+    termsPanel(); cfgPanel(); psvPanel(); classNewsBox();
     userList('');
     var m = $('main');
     m.oninput = function (e) { if (e.target.id === 'uq') userList(e.target.value); };
@@ -2622,6 +2622,16 @@ function adminHome() {
       else if (a === 'upinshow') { var pi = $('u-pin'); pi.type = pi.type === 'password' ? 'text' : 'password'; } };
     m.onchange = function (e) { var l = e.target.closest('.chk label'); if (l) l.classList.toggle('on', e.target.checked); };
   });
+}
+// v6.5.3: 🔔 المجموعات الجديدة أو اللي مربيها اتغيّر (آخر 7 أيام)
+function classNewsBox() {
+  call('classNews', [ME.code], function (list) {
+    var el = $('cnews'); if (!el || !list.length) return;
+    el.innerHTML = '<div class="panel"><h3>🔔 جديد في المجموعات — آخر 7 أيام (' + list.length + ')</h3>' + list.map(function (x) {
+      return '<div class="ur"><span><b>' + esc(x.cls) + '</b> <span class="pill ' + (x.isNew ? 'ok">مجموعة جديدة' : 'wait">المربي اتغيّر') + '</span><br><small style="color:var(--m)">' +
+        [x.branch, x.level, x.day].filter(Boolean).map(esc).join(' • ') + ' • 👤 ' + (x.coach ? esc(x.coach) : 'من غير مربي') + (!x.isNew && x.from ? ' (كان ' + esc(x.from) + ')' : '') + ' • ' + esc(x.by) + ' • ' + esc(x.at) + '</small></span></div>'; }).join('') +
+      '<div class="sub">للعلم بس، المجموعات شغالة. التعديل من «📊 المتابعة ← 🏫 المجموعات».</div></div>';
+  }, function () {});
 }
 function randPin(n) { var a = new Uint32Array(n), s = ''; crypto.getRandomValues(a); for (var i = 0; i < n; i++) s += i === 0 ? 1 + a[i] % 9 : a[i] % 10; return s; }
 function pinHint() {

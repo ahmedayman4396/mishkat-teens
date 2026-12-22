@@ -6380,3 +6380,21 @@ function approveCoach(code, clsName, decision, otherCoach) {
 API_FUNCS.deskHome = deskHome; API_FUNCS.deskSearch = deskSearch; API_FUNCS.deskStudent = deskStudent; API_FUNCS.deskSaveStudent = deskSaveStudent;
 API_FUNCS.deskEnroll = deskEnroll; API_FUNCS.deskFee = deskFee; API_FUNCS.deskPay = deskPay; API_FUNCS.deskReceipt = deskReceipt;
 API_FUNCS.deskClassSave = deskClassSave; API_FUNCS.coachApprovals = coachApprovals; API_FUNCS.approveCoach = approveCoach;
+
+// v6.5.3: للأدمن: المجموعات اللي اتعملت أو اتغيّر مربيها آخر 7 أيام (غير اللي هو عملها بنفسه) — إشعار مش موافقة
+function classNews(code) {
+  var u = needAdmin_(code), users = usersByCode_(), cls = {}, out = {};
+  rows_(T.classes).forEach(function (c) { cls[c.name] = c; });
+  var nm = function (k) { return k && users[k] ? users[k].name : ''; };   // الأكواد ما بتتبعتش — الاسم بس
+  rows_(T.audit).forEach(function (a) {
+    if (a.what !== 'المجموعات' || a.by === u.name || !cls[a.key]) return;
+    var d = daysSince_(a.time); if (d === null || d > 7) return;
+    var made = a.field === 'إضافة' || a.field === 'إنشاء', coach = a.field === 'coach' || a.field === 'موافقة المربي';
+    if (!made && !coach) return;
+    var c = cls[a.key], o = out[a.key] = out[a.key] || { cls: a.key, branch: c.branch, level: c.level, day: c.day, coach: nm(c.coach), isNew: false };
+    if (made) o.isNew = true; else o.from = nm(norm_(a.from));
+    o.by = a.by; o.at = norm_(a.time); o.t = a.time instanceof Date ? a.time.getTime() : 0;
+  });
+  return Object.keys(out).map(function (k) { return out[k]; }).sort(function (a, b) { return b.t - a.t; }).slice(0, 30);
+}
+API_FUNCS.classNews = classNews;
