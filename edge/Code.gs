@@ -2008,7 +2008,7 @@ T.exams    = { name: 'سجل_الاختبارات', cols: [['time', 'وقت ال
                ['g1', 'مجال 1'], ['g2', 'مجال 2'], ['g3', 'مجال 3'], ['g4', 'مجال 4'], ['g5', 'مجال 5'], ['g6', 'مجال 6'], ['domains', 'المجالات'],
                ['contentEval', 'مقيّم المحتوى'], ['quranEval', 'مقيّم القرآن'], ['total', 'الدرجة النهائية %'], ['notes', 'ملاحظات'],
                ['q4', 'س4'], ['qMax', 'أعلى درجة للسؤال'], ['r1', 'قرآن س1'], ['r2', 'قرآن س2'], ['r3', 'قرآن س3'], ['rMax', 'درجات أسئلة القرآن'],
-               ['quranPct', 'القرآن %'], ['qPct', 'المحتوى %']] };
+               ['quranPct', 'القرآن %'], ['qPct', 'المحتوى %'], ['topics', 'مواضيع الأسئلة']] };
 T.selfLog  = { name: 'التقييم_الذاتي', cols: [['time', 'وقت الإدخال'], ['by', 'كود اللي سجّل'], ['byName', 'اللي سجّل'], ['term', 'الترم'],
                ['cls', 'المجموعة'], ['student', 'كود الطالب'], ['studentName', 'اسم الطالب'], ['when', 'التوقيت'], ['mode', 'الشكل'],
                ['g1', 'مجال 1'], ['g2', 'مجال 2'], ['g3', 'مجال 3'], ['g4', 'مجال 4'], ['g5', 'مجال 5'], ['g6', 'مجال 6'], ['domains', 'المجالات'],
@@ -2104,8 +2104,25 @@ function examTpl_(c, exam) {
   var rq = t ? String(t.quranQs == null ? '' : t.quranQs).split(/[,،\s]+/).map(num_).filter(function (x) { return x > 0; }).slice(0, 3) : [];
   if (rq.length) o.quranQs = rq;
   if (t && norm_(t.growth) === 'لا') o.noGrowth = true;
+  if (o.qMax === 4) o.scale = stationScale_();   // v6.6
+  if (o.qMax) {   // v6.6: اقتراحات المواضيع = كل مواضيع المستوى في النماذج
+    o.bank = [];
+    rows_(T.examTpl).forEach(function (x) { if (x.section === sec && x.level === c.level) ['q1', 'q2', 'q3', 'q4'].forEach(function (k) { var v = norm_(x[k]); if (v && o.bank.indexOf(v) === -1) o.bank.push(v); }); });
+  }
   return o;
 }
+// v6.6: سطمبة ثابتة لخُلُق القرآن في الميد والفاينال لكل المستويات (من دليل التقييم): نفس السلم، والموضوع بس اللي بيتغيّر
+var STATION_SCALE_ = ['متقن: يجاوب من نفسه إجابة كاملة، ويطبّق الفكرة على موقف جديد',
+                      'متمكّن: يجاوب صح لوحده لما نسأله، من غير تلميح',
+                      'في طور التطور: يوصل لجزء من الإجابة بتلميح أو تذكرة',
+                      'في طور التعلّم: يجاوب بس لما نلقّنه الإجابة',
+                      'لم يُظهر المهارة حتى بعد التلقين'];
+function stationScale_() {
+  var L = String(cfg_('stationScale') || '').split(/\s*\|\s*/).filter(Boolean);
+  if (L.length !== 5) L = STATION_SCALE_;
+  return L.map(function (d, i) { return { v: 4 - i, l: 'ABCDN'.charAt(i), d: d }; });
+}
+function topics_(v) { return norm_(v) === '' ? [] : String(v).split('|').map(function (x) { return norm_(x); }); }
 // v6.4: تقدير بالحرف زي شيت دار (≥90 A، ≥80 B، ≥70 C، أقل D)
 function letter_(pct) { return pct === null || pct === undefined ? 'N' : pct >= 90 ? 'A' : pct >= 80 ? 'B' : pct >= 70 ? 'C' : 'D'; }
 function weightsFor_(section, band) {
@@ -2184,7 +2201,7 @@ function examForm(code, clsName, exam, asSubstitute) {
   var sec = classSection_(c), tpl = examTpl_(c, exam);
   var saved = {};
   rows_(T.exams).filter(function (r) { return r.term === term.code && r.cls === c.name && r.exam === exam; })
-    .forEach(function (r) { saved[r.student] = examView_(r); });
+    .forEach(function (r) { saved[r.student] = examView_(r); if (tpl.qMax && topics_(r.topics).length) for (var i = 0; i < tpl.questions; i++) tpl.texts[i] = topics_(r.topics)[i] || ''; });
   var bands = {};
   var students = rosterAll_(term, c.name).map(function (st) {
     var b = studentBand_(st.code, c, term);
@@ -2203,6 +2220,7 @@ function examView_(r) {
   var v = { att: r.att, q: [r.q1, r.q2, r.q3], hifz: r.hifz, tajweed: r.tajweed, maani: r.maani, g: p.g, contentEval: r.contentEval, quranEval: r.quranEval,
            total: num_(r.total), notes: r.notes, by: r.byName, time: norm_(r.time), parts: { questions: round1_(p.questions), quran: round1_(p.quran) } };
   if (norm_(r.q4) !== '') v.q.push(r.q4);   // v6.4
+  if (topics_(r.topics).length) v.topics = topics_(r.topics);   // v6.6
   if (norm_(r.rMax)) {
     v.r = [r.r1, r.r2, r.r3].slice(0, list_(r.rMax).length); v.rMax = list_(r.rMax).map(num_);
     v.quranPct = num_(r.quranPct); v.qPct = num_(r.qPct);
@@ -2243,8 +2261,13 @@ function saveExam(code, clsName, exam, studentCode, data, asSubstitute) {
     var domains = domainsFor_(sec, b.band);
     row.domains = domains.map(function (d) { return d.key; }).join(', ');
     if (att === 'حاضر') {
-      var q = data.q || [], ql = tpl.qLabel ? 'محطة ' : 'سؤال ';
-      if (tpl.qMax) { row.qMax = tpl.qMax; for (var i = 0; i < tpl.questions; i++) row['q' + (i + 1)] = scoreMax_(q[i], tpl.qMax, ql + (i + 1), 1); }
+      var q = data.q || [], ql = tpl.qMax ? 'سؤال خُلُق القرآن ' : 'سؤال ';
+      if (tpl.qMax) { row.qMax = tpl.qMax; for (var i = 0; i < tpl.questions; i++) row['q' + (i + 1)] = scoreMax_(q[i], tpl.qMax, ql + (i + 1), 1);
+        if (tpl.questions) {   // v6.6: الموضوع اللي اتسأل فيه فعلًا
+          var tp = Array.isArray(data.topics) ? data.topics : tpl.texts, ts = [];
+          for (var j = 0; j < tpl.questions; j++) ts.push(norm_(tp[j]).replace(/\|/g, '/').slice(0, 80));
+          if (ts.some(function (x) { return x; })) row.topics = ts.join(' | ');
+        } }
       else for (var i = 0; i < tpl.questions; i++) row['q' + (i + 1)] = score15_(q[i], 'سؤال ' + (i + 1));
       if (tpl.quranQs) {   // v6.4
         var rr = data.r || [];
@@ -4700,6 +4723,7 @@ function visitScale_() {
   if (L.length !== 4) return VISIT_SCALE;
   return VISIT_SCALE.map(function (x, i) { return i < 4 ? [x[0], L[i], ''] : x; });
 }
+OPS_CONFIG.push(['stationScale', '', 'سلم خُلُق القرآن في الميد والفاينال: 5 أوصاف من A لـ N مفصولة بعلامة | (فاضي = وصف دليل التقييم)']);
 OPS_CONFIG.push(['visitLabels', '', 'أسماء سلم الزيارة الصفية من 4 لـ 1 مفصولة بفاصلة (فاضي = متميز، جيد، نام، يحتاج إلى دعم)']);
 var COORD_SCALE = VISIT_SCALE;   // 4 متميز … 1 يحتاج إلى دعم + N/O
 var COORD_SEED = [
