@@ -726,7 +726,8 @@ async function loadCoachRep(){
     const dm = d => d.slice(8) + '/' + d.slice(5, 7);
     const wk = R.weeks.map(w => { const e = new Date(w.key + 'T12:00:00'); e.setDate(e.getDate() + 5); return Object.assign({label:'أسبوع ' + dm(w.key) + ' – ' + dm(isoD(e))}, w); });
     const mo = R.months.map(m => Object.assign({label:m.key}, m));
-    let h = `<div style="display:flex;align-items:center;gap:12px"><img src="logo-dar.svg" style="height:44px"><div><h2 style="margin:0;color:var(--ink)">${esc(R.name)}</h2>
+    let h = (canEdit() ? `<div class="noprint" style="float:left"><button onclick='editCoach(${JSON.stringify(R.name)})'>تعديل بياناته</button></div>` : '') +
+      `<div style="display:flex;align-items:center;gap:12px"><img src="logo-dar.svg" style="height:44px"><div><h2 style="margin:0;color:var(--ink)">${esc(R.name)}</h2>
       <div class="muted">${esc(R.dept)} • ${esc(R.branch)} • ${esc(R.type)}${R.coord ? ' • المنسق: ' + esc(R.coord) : ''}</div>
       <div class="muted">الفترة من <b>${R.from}</b> لحد <b>${R.to}</b> • اتعمل ${esc(R.generated)}</div></div></div>`;
     h += `<div class="kpis"><div class="kpi">إجمالي الساعات<b>${R.total.total}</b></div>` +
@@ -843,11 +844,23 @@ async function saveCoach(){
     coord:$('cmCoord').value, start:$('cmStart').value, status:$('cmStatus').value, notes:$('cmNotes').value, orig: editingCoach ? editingCoach.name : ''};
   if(!p.type && !confirm('نوع التعاقد فاضي، والتقرير الشهري هيحطه «غير محدد». تكمّل؟')) return;
   if(editingCoach && p.name.trim() !== editingCoach.name && !confirm('الاسم هيتغيّر في كل التسجيلات القديمة كمان. تكمّل؟')) return;
-  try{ const r = await call('saveCoach', p); B.coaches = r.coaches; renderCoaches(); fillCrNames(); closeModal(); toast(r.msg); }catch(e){ toast(e.message, true); }
+  try{ const r = await call('saveCoach', p); B.coaches = r.coaches; renderCoaches(); fillCrNames(); closeModal(); toast(r.msg);
+    if(!$('t-cr').classList.contains('hide')){ $('crName').value = p.name.trim(); loadCoachRep(); } }catch(e){ toast(e.message, true); }
 }
 async function delCoach(){
-  if(!editingCoach || !confirm('تمسح «' + editingCoach.name + '» نهائيًا؟')) return;
-  try{ B.coaches = await call('deleteCoach', {name: editingCoach.name}); renderCoaches(); closeModal(); toast('اتمسح'); }catch(e){ toast(e.message, true); }
+  if(!editingCoach) return;
+  const name = editingCoach.name;
+  if(!confirm('تمسح «' + name + '» نهائيًا؟')) return;
+  try{
+    let r = await call('deleteCoach', {name});
+    if(r && r.blocked){
+      if(!confirm('«' + name + '» ليه ' + r.count + ' تسجيل (حضور وساعات). لو مسحته نهائي هتتمسح كلها ومش هتظهر في أي تقرير، ولو كان بديل لحد هيتشال اسمه من الخانة.\n\nلو عايز تحتفظ بتاريخه، دوس «إلغاء» وغيّر حالته لـ «متوقف».\n\nتمسحه هو وتسجيلاته؟')) return;
+      if(prompt('للتأكيد اكتب اسم المربي زي ما هو:') !== name) return toast('الاسم مش مطابق، ما اتمسحش حاجة', true);
+      r = await call('deleteCoach', {name, withRecords: true});
+    }
+    B.coaches = r; renderCoaches(); fillCrNames(); closeModal(); toast('اتمسح');
+    if(G) loadGrid();
+  }catch(e){ toast(e.message, true); }
 }
 
 /* ---------- Weekly report ---------- */

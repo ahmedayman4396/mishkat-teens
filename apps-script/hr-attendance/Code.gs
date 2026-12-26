@@ -1208,8 +1208,15 @@ function deleteCoach_(u, p) {
     if (u.role !== 'admin' && (parts_(ex.r[C.branch]).length > 1 || parts_(ex.r[C.dept]).length > 1))
       throw new Error('المربي ده مشترك مع قسم أو فرع تاني، الأدمن بس يقدر يمسحه');
     const count = countInCol_(T.sessions, S.coach, name) + countInCol_(T.sessions, S.sub, name) + countInCol_(T.maqraa, M.coach, name);
-    if (count) throw new Error('المربي ده ليه ' + count + ' تسجيل، فما ينفعش يتمسح. غيّر حالته لـ «متوقف» بدل الحذف.');
-    sh_(T.coaches).deleteRow(ex.n);
+    if (count && u.role !== 'admin') throw new Error('المربي ده ليه ' + count + ' تسجيل، فالأدمن بس يقدر يمسحه نهائي. أو غيّر حالته لـ «متوقف».');
+    if (count && !p.withRecords) return { blocked: true, count: count };
+    if (count) {
+      // مسح نهائي: تسجيلاته بتتمسح، والحلقات اللي كان فيها بديل لحد تاني بتفضل من غير اسم البديل
+      deleteRowsWhere_(T.sessions, S.coach, name);
+      renameInCol_(T.sessions, S.sub, name, '');
+      deleteRowsWhere_(T.maqraa, M.coach, name);
+    }
+    sh_(T.coaches).deleteRow(read_(T.coaches).find(x => str_(x.r[C.name]) === name).n);
     return coaches_(u);
   });
 }
