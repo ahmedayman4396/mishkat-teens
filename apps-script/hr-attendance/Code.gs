@@ -911,18 +911,21 @@ function gridWeek_(u, p) {
   const days = [];
   for (let i = 0; i < 6; i++) { // السبت لحد الخميس
     const d = new Date(s0); d.setDate(s0.getDate() + i);
-    days.push({ date: fmtDate_(d), name: DAY_NAMES[d.getDay()] });
+    const ds = fmtDate_(d);
+    if (act === HALAQA && d.getDay() === 6) WAVES.forEach((w, j) => days.push({ date: ds, key: ds + '#' + (j + 1), wave: j + 1, name: DAY_NAMES[6] + ' ' + w }));
+    else days.push({ date: ds, key: ds, name: DAY_NAMES[d.getDay()] });
   }
   const inWeek = {};
   days.forEach(d => inWeek[d.date] = true);
   const cells = {}, cellHours = {}, withRecords = {}, dayHours = {}, freq = {};
   read_(T.sessions).map(sessionObj_).forEach(s => {
     if (s.branch !== branch || s.dept !== dept || s.act !== act || !inWeek[s.date]) return;
-    const k = s.coach + '|' + s.date;
+    const col = colKey_(s);
+    const k = s.coach + '|' + col;
     cells[k] = s.status; cellHours[k] = s.hours;
     withRecords[s.coach] = true;
     if (s.hours !== '' && isWork_(s.status)) {
-      const f = freq[s.date] || (freq[s.date] = {});
+      const f = freq[col] || (freq[col] = {});
       f[s.hours] = (f[s.hours] || 0) + 1;
     }
   });
@@ -939,6 +942,13 @@ function gridWeek_(u, p) {
   Object.keys(withRecords).forEach(n => { if (names.indexOf(n) < 0) names.push(n); });
   names.sort((a, b) => a.localeCompare(b, 'ar'));
   return { days: days, coaches: names, cells: cells, cellHours: cellHours, dayHours: dayHours, activity: act };
+}
+
+/* السبت فيه حلقتين (ويف 1 وويف 2)، بتتخزن في عمود «المجموعة» */
+const WAVES = ['ويف 1', 'ويف 2'];
+function colKey_(s) {
+  if (s.act !== HALAQA || !(s.dateObj instanceof Date) || s.dateObj.getDay() !== 6) return s.date;
+  return s.date + '#' + (s.group === WAVES[1] ? 2 : 1);
 }
 
 function saveGrid_(u, p) {
@@ -964,7 +974,7 @@ function saveGrid_(u, p) {
     const idx = {};
     read_(T.sessions).forEach(x => {
       const s = sessionObj_(x);
-      const k = s.branch + '|' + s.dept + '|' + s.coach + '|' + s.date + '|' + s.act;
+      const k = s.branch + '|' + s.dept + '|' + s.coach + '|' + colKey_(s) + '|' + s.act;
       if (!idx[k]) idx[k] = x;
     });
     const by = u.name + ' — ' + now_();
@@ -972,28 +982,30 @@ function saveGrid_(u, p) {
     cells.forEach(c => {
       const status = str_(c.status);
       if (status && statuses.indexOf(status) < 0) throw new Error('حالة غير معروفة: ' + status);
-      const date = parseDate_(c.date);
+      const col = str_(c.date), ds = col.split('#')[0], wave = Number(col.split('#')[1]) || 0;
+      const date = parseDate_(ds);
+      const group = act === HALAQA && date.getDay() === 6 ? WAVES[(wave || 1) - 1] || WAVES[0] : '';
       const week = start ? Math.floor((date - start) / 864e5 / 7) + 1 : '';
       let hours;
       const own = str_(c.hours);
       if (own !== '' && isWork_(status)) hours = hoursVal_(own, str_(c.coach));
       else if (act === HALAQA) hours = status === ST.cancel ? '' : t.hours;
       else {
-        const dh = str_(dayHours[c.date]);
+        const dh = str_(dayHours[col]);
         hours = dh !== '' ? hoursVal_(dh) : A.hours;
-        if (isWork_(status) && !(Number(hours) > 0)) throw new Error('اكتب مدة «' + act + '» يوم ' + c.date + ' (فوق العمود)');
+        if (isWork_(status) && !(Number(hours) > 0)) throw new Error('اكتب مدة «' + act + '» يوم ' + ds + ' (فوق العمود)');
       }
-      const ex = idx[branch + '|' + dept + '|' + str_(c.coach) + '|' + str_(c.date) + '|' + act];
+      const ex = idx[branch + '|' + dept + '|' + str_(c.coach) + '|' + (group ? ds + '#' + (WAVES.indexOf(group) + 1) : ds) + '|' + act];
       if (!status) { if (ex) toDelete.push(ex.n); return; }
       if (ex) {
         const r = ex.r.slice();
         while (r.length < S.act + 1) r.push('');
         r[S.term] = term; r[S.week] = week; r[S.date] = date; r[S.status] = status;
         if (isWork_(status) || status === ST.cancel) r[S.sub] = '';
-        r[S.by] = by; r[S.hours] = hours; r[S.act] = act;
+        r[S.by] = by; r[S.hours] = hours; r[S.act] = act; r[S.group] = group;
         sh.getRange(ex.n, 1, 1, r.length).setValues([r]);
       } else {
-        appends.push([term, week, date, branch, dept, '', str_(c.coach), status, '', by, '', hours, act]);
+        appends.push([term, week, date, branch, dept, group, str_(c.coach), status, '', by, '', hours, act]);
       }
     });
     if (appends.length) {

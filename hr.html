@@ -604,18 +604,18 @@ function renderGrid(){
   const act = curAct(), isH = act === HALAQA;
   const dm = d => d.slice(8) + '/' + d.slice(5, 7);
   let html = '<thead><tr><th>م</th><th>المربي</th>' + G.days.map(d => {
-    const inp = isH ? '' : `<div><input class="dh${d.date in dayEdits ? ' dirty' : ''}" data-d="${d.date}" type="number" min="0" step="0.25" placeholder="ساعات" value="${dayH(d.date)}"></div>`;
-    return `<th>${d.name}<div class="muted">${dm(d.date)}</div>${inp}</th>`;
+    const inp = isH ? '' : `<div><input class="dh${d.key in dayEdits ? ' dirty' : ''}" data-d="${d.key}" type="number" min="0" step="0.25" placeholder="ساعات" value="${dayH(d.key)}"></div>`;
+    return `<th${d.wave ? ' style="background:#eef6d6"' : ''}>${d.name}<div class="muted">${dm(d.date)}</div>${inp}</th>`;
   }).join('') + '<th>حضر</th><th>الساعات</th></tr></thead><tbody>';
   let missing = 0;
   html += G.coaches.map((c, i) => {
     let n = 0, hrs = 0;
     const tds = G.days.map(d => {
-      const v = cellVal(c, d.date);
-      const own = WORK.includes(v) ? ownH(c, d.date) : '';
-      if(WORK.includes(v)){ n++; const h = own !== '' ? Number(own) : dayH(d.date); if(h === '') missing++; else hrs += h; }
-      const m = MARK[v] || ['', ''], k = c + '|' + d.date;
-      return `<td class="c ${m[1]}${k in gridEdits || k in hourEdits ? ' dirty' : ''}" data-c="${esc(c)}" data-d="${d.date}">${m[0]}${own !== '' ? `<small>${own} س</small>` : ''}</td>`;
+      const v = cellVal(c, d.key);
+      const own = WORK.includes(v) ? ownH(c, d.key) : '';
+      if(WORK.includes(v)){ n++; const h = own !== '' ? Number(own) : dayH(d.key); if(h === '') missing++; else hrs += h; }
+      const m = MARK[v] || ['', ''], k = c + '|' + d.key;
+      return `<td class="c ${m[1]}${k in gridEdits || k in hourEdits ? ' dirty' : ''}" data-c="${esc(c)}" data-d="${d.key}">${m[0]}${own !== '' ? `<small>${own} س</small>` : ''}</td>`;
     }).join('');
     return `<tr><td class="muted">${i + 1}</td><td class="nm"><a href="#" class="cn" onclick='openCoach(${JSON.stringify(c)});return false'><b>${esc(c)}</b></a></td>${tds}<td class="tot">${n}</td><td class="tot">${Math.round(hrs * 100) / 100}</td></tr>`;
   }).join('') || `<tr><td colspan="${G.days.length + 4}" class="muted">مفيش مربين في القسم والفرع دول. ضيفهم من تبويب «المربين».</td></tr>`;
@@ -635,7 +635,7 @@ $('gridTable').addEventListener('click', e => {
   const c = td.dataset.c, d = td.dataset.d; popKey = c + '|' + d;
   const v = cellVal(c, d), own = ownH(c, d), def = dayH(d);
   const P = $('cellPop');
-  P.innerHTML = `<div class="ttl">${esc(c)} <span class="muted">${d.slice(8)}/${d.slice(5, 7)}</span></div>
+  P.innerHTML = `<div class="ttl">${esc(c)} <span class="muted">${d.slice(8, 10)}/${d.slice(5, 7)}${d.indexOf('#') > 0 ? ' • ويف ' + d.split('#')[1] : ''}</span></div>
     <div class="ops">${POP_OPS.map(o => `<button data-v="${esc(o[0])}" class="${o[0] === v && o[0] ? 'on' : ''}">${o[1]}</button>`).join('')}</div>
     <label>ساعاته<input id="popH" type="number" min="0" max="24" step="0.25" value="${own}" placeholder="${def === '' ? '—' : def}"></label>
     <div class="muted" style="font-size:12px;margin-top:4px">سيبها فاضية = المدة العادية${def === '' ? '' : ' (' + def + ')'}</div>`;
@@ -684,7 +684,7 @@ async function saveGrid(){
     return {coach:c, date:d, status:map[k], hours: WORK.includes(map[k]) ? String(ownH(c, d)) : ''}; });
   if(!cells.length) return toast(Object.keys(dayEdits).length ? 'سجّل ✓ الأول في اليوم ده' : 'مفيش تعديلات تتحفظ');
   if(isH && !$('sTerm').value) return toast('اختار الترم', true);
-  const dayHours = {}; G.days.forEach(d => { const h = dayH(d.date); if(h !== '') dayHours[d.date] = h; });
+  const dayHours = {}; G.days.forEach(d => { const h = dayH(d.key); if(h !== '') dayHours[d.key] = h; });
   $('gridSave').disabled = true;
   try{
     await call('saveGrid', {branch:$('sBranch').value, dept:$('sDept').value, activity:act, term: isH ? $('sTerm').value : '', dayHours, cells});
