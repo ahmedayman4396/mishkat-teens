@@ -4317,6 +4317,8 @@ function certTplOf_(section) {
   var r = find_(T.certTpl, function (x) { return x.section === section; });
   try { return certCleanTpl_(r ? JSON.parse(norm_(r.tpl)) : null, section); } catch (e) { return certCleanTpl_(null, section); }
 }
+function termNo_(name) { var m = norm_(name).match(/الأول|الاول|الثاني|التاني|الثالث|التالت|الصيفي/), fix = { 'الاول': 'الأول', 'التاني': 'الثاني', 'التالت': 'الثالث' }; return m ? fix[m[0]] || m[0] : norm_(name); }
+function certTplFor_(section, term) { return JSON.parse(JSON.stringify(certTplOf_(section)).split('{الفصل}').join(JSON.stringify(termNo_(term.name)).slice(1, -1))); }   // v7.6.1
 function certTpl(code, section) {
   var u = need_(code);
   if (!canCert_(u)) throw new Error('الشهادات للإدارة والمنسقين');
@@ -4530,7 +4532,7 @@ function certData(code, clsName) {
            term: term.name, year: certYear_(term), coach: users[c.coach] || '', assistant: users[c.assistant] || '',
            girls: byName, coachG: gOf(ugen[c.coach], 'أنثى', 'ذكر'),
            sources: src, bands: [certCfg_('certA'), certCfg_('certB'), certCfg_('certC')], students: students, cols: cols, dates: dates, dateAuto: auto, dateSet: setD,
-           tpl: certTplOf_(prog.section), vals: certVals_(term, c), canEditTpl: isAdmin_(u) };
+           tpl: certTplFor_(prog.section, term), vals: certVals_(term, c), canEditTpl: isAdmin_(u) };
 }
 // v5.15: تفاصيل التقييم — اسم كل معيار ومستوى الطالب فيه بالكلام (من غير أرقام)
 function certDetails_(term, k, student, a, score) {
