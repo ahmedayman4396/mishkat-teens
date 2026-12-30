@@ -584,7 +584,7 @@ function termInfo_(t) {
   var start = t.start instanceof Date ? t.start : (norm_(t.start) ? new Date(norm_(t.start)) : null);
   return { code: t.code, program: t.program, name: t.name, start: start, startStr: start ? norm_(start) : '',
            weeks: weeks, days: days, sessions: weeks * days, mid: num_(t.mid), final: num_(t.final),
-           supportWeeks: list_(t.supportWeeks).map(Number), familyWeeks: list_(t.familyWeeks).map(Number), status: t.status, startWeek: num_(t.startWeek) || 1, hours: num_(t.hours) };
+           supportWeeks: list_(t.supportWeeks).map(Number), familyWeeks: list_(t.familyWeeks).map(Number), status: t.status, startWeek: num_(t.startWeek) || 1, hours: termHours_(t.hours, days) };
 }
 function weekOf_(term, n) { return Math.ceil(n / term.days); }
 function weekNow_(term) {
@@ -3080,7 +3080,7 @@ function adminTerms(code) {
   return { terms: rows_(T.terms).map(function (t) { var i = termInfo_(t);
              return { code: i.code, program: i.program, name: i.name, start: i.startStr, weeks: i.weeks, days: i.days, mid: i.mid || '', final: i.final || '',
                       supportWeeks: norm_(t.supportWeeks), familyWeeks: norm_(t.familyWeeks), status: i.status, startWeek: num_(t.startWeek) || '', hours: i.hours === null ? '' : i.hours }; }),
-           programs: rows_(T.programs).map(function (p) { return { code: p.code, name: p.name }; }) };
+           programs: rows_(T.programs).map(function (p) { return { code: p.code, name: p.name }; }), stdHours: Number(cfg_('sessionHours')) || '' };
 }
 function adminSaveTerm(code, data) {
   var admin = needAdmin_(code);
@@ -5173,9 +5173,10 @@ function assignSub(code, clsName, n, coachCode, reason, apolCoach) {
   n = num_(n);
   if (!n || n < 1 || n > term.sessions) throw new Error('رقم الحلقة لازم من 1 لـ ' + term.sessions);
   var st = sessionList_(term, c.name)[n - 1];
-  if (st.status === 'done') throw new Error('الحلقة دي اتسجلت خلاص');
+  if (st.status === 'done' && (!isExt_(coachCode) || classLogRows_(term, c.name).some(function (r) { return Number(r.session) === n && r.mode === 'بديل'; }))) throw new Error('الحلقة دي اتسجلت خلاص');
   if (st.status === 'cancelled') throw new Error('الحلقة دي ملغية');
-  var cu = find_(T.users, function (x) { return x.code === norm_(coachCode) && x.active !== 'لا' && list_(x.roles).indexOf(ROLES.coach) !== -1; });
+  var ext = isExt_(coachCode);   // v7.2: مربي خارجي
+  var cu = ext ? extCoach_(coachCode) : find_(T.users, function (x) { return x.code === norm_(coachCode) && x.active !== 'لا' && list_(x.roles).indexOf(ROLES.coach) !== -1; });
   if (!cu) throw new Error('اختار المربي البديل');
   if (cu.code === c.coach || cu.code === c.assistant) throw new Error('ده مربي المجموعة نفسها');
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -6323,13 +6324,13 @@ function deskHome(code, termCode) {
 function deskSearch(code, q) {
   var u = needDesk_(code, false); q = norm_(q);
   if (q.length < 2) return [];
-  var k = nameKey_(q), digits = q.replace(/\D/g, '');
+  var k = nameKey_(q);   // v7.2: مفيش أرقام تليفونات في السيستم، فالبحث بالاسم أو الكود
   return rows_(T.students).filter(function (s) {
-    return nameKey_(s.name).indexOf(k) !== -1 || (digits.length >= 6 && (String(s.phone || '').replace(/\D/g, '').indexOf(digits) !== -1 || String(s.phone2 || '').replace(/\D/g, '').indexOf(digits) !== -1)) || s.code === q.toUpperCase();
+    return nameKey_(s.name).indexOf(k) !== -1 || s.code === q.toUpperCase();
   }).slice(0, 20).map(function (s) {
     var last = rows_(T.enroll).filter(function (e) { return e.student === s.code; }).pop();
     var tm = last ? find_(T.terms, function (t) { return t.code === last.term; }) : null;
-    return { code: s.code, name: s.name, phone: s.phone || '', birth: norm_(s.birth), branch: s.branch, lastCls: last ? last.cls : '', lastTerm: tm ? tm.name : '' };
+    return { code: s.code, name: s.name, birth: norm_(s.birth), branch: s.branch, lastCls: last ? last.cls : '', lastTerm: tm ? tm.name : '' };
   });
 }
 function deskStudent(code, studentCode, termCode) {
@@ -6342,10 +6343,10 @@ function deskStudent(code, studentCode, termCode) {
   var ps = rows_(T.pays).filter(function (p) { return p.student === s.code; });
   var c = e ? classByName_(e.cls) : null;
   var sugg = term ? priceFor_(term.program, c ? c.branch : s.branch, term.code) : null;
-  // الإخوات: نفس موبايل ولي الأمر
-  var ph = String(s.phone || '').replace(/\D/g, ''), sib = [];
-  if (ph.length >= 8) rows_(T.students).forEach(function (x) { if (x.code !== s.code && [x.phone, x.phone2].some(function (p) { return String(p || '').replace(/\D/g, '') === ph; })) sib.push({ code: x.code, name: x.name }); });
-  return { code: s.code, name: s.name, birth: norm_(s.birth), gender: s.gender || '', phone: s.phone || '', phone2: s.phone2 || '', mother: s.mother || '', source: s.source || '',
+  // الإخوات (v7.2): نفس اسم الأب والجد (الاسم من غير أول كلمة)، مش بالموبايل
+  var dad = function (n) { var w = nameKey_(n).split(' ').filter(String); return w.length > 2 ? w.slice(1).join(' ') : ''; }, dk = dad(s.name), sib = [];
+  if (dk) rows_(T.students).forEach(function (x) { if (x.code !== s.code && dad(x.name) === dk) sib.push({ code: x.code, name: x.name }); });
+  return { code: s.code, name: s.name, birth: norm_(s.birth), gender: s.gender || '', mother: s.mother || '', source: s.source || '',
            pemail: s.pemail || '', branch: s.branch, months: mo, level: levelForMonths_(mo), siblings: sib,
            term: term ? term.code : '', cls: e ? e.cls : '', enrollStatus: e ? e.status : '', suggestedPrice: sugg,
            fee: feeView_(f, ps.filter(function (p) { return term && p.term === term.code; }), term), hasFee: !!f,
@@ -6360,8 +6361,8 @@ function deskSaveStudent(code, data) {
   var branch = norm_(data.branch);
   if (branch && !find_(T.branches, function (b) { return b.code === branch; })) throw new Error('اختار الفرع');
   if (branch && !deskBranchOk_(u, branch)) throw new Error('الفرع ده مش ضمن صلاحياتك');
-  var f = { name: name, birth: birth, gender: ['ولد', 'بنت'].indexOf(norm_(data.gender)) !== -1 ? norm_(data.gender) : '', phone: norm_(data.phone).slice(0, 30),
-            phone2: norm_(data.phone2).slice(0, 30), mother: norm_(data.mother).slice(0, 80), source: norm_(data.source).slice(0, 60), pemail: norm_(data.pemail).slice(0, 120) };
+  var f = { name: name, birth: birth, gender: ['ولد', 'بنت'].indexOf(norm_(data.gender)) !== -1 ? norm_(data.gender) : '',
+            mother: norm_(data.mother).slice(0, 80), source: norm_(data.source).slice(0, 60), pemail: norm_(data.pemail).slice(0, 120) };
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     CACHE_ = {};
@@ -6596,7 +6597,7 @@ function absRuns_(classes) {
           var d = schedDate_(term, c, s.n); return !d || startOfDay_(d) < now;
         });
         out.push({
-          code: e.student, name: e.studentName, cls: c.name, branch: c.branch, level: c.level, term: term.code, over: over, count: x.absN.length, first: first, last: last,
+          code: e.student, name: e.studentName, cls: c.name, branch: c.branch, level: c.level, term: term.code, over: over, day: norm_(c.day), count: x.absN.length, first: first, last: last,
           coaches: [c.coach, c.assistant].filter(String).map(function (k) { return users[k] ? users[k].name : k; }),
           sessions: x.rows.map(function (r) { return { n: Number(r.session), lab: lab(Number(r.session)), date: absDate_(term, r), att: r.att, reason: norm_(r.absReason), cls: r.cls === c.name ? '' : r.cls }; }),
           missing: miss.map(function (s) { return lab(s.n); }), current: !x.back,
@@ -6658,9 +6659,9 @@ function saveAbsenceNote(code, clsName, studentCode, n, data) {
     var x = absFind_(c, studentCode, num_(n));
     if (!x) throw new Error('الموضوع ده ما بقاش موجود — حدّث الصفحة');
     if (!x.open) return { status: 'ok', same: true };   // اتقفل خلاص
-    if (close && x.current && !data.parents) throw new Error('علّم إنك كلّمت الأهل الأول');
-    if (close && x.current && !data.desk && !x.told) throw new Error('علّم إنك بلّغت الفرونت ديسك الأول');
-    audit_(u.name, ABS_WHAT_, absKey_(x.term, x.code), 'ح' + x.last, [close ? ABS_CLOSE_ + outcome : ABS_NOTE_].concat(data.parents ? [ABS_P_] : [], data.desk ? [ABS_D_] : []).join(ABS_SEP_), note);
+    // v7.2: مفيش أرقام في السيستم. المربي بيكلّم الأهل من موبايل الفرونت ديسك، فالمكالمة = الفرونت ديسك عرف
+    if (close && x.current && !data.parents) throw new Error('علّم إنك اتصلت بالأهل من عند الفرونت ديسك الأول');
+    audit_(u.name, ABS_WHAT_, absKey_(x.term, x.code), 'ح' + x.last, [close ? ABS_CLOSE_ + outcome : ABS_NOTE_].concat(data.parents ? [ABS_P_] : [], data.desk || data.parents ? [ABS_D_] : []).join(ABS_SEP_), note);
     return { status: 'ok', closed: close };
   } finally { lock.releaseLock(); }
 }
@@ -6690,7 +6691,7 @@ function coachSessions(code, from, to) {
   rows_(T.enroll).forEach(function (r) { if (r.term && r.cls) pairs[r.term + '|' + r.cls] = true; });
   var get = function (k, c) {
     if (!k || (!mine[k] && !(c && inScope_(u, c)))) return null;
-    return box[k] = box[k] || { code: k, name: users[k] ? users[k].name : k, contract: users[k] ? norm_(users[k].contract) : '', main: 0, sub: 0, online: 0, apol: 0, missing: 0, join: 0, hS: 0, hM: 0, noH: 0, groups: {}, meets: {}, rows: [] };
+    return box[k] = box[k] || { code: k, name: users[k] ? users[k].name : extName_(k) || k, contract: users[k] ? norm_(users[k].contract) : isExt_(k) ? 'خارجي' : '', main: 0, sub: 0, online: 0, apol: 0, missing: 0, join: 0, hS: 0, hM: 0, noH: 0, groups: {}, meets: {}, rows: [] };
   };
   Object.keys(pairs).forEach(function (p) {
     var i = p.indexOf('|'), term = termOf(p.slice(0, i)), c = cls[p.slice(i + 1)];
@@ -7125,6 +7126,114 @@ function kpiMark(code, item, termCode, point, coachCode, v, note) {
   } finally { lock.releaseLock(); }
 }
 API_FUNCS.kpiAdmin = kpiAdmin; API_FUNCS.kpiWeights = kpiWeights; API_FUNCS.kpiItemSave = kpiItemSave; API_FUNCS.kpiTrack = kpiTrack; API_FUNCS.kpiMark = kpiMark;
+
+// ======================================================================
+//   v7.2: 👤 مربي خارجي كبديل (مش مستخدم على السيستم)
+//   - المنسق بيكتب اسمه من «المربي البديل» في صفحة المجموعة. الحلقة وساعاتها بتتحسب له باسمه، وبيتسجل اعتذار على مربي المجموعة.
+//   - الحضور والدرجات بيسجّلها مربي المجموعة. وينفع يتحدد بعد ما الحلقة اتسجلت كمان.
+//   - في المربين_البدلاء: coach = «XC:الاسم».
+// ======================================================================
+var EXT_ = 'XC:';
+function isExt_(k) { return String(k).indexOf(EXT_) === 0; }
+function extName_(k) { return isExt_(k) ? String(k).slice(EXT_.length) + ' (خارجي)' : ''; }
+function extCoach_(k) {   // بيرجّع { code, name } بعد تنضيف الاسم
+  var n = norm_(String(k).slice(EXT_.length)).replace(/[|~:]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (n.length < 3) throw new Error('اكتب اسم المربي الخارجي');
+  var key = nameKey_(n);
+  if (activeCoaches_().some(function (x) { return nameKey_(x.name) === key; })) throw new Error(n + ' متسجل على السيستم. اختاره من قايمة المربيين');
+  var old = rows_(T.subs).filter(function (r) { return isExt_(r.coach) && nameKey_(String(r.coach).slice(EXT_.length)) === key; })[0];   // نفس الشخص بنفس الكتابة
+  if (old) n = String(old.coach).slice(EXT_.length);
+  return { code: EXT_ + n, name: n + ' (خارجي)' };
+}
+function extSubOf_(term, clsName, n) { return liveSubs_(term, clsName).filter(function (r) { return Number(r.session) === Number(n) && isExt_(r.coach); })[0] || null; }
+(function () {
+  var cs = API_FUNCS.classSubs, gs = API_FUNCS.getSession;
+  API_FUNCS.classSubs = function () {
+    var r = cs.apply(null, arguments); r.list.forEach(function (x) { if (isExt_(x.coach)) x.ext = true; });
+    if (r.canAssign) { var seen = {}; r.exts = []; rows_(T.subs).forEach(function (s) { if (!isExt_(s.coach) || seen[s.coach]) return; seen[s.coach] = true; r.exts.push(String(s.coach).slice(EXT_.length)); }); }
+    return r;
+  };
+  API_FUNCS.getSession = function () {
+    var r = gs.apply(null, arguments), c = r && r.term ? classByName_(r.cls) : null;
+    if (c && r.mode === 'أساسي' && r.session) { var x = extSubOf_(termByCode_(r.term.code), c.name, r.session.n); if (x) r.ext = String(x.coach).slice(EXT_.length); }
+    return r;
+  };
+})();
+
+// ======================================================================
+//   v7.2: ⏱️ المدة العادية للحلقة (تينز 3 ساعات، دار 3.5) — لو خانة المدة في الترم فاضية. حلقة الجزئين بتتقسم عليهم.
+// ======================================================================
+OPS_CONFIG.push(['sessionHours', 0, 'المدة العادية للحلقة بالساعات (تينز 3، دار 3.5). بتتاخد لو خانة المدة في الترم فاضية. 0 = من غير مدة']);
+function termHours_(h, days) {
+  h = num_(h); if (h !== null) return h;
+  var s = Number(cfg_('sessionHours')); return s > 0 ? Math.round(s / (days || 1) * 100) / 100 : null;
+}
+
+// ======================================================================
+//   v7.2: 🏖️ إجازة — إلغاء حلقات كل المجموعات اللي ميعادها في فترة، مرة واحدة، وممكن ترجع
+//   - في نطاق المنسق أو الإدارة. الحلقة المتسجلة أو المتوزعة على مربيين ما بتتلغيش.
+// ======================================================================
+function holidayNeed_(code) {
+  var u = need_(code); if (!canAssignSub_(u) || isQualityOnly_(u)) throw new Error('الإجازات للمنسق والهيد والإدارة'); return u;
+}
+function holidayFind_(u, f, t) {
+  var out = [];
+  followClasses_(u).forEach(function (c) {
+    var term = currentTerm_(c.program); if (!term || !term.start) return;
+    sessionList_(term, c.name).forEach(function (s) {
+      if (s.status === 'cancelled' || s.status === 'before') return;
+      var d = schedDate_(term, c, s.n); if (!d || !inRange_(d, f, t)) return;
+      out.push({ cls: c.name, branch: c.branch, term: term.code, n: s.n, lab: sLab_(term, s.n), date: norm_(d).slice(0, 10), noDay: !classDays_(c).length, exam: s.mid ? 'ميد' : s.final ? 'فاينال' : '',
+                 why: s.status === 'done' ? 'اتسجلت خلاص' : splitRows_(term.code, c.name, s.n).length ? 'متوزعة على مربيين' : '' });
+    });
+  });
+  return out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.cls < b.cls ? -1 : 1; });
+}
+function holidayRange_(from, to) {
+  var f = parseDate_(norm_(from)), t = parseDate_(norm_(to || from));
+  if (!f || !t || t < f) throw new Error('اختار أول وآخر يوم في الإجازة');
+  if ((t - f) / 864e5 > 45) throw new Error('الإجازة أطول من 45 يوم. قسّمها');
+  return [f, t];
+}
+function holidayPlan(code, from, to) { var u = holidayNeed_(code), r = holidayRange_(from, to); return { list: holidayFind_(u, r[0], r[1]) }; }
+function holidaySave(code, from, to, reason, picks) {
+  var u = holidayNeed_(code), r = holidayRange_(from, to); reason = norm_(reason).replace(/\s+/g, ' ').slice(0, 120);
+  if (reason.length < 3) throw new Error('اكتب اسم الإجازة');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    CACHE_ = {};
+    var want = {}, rows = []; (picks || []).forEach(function (p) { want[p.cls + '|' + Number(p.n)] = true; });
+    holidayFind_(u, r[0], r[1]).forEach(function (x) { if (want[x.cls + '|' + x.n] && !x.why) rows.push({ term: x.term, session: x.n, cls: x.cls, reason: reason, by: u.name }); });
+    if (!rows.length) throw new Error('اختار حلقة واحدة على الأقل');
+    append_(T.cancelled, rows);
+    audit_(u.name, T.cancelled.name, norm_(r[0]).slice(0, 10) + ' ← ' + norm_(r[1]).slice(0, 10), 'إجازة', '', reason + ' — ' + rows.length + ' حلقة');
+    return { status: 'ok', count: rows.length, skipped: Object.keys(want).length - rows.length };
+  } finally { lock.releaseLock(); }
+}
+function holidayRows_(u) {   // الحلقات الملغية في الترم الحالي لمجموعاته (الملغية لكل المجموعات مرة واحدة = صف من غير مجموعة: ما بتترجعش من هنا)
+  var by = {}; followClasses_(u).forEach(function (c) { var t = currentTerm_(c.program); if (t) by[t.code + '|' + c.name] = { c: c, t: t }; });
+  return rows_(T.cancelled).map(function (r) { var x = by[r.term + '|' + r.cls]; if (!x) return null; var n = Number(r.session), d = schedDate_(x.t, x.c, n);
+    return { r: r._r, cls: r.cls, n: n, lab: sLab_(x.t, n), date: d ? norm_(d).slice(0, 10) : '', reason: r.reason, by: r.by }; }).filter(Boolean);
+}
+function holidayList(code) {
+  var u = holidayNeed_(code), g = {}, out = [];
+  holidayRows_(u).forEach(function (x) { var k = x.reason + '|' + x.by; if (!g[k]) out.push(g[k] = { reason: x.reason, by: x.by, items: [] }); g[k].items.push({ cls: x.cls, n: x.n, lab: x.lab, date: x.date }); });
+  out.forEach(function (x) { x.items.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.cls < b.cls ? -1 : 1; }); x.from = x.items[0].date; x.to = x.items[x.items.length - 1].date; });
+  return { list: out.sort(function (a, b) { return a.to < b.to ? 1 : -1; }) };
+}
+function holidayUndo(code, picks) {
+  var u = holidayNeed_(code), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    CACHE_ = {};
+    var want = {}; (picks || []).forEach(function (p) { want[p.cls + '|' + Number(p.n)] = true; });
+    var hit = holidayRows_(u).filter(function (x) { return want[x.cls + '|' + x.n]; });
+    if (!hit.length) throw new Error('الحلقات دي رجعت خلاص — حدّث الصفحة');
+    delRows_(T.cancelled, hit.map(function (x) { return x.r; }));
+    audit_(u.name, T.cancelled.name, hit.length + ' حلقة', 'رجوع حلقات ملغية', hit[0].reason, hit.map(function (x) { return x.cls + ' ح' + x.n; }).join('، ').slice(0, 400));
+    return { status: 'ok', count: hit.length };
+  } finally { lock.releaseLock(); }
+}
+API_FUNCS.holidayPlan = holidayPlan; API_FUNCS.holidaySave = holidaySave; API_FUNCS.holidayList = holidayList; API_FUNCS.holidayUndo = holidayUndo;
 
 // ======================================================================
 //   v7.1: 🔒 كود المستخدم الداخلي ممكن يكون هو كود دخوله، فما بيخرجش من السيرفر لحد غير الأدمن.
