@@ -93,6 +93,7 @@ input.bad{border-color:var(--bad)!important;background:#fdecea!important}
 .absr{padding:10px 0;border-bottom:1px solid var(--ln);font-size:14.5px}.absr:last-child{border-bottom:none}.panel.absr{padding:14px;border:2px solid var(--bad)}.absr a{color:var(--c)}.absr .line{display:flex;flex-wrap:wrap;gap:5px}.absb{display:flex;gap:6px;align-items:center;margin-top:6px}#absw details{margin-top:8px}#absw summary{cursor:pointer;color:var(--c);font-weight:600;font-size:14px;padding:6px 0}
 .absf{background:var(--bg);border-radius:12px;padding:12px;margin-top:10px}.absk{display:flex;align-items:center;gap:8px;padding:7px 0;font-size:15px;cursor:pointer}.absk input{width:20px;height:20px;flex:0 0 auto;margin:0}.absf textarea{min-height:76px}
 #abs-bar button{display:block;width:100%;text-align:right;background:#c0392b;color:#fff;border:none;border-radius:12px;padding:12px 14px;margin:0 0 12px;font-family:inherit;font-size:15px;cursor:pointer;box-shadow:0 3px 12px rgba(192,57,43,.35)}#abs-bar b,#abs-bar span{display:block}#abs-bar span{font-size:13px;opacity:.95;margin-top:2px}
+.spl{display:flex;gap:10px;align-items:center;border:1.5px solid var(--ln);border-radius:12px;padding:9px 11px;margin:6px 0;cursor:pointer}.spl.on{border-color:var(--c);background:#eef7fb}.spl input{width:20px;height:20px;flex:none}.spl small{display:block;color:var(--m);font-size:12.5px}
 .ses{border-bottom:1px solid var(--ln)}.ses:last-child{border-bottom:none}.ses summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;cursor:pointer;list-style:none}.ses summary::-webkit-details-marker{display:none}.ses .nm small{display:block;color:var(--m);font-size:12.5px;margin-top:2px}.ses .n{flex:0 0 auto;text-align:center;min-width:52px}.ses .n b{display:block;font-size:26px;line-height:1.1;color:var(--c)}.ses .n small{color:var(--m);font-size:11.5px}
 @media print{.top,.tabs,.back,button,input[type=month]{display:none!important}body{background:#fff}.panel{box-shadow:none;border:1px solid #ddd}}
 #swr-bar{position:fixed;top:8px;left:50%;transform:translate(-50%,-60px);z-index:60;background:var(--c,#007baf);color:#fff;border-radius:20px;padding:6px 16px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.18);transition:transform .25s;pointer-events:none}
@@ -152,7 +153,7 @@ var API_URL = SITES[SITE].api;
 })();
 var LOGOS = { teens: 'logo-teens.svg', dar: 'logo-dar.svg' };
 var ME = null, VIEW = '', ST = {};
-var VIEWS = { coach: '📋 مجموعاتي', follow: '📊 المتابعة', asmt: '📝 التقييمات', meet: '👤 المربين', complaints: '📞 الشكاوى', qplans: '📗 خطط القرآن', cert: '📜 الشهادات', quran: '📖 القرآن', acad: '🎓 الأكاديمي', quality: '✅ الجودة', board: '📈 تقدّم الأطفال', desk: '🛎️ الفرونت ديسك', admin: '⚙️ الأدمن' };
+var VIEWS = { hours: '🧮 الحلقات والساعات', coach: '📋 مجموعاتي', follow: '📊 المتابعة', asmt: '📝 التقييمات', meet: '👤 المربين', complaints: '📞 الشكاوى', qplans: '📗 خطط القرآن', cert: '📜 الشهادات', quran: '📖 القرآن', acad: '🎓 الأكاديمي', quality: '✅ الجودة', board: '📈 تقدّم الأطفال', desk: '🛎️ الفرونت ديسك', admin: '⚙️ الأدمن' };
 
 // ---------- أصوات ----------
 var Sound = { ctx: null, on: true,
@@ -193,7 +194,7 @@ document.addEventListener('click', function (e) { if (e.target.closest('[data-go
 // النسخة دي بتتمسح عند الخروج، وبعد 12 ساعة، وبعد أي حفظ/تعديل (علشان ما تشوفش حاجة قديمة بعد ما عدّلت).
 var SWR = { login: 1, followDashboard: 1, asmtHome: 1, certClasses: 1, quranHome: 1, progress: 1, coordBoard: 1, qualityBoard: 1, casesHome: 1, meetHome: 1, myTodo: 1, followClass: 1, myWarns: 1, myMeetings: 1, myQuranEvals: 1, classSubs: 1, classWarns: 1 };
 var SWR_TTL = 12 * 3600 * 1000, SWR_PFX = SITE === 'dar' ? 'mkd_c|' : SITE === 'online' ? 'mko_c|' : 'mk_c|', NAV = 0, TIMES = {};
-var WRITE_RE = /^(desk(Save|Enroll|Fee|Pay|Class)|approveCoach|mergeStudents|apolDetails|subEvalSave|cfgSave|coachSurveySave|parentSurveySave|save|set|add|cancel|correct|ack|assign|move|rename|request|update|adminSave|adminSet|asmtSave|asmtScore|asmtSetStatus|caseSave|caseFollow|caseClose|caseMgmt|certDateSave|certTplSave|certValsSave|meetSave|qformSave|qualityNote|parentEmailsBulk|followSetTask|asmtMinZero|correctEval)/;
+var WRITE_RE = /^(desk(Save|Enroll|Fee|Pay|Class)|approveCoach|mergeStudents|apolDetails|subEvalSave|cfgSave|coachSurveySave|parentSurveySave|save|set|add|cancel|correct|ack|assign|move|rename|request|update|adminSave|adminSet|asmtSave|asmtScore|asmtSetStatus|caseSave|caseFollow|caseClose|caseMgmt|certDateSave|certTplSave|certValsSave|meetSave|qformSave|qualityNote|parentEmailsBulk|followSetTask|asmtMinZero|correctEval|split(Save|Cancel)|session(Delete|Restore)|kpi(Weights|ItemSave|Mark))/;
 document.addEventListener('input', function () { NAV++; }, true);
 document.addEventListener('click', function (e) { if (!e.target.closest('#swr-bar')) NAV++; }, true);
 function swrKey(fn, args) { return SWR_PFX + fn + '|' + JSON.stringify(args); }
@@ -298,7 +299,7 @@ function logout() { ME = null; $('abs-bar').innerHTML = ''; swrClear(); store('m
 function go(v) {
   VIEW = v;
   [].forEach.call($('tabs').children, function (b) { b.classList.toggle('on', b.dataset.v === v); });
-  if (v === 'coach') { coachHome(); absLoad(); } else if (v === 'follow') followHome(0); else if (v === 'admin') adminHome();
+  if (v === 'coach') { coachHome(); absLoad(); } else if (v === 'hours') { ST.sesBack = null; sessionsView(); } else if (v === 'follow') followHome(0); else if (v === 'admin') adminHome();
   else if (v === 'quran') quranHome(); else if (v === 'acad') { ST.caseBack = acadHome; acadHome(); } else if (v === 'quality') qualityHome(); else if (v === 'board') boardHome(); else if (v === 'asmt') asmtHome(); else if (v === 'meet') meetHome(); else if (v === 'cert') certHome(); else if (v === 'desk') deskHome();
   else if (v === 'complaints') caseListView('complaint', 'open', function () { go('complaints'); }); else if (v === 'qplans') caseListView('quran', 'open', function () { go('qplans'); });
 }
@@ -306,17 +307,26 @@ function go(v) {
 // ======================================================================
 //                               المربي
 // ======================================================================
-function coachHome() {
-  var cs = ME.classes, sb = ME.subs || [];
-  main((sb.length ? '<div class="panel" style="border:2px solid var(--c)"><h3>🔁 حلقات إنت بديل فيها</h3>' + sb.map(function (c) {
+// v7.1: حلقات هو بديل فيها + أطفال انضموا عليه من مجموعة تانية
+function extraHTML() {
+  var sb = ME.subs || [], jn = ME.joins || [];
+  return (jn.length ? '<div class="panel" style="border:2px solid var(--l2)"><h3>🤝 أطفال معاك من مجموعة تانية</h3><div class="sub">سجّلهم من هنا، ومجموعتك سجّلها عادي من تحت.</div>' + jn.map(function (j) {
+      return '<div class="cls ok" data-cls="' + esc(j.cls) + '" data-n="' + j.session + '"><h4>' + esc(j.cls) + ' — حلقة ' + esc(j.lab) + '</h4><div class="m">' + kidsN(j.kids) + ' • مربيهم: <b>' + esc(j.lead) + '</b> • مع مجموعتك ' + esc(j.into) + (j.reason ? ' • ' + esc(j.reason) : '') + '</div></div>'; }).join('') + '</div>' : '') +
+    (sb.length ? '<div class="panel" style="border:2px solid var(--c)"><h3>🔁 حلقات إنت بديل فيها</h3>' + sb.map(function (c) {
       return '<div class="cls ok" data-cls="' + esc(c.name) + '" data-sub="1" data-n="' + c.session + '"><h4>' + esc(c.name) + ' — حلقة ' + c.session + '</h4><div class="m">' + esc(c.program) + ' • ' + esc(c.branchName || c.branch || '') +
-        ' • حدده ' + esc(c.by) + (c.reason ? ' • ' + esc(c.reason) : '') + '</div></div>'; }).join('') + '</div>' : '') + '<div class="panel"><h3>📋 مجموعاتي</h3>' + (cs.length ? cs.map(function (c) {
-      return '<div class="cls ok" data-cls="' + esc(c.name) + '"><h4>' + esc(c.name) + '</h4><div class="m">' + esc(c.program) + ' • ' + esc(c.level || '') +
+        ' • حدده ' + esc(c.by) + (c.reason ? ' • ' + esc(c.reason) : '') + '</div></div>'; }).join('') + '</div>' : '');
+}
+function kidsN(n) { return n === 1 ? 'طفل واحد' : n === 2 ? 'طفلين' : n + (n > 10 ? ' طفل' : ' أطفال'); }
+function coachHome() {
+  var cs = ME.classes;
+  main('<div id="extra">' + extraHTML() + '</div><div class="panel"><h3>📋 مجموعاتي</h3>' + (cs.length ? cs.map(function (c) {
+      return '<div class="cls ok" data-cls="' + esc(c.name) + '"><h4>' + esc(c.name) + '</h4><div class="m">' + esc(c.program) + ' • ' + esc(c.level || '') + ((c.mates || []).length ? ' • 👥 معاك: <b>' + esc(c.mates.join('، ')) + '</b>' : '') +
         (c.hasTerm ? ' • ' + esc(c.term) : ' • <span class="pill wait">مفيش ترم حالي</span>') + '</div></div>';
     }).join('') : '<div class="empty">مفيش مجموعات مسجلة باسمك.</div>') +
     (ME.weakReport ? '<button class="btn sec" type="button" id="weak-btn">📉 تقرير الضعاف (أسبوع 3) والمتابعة</button> ' : '') +
     '<button class="btn sec" type="button" id="sub-btn">🔁 أنا مربي بديل النهارده</button> <button class="btn sec" type="button" id="myq-btn">🕌 تقييماتي من قسم القرآن</button> <button class="btn sec" type="button" id="mym-btn">🗓️ حضوري في الاجتماعات</button> <button class="btn ' + (ME.myWarns ? '' : 'sec') + '" type="button" id="myw-btn">⚠️ التنبيهات' + (ME.myWarns ? ' (' + ME.myWarns + ' جديد)' : '') + '</button></div><div id="sub-list"></div><div id="todo"></div>');
   loadTodo();
+  call('myExtra', [ME.code], function (x) { ME.subs = x.subs; ME.joins = x.joins; if ($('extra')) $('extra').innerHTML = extraHTML(); }, function () {});   // v7.1
   $('main').onclick = function (e) {
     var c = e.target.closest('[data-cls]'); if (c) { Sound.play('tap'); openSession(c.dataset.cls, c.dataset.n ? Number(c.dataset.n) : null, c.dataset.sub === '1'); return; }
     if (e.target.id === 'myq-btn') { myQuranEvals(); return; }
@@ -327,20 +337,21 @@ function coachHome() {
     if (e.target.id === 'sub-btn') {
       $('sub-list').innerHTML = '<div class="panel loading">جاري التحميل…</div>';
       call('substituteClasses', [ME.code], function (list) {
-        var draw = function (q) { return list.filter(function (c) { return !q || c.name.indexOf(q) !== -1 || String(c.branch).indexOf(q) !== -1; }).map(function (c) {
-          return '<div class="cls" data-cls="' + esc(c.name) + '" data-sub="1"><h4>' + esc(c.name) + '</h4><div class="m">' + esc(c.program) + ' • ' + esc(c.level || '') + ' • فرع ' + esc(c.branch || '') + '</div></div>'; }).join('') || '<div class="empty">مفيش نتايج.</div>'; };
-        $('sub-list').innerHTML = '<div class="panel"><h3>اختار المجموعة اللي هتغطيها (كل الفروع)</h3><input type="text" id="sub-q" placeholder="دوّر باسم المجموعة أو الفرع"><div id="sub-res">' + draw('') + '</div></div>';
+        var draw = function (q) { return list.filter(function (c) { return !q || (c.name + ' ' + c.branch + ' ' + (c.team || []).join(' ')).indexOf(q) !== -1; }).map(function (c) {
+          return '<div class="cls' + (c.today ? ' ok' : '') + '" data-cls="' + esc(c.name) + '" data-sub="1"><h4>' + esc(c.name) + (c.today ? ' <span class="pill ok">النهارده</span>' : '') + '</h4><div class="m">' + ((c.team || []).length ? '👤 المربي: <b>' + esc(c.team.join(' + ')) + '</b> • ' : '') + esc(c.program) + ' • ' + esc(c.level || '') + (c.day ? ' • ' + esc(c.day) : '') + ' • فرع ' + esc(c.branch || '') + '</div></div>'; }).join('') || '<div class="empty">مفيش نتايج.</div>'; };
+        $('sub-list').innerHTML = '<div class="panel"><h3>اختار المجموعة اللي هتغطيها (كل الفروع)</h3><input type="text" id="sub-q" placeholder="دوّر باسم المربي أو المجموعة أو الفرع"><div id="sub-res">' + draw('') + '</div></div>';
         $('sub-q').oninput = function () { $('sub-res').innerHTML = draw(this.value.trim()); };
       });
     }
   };
 }
 
+function newRow(s, r) { var p = (r.projectStatus || {})[s.code] || {};
+  return { code: s.code, att: 'حاضر', scores: {}, follow: {}, notes: '', behavior: '', support: '', project: { status: p.status || '', scores: Object.assign({}, p.scores || {}), evidence: p.evidence || '' } }; }
 function openSession(cls, n, sub) {
   loading();
   call('getSession', [ME.code, cls, n, !!sub], function (r) { ST = { s: r, sub: !!sub, rows: {}, guests: [], tasks: {}, date: r.today }; brand(r.section);
-    if (!r.readonly) r.students.forEach(function (s) { var p = (r.projectStatus || {})[s.code] || {};
-      ST.rows[s.code] = { code: s.code, att: 'حاضر', scores: {}, follow: {}, notes: '', behavior: '', support: '', project: { status: p.status || '', scores: Object.assign({}, p.scores || {}), evidence: p.evidence || '' } }; });
+    if (!r.readonly) r.students.forEach(function (s) { ST.rows[s.code] = newRow(s, r); });
     renderSession(); }, function (e) { failed(e); coachHome(); });
 }
 
@@ -352,11 +363,14 @@ function sessionLabel(s) {
 function renderSession() {
   var r = ST.s, s = r.session;
   var head = '<button class="back" type="button" data-act="home">→ رجوع لمجموعاتي</button>' +
-    '<div class="panel"><div class="row"><div><h3 style="margin:0">' + esc(r.cls) + (r.mode === 'بديل' ? ' <span class="pill wait">بديل</span>' : '') + '</h3>' +
+    '<div class="panel"><div class="row"><div><h3 style="margin:0">' + esc(r.cls) + (r.mode !== 'أساسي' ? ' <span class="pill wait">' + esc(r.mode) + '</span>' : '') + '</h3>' +
     '<div class="sub" style="margin:2px 0 0">' + esc(r.program) + ' • ' + esc(r.level || '') + ' • ' + esc(r.term.name) + '</div></div>' +
     '<button class="btn sm sec" type="button" data-act="history" style="flex:0 0 auto">🗂️ تقييماتي السابقة</button></div>' +
     '<div class="f" style="margin:10px 0 0"><select id="sess">' + r.sessions.map(function (x) { return '<option value="' + x.n + '"' + (x.n === s.n ? ' selected' : '') + (x.status === 'cancelled' || x.status === 'before' ? ' disabled' : '') + '>' + sessionLabel(x) + '</option>'; }).join('') + '</select></div></div>';
   var info = '';
+  if (r.mode === 'بديل' && r.lead) info += '<div class="info" style="font-size:15px">🔁 إنت بديل <b>' + esc(r.lead) + '</b> في الحلقة دي. لو دي مش المجموعة الصح، ارجع قبل ما تسجّل.</div>';   // v7.1
+  if (r.join) info += '<div class="info" style="font-size:15px">🤝 الأطفال دول من مجموعة <b>' + esc(r.lead) + '</b>، ومعاك النهارده مع مجموعتك ' + esc(r.join.into) + '. درجاتهم بتتسجل في مجموعتهم.</div>';
+  if (r.splitOut) { main(head + '<div class="panel"><h3>🤝 أطفال الحلقة دي متوزعين</h3>' + r.splitOut.map(function (p) { return '<div class="ur"><span><b>' + esc(p.coachName) + '</b> <small style="color:var(--m)">' + esc(p.into) + ' • ' + kidsN(p.kids) + '</small></span><span class="pill ' + (p.done ? 'ok' : 'wait') + '">' + (p.done ? 'اتسجلت' : 'لسه') + '</span></div>'; }).join('') + '<div class="sub">كل مربي بيسجّل الأطفال اللي معاه. مفيش حاجة مطلوبة منك هنا.</div></div>' + (r.readonly ? savedHTML(r) : '')); bindSession(); return; }
   if (s.family) info += '<div class="info">🏠 الأسبوع ده فيه نشاط أسرة — علّم لكل طالب عمله ولا لأ.</div>';
   if (r.deadline && !r.readonly) info += '<div class="info"' + (r.deadline.passed ? ' style="border-color:#e67e22"' : '') + '>⏰ آخر ميعاد لتسجيل الحلقة دي في ميعادها: <b>' + esc(dlTxt(r.deadline.at)) + '</b>' +
     (r.deadline.passed ? ' — الميعاد عدّى، هتتسجل «متأخر» (نص درجة)' : '') + '</div>';   // v6.4
@@ -369,7 +383,7 @@ function renderSession() {
   body += naAllHTML(r);
   body += r.students.map(function (st) { return studentHTML(st); }).join('');
   body += ST.guests.map(function (g) { return studentHTML(g, true); }).join('');
-  body += '<div class="panel"><div class="row"><button class="btn sm sec" type="button" data-act="guest">➕ طالب زائر من مجموعة تانية</button>' + ((r.branches || []).length > 1 ? '<button class="btn sm sec" type="button" data-act="extguest">🏢 طالب من فرع تاني</button>' : '') + '<button class="btn sm sec" type="button" data-act="newst">🆕 طالب جديد</button></div><div id="guest-box"></div></div>';
+  if (!r.join) body += '<div class="panel"><div class="row"><button class="btn sm sec" type="button" data-act="guest">➕ طالب زائر من مجموعة تانية</button>' + ((r.branches || []).length > 1 ? '<button class="btn sm sec" type="button" data-act="extguest">🏢 طالب من فرع تاني</button>' : '') + '<button class="btn sm sec" type="button" data-act="newst">🆕 طالب جديد</button></div><div id="guest-box"></div></div>';
   body += qGuestsHTML(r);
   // v5.33: مهام الحلقة (النيوزليتر، لينكات المراجعة) بقت مع المنسق — مش في فورم المربي
   body += '<div class="sticky"><button class="btn" type="button" data-act="save" id="save-btn">حفظ الحلقة ✅</button></div>';
@@ -576,7 +590,13 @@ function addGuest(code, name, cls, age, band) { ST.guests.push({ code: code, nam
 function newStudent() {
   var name = prompt('اسم الطالب الجديد بالكامل:'); if (!name || name.trim().length < 3) return;
   var birth = prompt('تاريخ ميلاده (زي 2019-05-14) أو السنة بس — علشان يتقيّم بأوصاف سنه:') || '';
-  call('requestStudent', [ME.code, ST.s.cls, name.trim(), ST.s.session.n, birth.trim()], function () { toast('اتضاف ✅ — هيظهر «مستني تأكيد» للمنسق'); openSession(ST.s.cls, ST.s.session.n, ST.sub); });
+  call('requestStudent', [ME.code, ST.s.cls, name.trim(), ST.s.session.n, birth.trim()], function () {
+    var keep = ST;   // v7.1: اللي اتسجل ولسه ما اتحفظش بيفضل زي ما هو
+    call('getSession', [ME.code, keep.s.cls, keep.s.session.n, !!keep.sub], function (r) {
+      if (ST !== keep || r.readonly) return;
+      keep.s = r; r.students.forEach(function (s) { if (!keep.rows[s.code]) keep.rows[s.code] = newRow(s, r); });
+      keepScroll(renderSession); toast('اتضاف ✅ — هيظهر «مستني تأكيد» للمنسق');
+      var el = document.querySelector('.st[data-st="' + CSS.escape(r.students[r.students.length - 1].code) + '"]'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); });
 }
 
 // v6.4: طالب من فرع تاني (متسجل يدوي: الفرع + الاسم) — بيشوفه كل المنسقين
@@ -642,10 +662,12 @@ function save() {
     students: r.students.map(function (s) { var x = ST.rows[s.code]; return { code: x.code, att: x.att, absReason: x.absReason || '', scores: withNA(x.scores), follow: x.follow, notes: x.notes, behavior: x.behavior,
       support: x.support, project: r.project ? { status: x.project.status, scores: x.project.status === 'سلّم' ? x.project.scores : {}, evidence: x.project.evidence } : null }; }),
     guests: ST.guests.map(function (g) { return { code: g.code, ext: !!g.ext, name: g.extName || '', branch: g.branch || '', scores: withNA(g.scores), follow: g.follow, notes: g.notes, behavior: g.behavior }; }) };
+  if (r.mode === 'بديل' && r.lead && !(ME.subs || []).some(function (x) { return x.name === r.cls && x.session === r.session.n; }) && !confirm('هتتسجل إنك بديل ' + r.lead + ' في ' + r.cls + ' — حلقة ' + sN(r.session) + '. تمام؟')) return;   // v7.1
   var b = $('save-btn'); busy(b, 'جاري الحفظ… ⏳');
   call('saveSession', [ME.code, r.cls, r.session.n, payload, ST.sub], function (res) {
     busy(b); Sound.play('ok'); toast('اتحفظت ✅ حاضر ' + res.present + ' • غائب ' + res.absent + ' • ' + res.timing);
     absLoad(function (nw) { if (nw.length) setTimeout(function () { toast('🔔 ' + nw.map(function (x) { return x.name; }).join('، ') + ': غياب مرتين ورا بعض. كلّم الأهل.'); }, 2600); });
+    if (res.join) { coachHome(); return; }   // v7.1
     var sb = ST.sub; coachSurvey(r.cls, r.session.n, sb, function () { openSession(r.cls, r.session.n, sb); });
   }, function (e) { busy(b); failed(e); });
 }
@@ -709,15 +731,35 @@ function followHome(off) {
       '<div class="stats"><div class="stat"><b>' + done + '/' + sessions.length + '</b><span>حلقات اتسجلت</span></div><div class="stat"><b>' + late + '</b><span>متأخرة / فائتة</span></div><div class="stat"><b>' + (total ? Math.round(present / total * 100) + '%' : '—') + '</b><span>الحضور</span></div></div>';
     h += '<div class="panel"><div class="btns">' + (ME.isCoord ? '<button class="btn sec" type="button" data-myev="1">📝 متابعتي وتقييماتي</button>' : '') +
       '<button class="btn sec" type="button" data-xla="1">⬇️ Excel (كل مجموعاتي)</button>' + (ME.canClasses ? '<button class="btn sec" type="button" data-cman="1">🏫 المجموعات</button>' : '') +
-      '<button class="btn sec" type="button" data-ses="1">🧮 حلقات كل مربي في الشهر</button><button class="btn sec" type="button" data-ogst="1">🏢 طلاب من فروع تانية</button><button class="btn sec" type="button" data-svr="1">🗳️ الاستبيانات</button></div></div>';
-    h += '<div id="capr"></div>' + (off === 0 ? '<div id="absw"></div>' : '') + '<div class="panel" style="padding:8px 12px">' + TIMING_LEGEND + '</div>';
+      '<button class="btn sec" type="button" data-ses="1">🧮 حلقات وساعات كل مربي</button><button class="btn sec" type="button" data-ogst="1">🏢 طلاب من فروع تانية</button><button class="btn sec" type="button" data-svr="1">🗳️ الاستبيانات</button></div></div>';
+    h += '<div id="capr"></div>' + (off === 0 ? '<div id="absw"></div><div id="slog"></div>' : '') + '<div class="panel" style="padding:8px 12px">' + TIMING_LEGEND + '</div>';
     h += list.length ? list.map(classCardHTML).join('') : '<div class="panel empty">مفيش مجموعات ضمن صلاحياتك.</div>';
-    main(h); coachApprovalsBox(); absenceBox();
+    main(h); coachApprovalsBox(); absenceBox(); subLogBox();
     $('main').onclick = function (e) { if (e.target.closest('[data-myev]')) { coordDetailView(ME.userCode); return; }
       if (e.target.closest('[data-ses]')) { sessionsView(null, function () { followHome(0); }); return; }
       if (e.target.closest('[data-ogst]')) { outsideView(); return; } if (e.target.closest('[data-svr]')) { surveyView('parent'); return; }
       var xb = e.target.closest('[data-xla]'); if (xb) { excelExport('', xb); return; } if (e.target.closest('[data-cman]')) { classesAdmin(); return; } var w = e.target.closest('[data-w]'); if (w && !w.disabled) { followHome(Number(w.dataset.w)); return; } var c = e.target.closest('[data-fc]'); if (c) { Sound.play('tap'); followClass(c.dataset.fc); } };
   });
+}
+// v7.1: 🔁 حلقات سجّلها بديل — المنسق يراجعها، ولو حد دخل مجموعة غلط يمسحها (وممكن ترجع)
+function subLogBox(open) {
+  if (!$('slog')) return;
+  call('subLog', [ME.code], function (d) {
+    var el = $('slog'); if (!el || !(d.list.length || d.deleted.length)) return; var self = d.list.filter(function (x) { return x.self; }).length;
+    el.innerHTML = '<div class="panel"><details class="abd"' + (self || open ? ' open' : '') + '><summary>🔁 حلقات سجّلها بديل — آخر أسبوعين (' + d.list.length + ')</summary>' +
+      (self ? '<div class="sub">«اختار بنفسه» = البديل دخل من غير ما تحدده. راجع إنه نزل المجموعة الصح.</div>' : '') +
+      d.list.map(function (x) { return '<div class="absr"><b>' + esc(x.coach) + '</b> بدل <b>' + esc(x.lead) + '</b> ' + (x.split ? '<span class="pill c">ضم أو تقسيم</span>' : x.self ? '<span class="pill wait">اختار بنفسه</span>' : '<span class="pill ok">حدده ' + esc(x.by) + '</span>') +
+        '<br><small style="color:var(--m)">' + esc(x.cls) + ' • ح' + esc(x.lab) + ' • ' + dm(x.date) + ' • حاضر ' + x.present + ' • غايب ' + x.absent + '</small><br><a href="#" data-so="' + esc(x.cls) + '">افتح المجموعة</a>' + (d.canEdit ? ' • <a href="#" data-sd="' + esc(x.cls) + '" data-n="' + x.n + '" style="color:var(--bad)">🗑️ امسح الحلقة</a>' : '') + '</div>'; }).join('') +
+      (d.deleted.length ? '<div class="sub" style="margin-top:8px"><b>🗑️ اتمسحت</b></div>' + d.deleted.map(function (x) { return '<div class="absr">' + esc(x.cls) + ' • ح' + esc(x.lab) + ' <small style="color:var(--m)">كان مسجّلها ' + esc(x.coach) + '. مسحها ' + esc(x.by) + ' ' + dm(x.time) + ': ' + esc(x.reason) + '</small>' + (d.canEdit ? ' <a href="#" data-sr="' + esc(x.id) + '">↩️ رجّعها</a>' : '') + '</div>'; }).join('') : '') + '</details></div>';
+    el.onclick = function (e) { var b;
+      if ((b = e.target.closest('[data-so]'))) { e.preventDefault(); e.stopPropagation(); followClass(b.dataset.so); return; }
+      if ((b = e.target.closest('[data-sd]'))) { e.preventDefault(); e.stopPropagation(); sessionDel(b.dataset.sd, Number(b.dataset.n), function () { subLogBox(true); }); return; }
+      if ((b = e.target.closest('[data-sr]'))) { e.preventDefault(); e.stopPropagation(); call('sessionRestore', [ME.code, b.dataset.sr], function () { Sound.play('ok'); toast('الحلقة رجعت زي ما كانت ✅'); subLogBox(true); }); } };
+  }, function () {});
+}
+function sessionDel(cls, n, ok) {
+  var why = prompt('هتمسح تسجيل الحلقة دي كله: الحضور والدرجات. اكتب السبب:'); if (why == null) return; if (why.trim().length < 3) { toast('اكتب سبب المسح'); return; }
+  call('sessionDelete', [ME.code, cls, n, why.trim()], function () { Sound.play('ok'); toast('اتمسحت ✅ — تقدر ترجّعها من المتابعة'); if (ok) ok(); });
 }
 // v5.21.2: لون الحلقة = توقيت التسجيل (أخضر في ميعاده • برتقاني متأخر • أحمر فائت) — المهام ليها علامة 📋⏳ لوحدها
 // v5.24: ⬇️ Excel — نسخة من البيانات اللي في نطاقك (الشيت الأصلي ما بيتلمسش)
@@ -738,7 +780,8 @@ function excelExport(cls, btn) {
 function classesAdmin(sel) {
   loading();
   call('classAdmin', [ME.code], function (d) {
-    var cur = sel === '' ? { name: '', branch: (d.branches[0] || {}).code || '', program: (d.programs[0] || {}).code || '', level: '', coach: '', assistant: '', day: '', quranSlot: '', quranTeach: '', quranTo: '' } : (d.classes.filter(function (c) { return c.name === sel; })[0] || null);
+    var progFor = function (br) { var on = function (p) { return /online/i.test(p.code); }, l = d.programs.filter(function (p) { return br === 'ONL' ? on(p) : !on(p); }); return ((l[0] || d.programs[0]) || {}).code || ''; };   // v7.1: فرع الأونلاين = برنامج الأونلاين
+    var cur = sel === '' ? { name: '', branch: (d.branches[0] || {}).code || '', program: progFor((d.branches[0] || {}).code), level: '', coach: '', assistant: '', day: '', quranSlot: '', quranTeach: '', quranTo: '' } : (d.classes.filter(function (c) { return c.name === sel; })[0] || null);
     var progOf = function (code) { return d.programs.filter(function (p) { return p.code === code; })[0] || { levels: [], quranLevels: [] }; };
     var co = d.coaches.map(function (c) { return { v: c.code, l: c.name }; });
     var h = '<button class="back" type="button" data-b="1">→ رجوع للمتابعة</button><div class="panel"><div class="row"><h3 style="margin:0">🏫 المجموعات</h3><button class="btn sm" type="button" data-cn="1" style="flex:0 0 auto">➕ مجموعة</button></div>' +
@@ -759,7 +802,8 @@ function classesAdmin(sel) {
         ' • ' + c.kids + ' طالب' + (c.quranSlot ? ' • 📖 ' + esc(c.quranSlot) + (c.quranTeach ? ' (' + esc(c.quranTeach) + ')' : '') : '') + '</div></div>'; }).join('') : '<div class="empty">مفيش مجموعات.</div>') + '</div>';
     main(h);
     var m = $('main');
-    m.onchange = function (e) { if (e.target.id === 'cg-program') { var p2 = progOf(e.target.value); $('cg-level').innerHTML = opts(p2.levels, '', '—'); $('cg-quranTeach').innerHTML = opts(p2.quranLevels, '', '—'); } };
+    m.onchange = function (e) { if (e.target.id === 'cg-branch' && !cur.name) { $('cg-program').value = progFor(e.target.value); e = { target: $('cg-program') }; }
+      if (e.target.id === 'cg-program') { var p2 = progOf(e.target.value); $('cg-level').innerHTML = opts(p2.levels, '', '—'); $('cg-quranTeach').innerHTML = opts(p2.quranLevels, '', '—'); } };
     m.onclick = function (e) {
       if (e.target.closest('[data-b]')) { followHome(FW || 0); return; }
       if (e.target.closest('[data-cn]')) { classesAdmin(''); return; }
@@ -879,6 +923,9 @@ function followClass(cls) {
         $('stbox').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
       else if (a === 'mvgo') { if (!$('mv-to').value) { toast('اختار المجموعة'); return; } busy(b, '⏳');
         call('moveStudent', [ME.code, cls, b.dataset.c, $('mv-to').value, $('mv-n').value], function (r) { Sound.play('ok'); toast('اتنقل لـ ' + r.to + ' من ح' + r.from + ' ✅'); followClass(cls); }, function (er) { busy(b); failed(er); }); }
+      else if (a === 'sessdel') sessionDel(cls, Number(b.dataset.n), function () { followClass(cls); });   // v7.1
+      else if (a === 'spl') { var pn = $('sb-n').value; if (!pn) { toast('اختار الحلقة الأول'); return; } splitForm(cls, Number(pn)); }
+      else if (a === 'splx') { if (!confirm('تلغي توزيع الحلقة دي؟')) return; call('splitCancel', [ME.code, cls, Number(b.dataset.n)], function () { toast('اتلغى'); subBox(cls); }); }
       else if (a === 'wnew') warnForm(cls, b.dataset.c);
       else if (a === 'sbsave') { var sn = $('sb-n').value, sc = $('sb-c').value; if (!sn || !sc) { toast('اختار الحلقة والمربي'); return; } busy(b, '⏳');
         call('assignSub', [ME.code, cls, sn, sc, $('sb-r').value, $('sb-w') ? $('sb-w').value : ''], function () { busy(b); Sound.play('ok'); toast('اتحدد البديل ✅'); subBox(cls); }, function (er) { busy(b); failed(er); }); }
@@ -928,7 +975,8 @@ function followSession(cls, n) {
       d.criteria.map(function (c) { return '<th>' + esc(c.name) + '</th>'; }).join('') + '</tr></thead><tbody>' + sv.students.map(function (s) {
         return '<tr><td style="text-align:right">' + esc(s.name) + '</td><td>' + esc(s.att) + (s.absReason ? ' <small>(' + esc(s.absReason) + ')</small>' : '') + '</td>' + d.criteria.map(function (c) {
           return '<td' + (ME.qualityOnly ? '' : ' class="ed" data-a="cell"') + ' data-st="' + esc(s.code) + '" data-k="' + c.key + '" data-n="' + n + '">' + sc(s.scores[c.key]) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' +
-      sv.students.filter(function (s) { return s.notes || s.behavior; }).map(function (s) { return '<div class="note"><b>' + esc(s.name) + ':</b> ' + esc(s.notes) + (s.behavior ? ' <span class="pill no">⚑ ' + esc(s.behavior) + '</span>' : '') + '</div>'; }).join('') + '</div>';
+      sv.students.filter(function (s) { return s.notes || s.behavior; }).map(function (s) { return '<div class="note"><b>' + esc(s.name) + ':</b> ' + esc(s.notes) + (s.behavior ? ' <span class="pill no">⚑ ' + esc(s.behavior) + '</span>' : '') + '</div>'; }).join('') +
+      (ME.qualityOnly ? '' : '<div style="margin-top:10px"><button class="btn sm ghost" type="button" data-a="sessdel" data-n="' + n + '" style="width:auto;color:var(--bad)">🗑️ اتسجلت غلط؟ امسح الحلقة</button></div>') + '</div>';
     $('fbox').scrollIntoView({ behavior: 'smooth' });
   });
 }
@@ -980,11 +1028,13 @@ function subBox(cls) {
       (d.subEval ? '<div id="sbev-' + esc(x.id) + '" style="display:none" class="panel"><b>تقييم ' + esc(x.coachName) + ' — حلقة ' + x.session + '</b>' + d.subEval.map(function (e) {
         return '<label style="display:block;margin:4px 0"><input type="checkbox" data-se="' + e[0] + '"' + (x.eval && x.eval[e[0]] ? ' checked' : '') + '> ' + esc(e[1]) + '</label>'; }).join('') +
         '<button class="btn sm" type="button" data-a="sbevs" data-id="' + esc(x.id) + '">حفظ التقييم</button></div>' : ''); }).join('') : '<div class="empty" style="padding:6px">مفيش بديل متحدد.</div>';
+    h += (d.splits || []).map(function (g) { return '<div class="ur"><span><b>🤝 حلقة ' + esc(g.lab) + ' متوزعة</b> <small style="color:var(--m)">' + esc(g.by) + (g.reason ? ' • ' + esc(g.reason) : '') + '</small><br>' + g.parts.map(function (p) { return '<span class="pill ' + (p.done ? 'ok' : 'wait') + '">' + esc(p.coachName) + ': ' + kidsN(p.kids) + (p.done ? ' ✓' : ' ⏳') + '</span>'; }).join(' ') + '</span>' +
+      (d.canAssign && !g.parts.some(function (p) { return p.done; }) ? '<button class="btn ghost" type="button" data-a="splx" data-n="' + g.session + '">إلغاء</button>' : '') + '</div>'; }).join('');   // v7.1
     if (d.canAssign) {
       var ns = []; for (var i = 1; i <= d.sessions; i++) if (done[i] !== 'done' && done[i] !== 'cancelled' && done[i] !== 'before') ns.push({ v: i, l: 'حلقة ' + i });
       h += '<div class="row" style="margin-top:8px"><div class="f"><select id="sb-n">' + opts(ns, '', 'الحلقة') + '</select></div><div class="f"><select id="sb-c">' + opts(d.coaches.map(function (x) { return { v: x.code, l: x.name + (x.branch ? ' (' + x.branch + ')' : '') }; }), '', 'المربي البديل (أي فرع)') + '</select></div></div>' +
         ((d.staff || []).length > 1 ? '<div class="f"><select id="sb-w">' + opts(d.staff.map(function (x) { return { v: x.code, l: 'اللي اعتذر: ' + x.name }; }), d.staff[0].code) + '</select></div>' : '') +
-        '<div class="f"><input type="text" id="sb-r" placeholder="السبب (اختياري) — زي: إجازة، ظرف"></div><button class="btn sm" type="button" data-a="sbsave">🔁 حدد البديل</button>' +
+        '<div class="f"><input type="text" id="sb-r" placeholder="السبب (اختياري) — زي: إجازة، ظرف"></div><button class="btn sm" type="button" data-a="sbsave">🔁 حدد البديل</button>' + (d.splits ? ' <button class="btn sm sec" type="button" data-a="spl">🤝 مفيش بديل؟ ضم أو قسّم الأطفال</button><div id="spl-box"></div>' : '') +
         '<div class="sub">البديل هيلاقي الحلقة في «مجموعاتي» ويسجّلها، والحلقة بتتسجل باسمه ومكتوب عليها «بديل». تحديد البديل بيتسجل «اعتذار» على مربي المجموعة.</div>';
     }
     // v5.46: 🙋 اعتذارات المربين (بتتخصم من KPIs — الأونلاين بدل الحضور نص اعتذار)
@@ -1009,6 +1059,31 @@ function subBox(cls) {
     }
     el.innerHTML = h + '</div>';
   });
+}
+// v7.1: 🤝 المربي اعتذر ومفيش بديل: كل الأطفال مع مربي واحد، أو يتقسموا على كذا مربي
+function splitForm(cls, n) {
+  var bx = $('spl-box'); if (!bx) return; bx.innerHTML = '<div class="loading">جاري التحميل…</div>';
+  call('splitMeta', [ME.code, cls, n], function (d) {
+    var pick = [], to = {}, why = '', best = d.cand.filter(function (c) { return c.same === 7; }), top = best.length ? best : d.cand.slice(0, 4), rest = d.cand.filter(function (c) { return top.indexOf(c) === -1; });
+    var even = function () { d.kids.forEach(function (k, i) { to[k.code] = pick[i % pick.length] || ''; }); };
+    var row = function (c) { var on = pick.indexOf(c.cls) !== -1; return '<label class="spl' + (on ? ' on' : '') + '"><input type="checkbox" data-sp="' + esc(c.cls) + '"' + (on ? ' checked' : '') + '> <span><b>' + esc(c.coachName) + '</b><small>' + [esc(c.cls), esc(c.level), esc(c.day), 'معاه ' + kidsN(c.kids)].filter(Boolean).join(' • ') + '</small></span></label>'; };
+    var draw = function () {
+      var name = function (x) { return (d.cand.filter(function (c) { return c.cls === x; })[0] || {}).coachName || x; }, op = bx.querySelector('details'), was = op && op.open;
+      bx.innerHTML = '<div class="panel" style="box-shadow:none;border:2px solid var(--l2);margin-top:10px"><h3>🤝 حلقة ' + esc(d.lab) + ': ' + kidsN(d.kids.length) + '، مين هياخدهم؟</h3>' +
+        '<div class="sub">مربي واحد = كلهم مع بعض. أكتر من مربي = يتقسموا.' + (best.length ? ' دول نفس المستوى ونفس الميعاد:' : ' مفيش مجموعة بنفس المستوى والميعاد. الأقرب:') + '</div>' + (d.cand.length ? top.map(row).join('') : '<div class="empty">مفيش مجموعات تانية.</div>') +
+        (rest.length ? '<details class="abd"' + (was || rest.some(function (c) { return pick.indexOf(c.cls) !== -1; }) ? ' open' : '') + '><summary>باقي المجموعات (' + rest.length + ')</summary>' + rest.map(row).join('') + '</details>' : '') +
+        (pick.length > 1 ? '<div class="sub" style="margin-top:8px"><b>' + pick.map(function (p) { return esc(name(p)) + ': ' + d.kids.filter(function (k) { return to[k.code] === p; }).length; }).join(' • ') + '</b> — غيّر أي طفل من هنا:</div>' + d.kids.map(function (k) {
+          return '<div class="ur"><span>' + esc(k.name) + '</span><select data-sk="' + esc(k.code) + '" style="width:auto;max-width:55%;padding:5px">' + opts(pick.map(function (p) { return { v: p, l: name(p) }; }), to[k.code]) + '</select></div>'; }).join('') : '') +
+        (pick.length ? '<div class="f" style="margin-top:8px"><input type="text" id="spl-why" placeholder="سبب الاعتذار (اختياري)" value="' + esc(why) + '"></div><button class="btn sm" type="button" id="spl-go">' + (pick.length === 1 ? 'ضم الكل على ' + esc(name(pick[0])) : 'قسّمهم على ' + pick.length + ' مربيين') + ' ✅</button><div class="sub">كل مربي هيلاقي الأطفال اللي معاه في «مجموعاتي» ويسجّلهم. بيتسجل اعتذار على مربي المجموعة.</div>' : '') + '</div>';
+    };
+    draw(); bx.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    bx.onchange = function (e) { var t = e.target; e.stopPropagation(); if (t.dataset.sp) { var me = d.cand.filter(function (c) { return c.cls === t.dataset.sp; })[0]; if (t.checked) pick = pick.filter(function (p) { return d.cand.filter(function (c) { return c.cls === p; })[0].coach !== me.coach; });   // مجموعة واحدة لكل مربي
+      pick = t.checked ? pick.concat(t.dataset.sp) : pick.filter(function (x) { return x !== t.dataset.sp; }); even(); draw(); } else if (t.dataset.sk) { to[t.dataset.sk] = t.value; draw(); } };
+    bx.oninput = function (e) { if (e.target.id === 'spl-why') why = e.target.value; };
+    bx.onclick = function (e) { if (e.target.id !== 'spl-go') return; e.stopPropagation(); var b = e.target, parts = pick.map(function (p) { return { into: p, kids: d.kids.filter(function (k) { return to[k.code] === p; }).map(function (k) { return k.code; }) }; });
+      if (parts.some(function (p) { return !p.kids.length; })) { Sound.play('err'); toast('فيه مربي مختار ومفيش معاه أطفال'); return; }
+      busy(b, '⏳'); call('splitSave', [ME.code, cls, n, parts, why], function () { busy(b); Sound.play('ok'); toast('اتوزعوا ✅'); subBox(cls); }, function (er) { busy(b); failed(er); }); };
+  }, function (er) { bx.innerHTML = ''; failed(er); });
 }
 // المربي: تنبيهاتي
 function myWarnsView() {
@@ -1142,32 +1217,36 @@ function sessionsView(ym, back) {
   call('coachSessions', [ME.code, r[0], r[1]], function (d) {
     var sum = function (k) { return d.list.reduce(function (a, x) { return a + x[k]; }, 0); }, KN = { main: 'أساسي', assist: 'مساعد', sub: 'بديل', apol: 'اعتذر' };
     var L = d.list.filter(function (x) { return x.total || x.missing || x.apol || x.now || Object.keys(x.meets).length; });
-    main('<button class="back" type="button" data-sb="1">→ رجوع</button><div class="panel"><h3>🧮 كل مربي اشتغل كام حلقة</h3>' +
+    var H = d.list.length && d.list[0].hours !== undefined, noH = H ? sum('noH') : 0, hrs = function (n) { return Math.round(n * 100) / 100; };   // v7.1
+    KN.join = 'ضم'; KN.meet = '🎓';
+    main((VIEW === 'hours' ? '' : '<button class="back" type="button" data-sb="1">→ رجوع</button>') + '<div class="panel"><h3>🧮 حلقات وساعات كل مربي</h3>' +
       '<div class="row" style="align-items:center"><button class="btn sm sec" type="button" data-sm="-1" style="flex:0 0 auto">→</button><div style="text-align:center;font-weight:bold;color:var(--c)">' + MONTHS_AR[ym[1] - 1] + ' ' + ym[0] + '<br><small style="color:var(--m);font-weight:normal">من ' + dm(r[0]) + ' لـ ' + dm(r[1]) + '</small></div><button class="btn sm sec" type="button" data-sm="1" style="flex:0 0 auto"' + (last ? ' disabled' : '') + '>←</button></div>' +
       '<div class="chips" style="margin-top:8px"><button type="button" class="chip' + (pay ? '' : ' on') + '" data-sp="0">شهر عادي</button><button type="button" class="chip' + (pay ? ' on' : '') + '" data-sp="1">شهر المرتبات (25–24)</button></div></div>' +
-      '<div class="stats"><div class="stat"><b>' + sum('total') + '</b><span>حلقة</span></div><div class="stat"><b>' + sum('sub') + '</b><span>منها بديل</span></div><div class="stat"><b' + (sum('missing') ? ' style="color:var(--bad)"' : '') + '>' + sum('missing') + '</b><span>لسه ما اتسجلتش</span></div></div>' +
+      '<div class="stats"><div class="stat"><b>' + sum('total') + '</b><span>حلقة</span></div>' + (H ? '<div class="stat"><b>' + hrs(sum('hours')) + '</b><span>ساعة (بالمقرأة والتدريب)</span></div>' : '<div class="stat"><b>' + sum('sub') + '</b><span>منها بديل</span></div>') + '<div class="stat"><b' + (sum('missing') ? ' style="color:var(--bad)"' : '') + '>' + sum('missing') + '</b><span>لسه ما اتسجلتش</span></div></div>' +
       (sum('missing') ? '<div class="info">⚠️ الحلقات اللي ما اتسجلتش <b>مش محسوبة</b> في العدد. لو المربي نزلها، لازم تتسجل الأول.</div>' : '') +
+      (noH ? '<div class="info">⏱️ فيه ' + noH + ' حلقة أو اجتماع من غير مدة، فساعاتهم مش محسوبة. مدة الحلقة بتتحط في الترم، ومدة المقرأة والتدريب في صفحة «👤 المربين».</div>' : '') +
       '<div class="panel">' + (L.length ? L.map(function (x) {
         var mk = d.kinds.concat(Object.keys(x.meets)).filter(function (k, i, a) { return x.meets[k] && a.indexOf(k) === i; });
-        return '<details class="ses"><summary><span class="nm"><b>' + esc(x.name) + '</b><small>' + [x.main ? 'أساسي ' + x.main : '', x.sub ? 'بديل ' + x.sub : '', x.now === 1 ? 'مجموعة واحدة' : x.now === 2 ? 'مجموعتين' : x.now ? x.now + ' مجموعات' : 'من غير مجموعة', x.apol ? 'اعتذر ' + x.apol : ''].filter(Boolean).join(' • ') + '</small>' +
-          (x.missing ? '<small style="color:var(--bad)">⏳ ' + x.missing + ' لسه ما اتسجلتش</small>' : '') + (mk.length ? '<small>🎓 ' + mk.map(function (k) { return esc(k) + ' ' + x.meets[k].yes + '/' + x.meets[k].all; }).join(' • ') + '</small>' : '') + '</span><span class="n"><b>' + x.total + '</b><small>حلقة</small></span></summary>' +
+        return '<details class="ses"><summary><span class="nm"><b>' + esc(x.name) + '</b><small>' + [x.main ? 'أساسي ' + x.main : '', x.sub ? 'بديل ' + x.sub : '', x.join ? 'ضم ' + x.join : '', x.now === 1 ? 'مجموعة واحدة' : x.now === 2 ? 'مجموعتين' : x.now ? x.now + ' مجموعات' : 'من غير مجموعة', x.apol ? 'اعتذر ' + x.apol : ''].filter(Boolean).join(' • ') + '</small>' +
+          (x.missing ? '<small style="color:var(--bad)">⏳ ' + x.missing + ' لسه ما اتسجلتش</small>' : '') + (mk.length ? '<small>🎓 ' + mk.map(function (k) { return esc(k) + ' ' + x.meets[k].yes + '/' + x.meets[k].all + (x.meets[k].h ? ' (' + x.meets[k].h + ' س)' : ''); }).join(' • ') + '</small>' : '') + '</span><span class="n"><b>' + x.total + '</b><small>حلقة</small>' + (H ? '<b style="font-size:16px;margin-top:4px">' + x.hours + '</b><small>ساعة</small>' : '') + '</span></summary>' +
+          (H && x.hours ? '<div class="line"><span class="pill c">الحلقات: ' + x.hS + ' ساعة</span><span class="pill c">المقرأة والاجتماعات والتدريب: ' + x.hM + ' ساعة</span></div>' : '') +
           (x.groups.length > 1 ? '<div class="line">' + x.groups.map(function (g) { return '<span class="pill">' + esc(g.cls) + ': ' + g.n + '</span>'; }).join('') + '</div>' : '') +
-          (x.rows.length ? x.rows.map(function (w) { return '<div class="ur"><span>' + dm(w.date) + ' • ح' + esc(w.lab) + ' <small style="color:var(--m)">' + esc(w.cls) + '</small></span><span class="pill ' + (w.miss ? 'no' : w.kind === 'apol' ? 'wait' : w.kind === 'sub' ? 'c' : 'ok') + '">' + (w.miss ? '⏳ ما اتسجلتش' + (w.kind === 'sub' ? ' (بديل)' : '') : KN[w.kind] + (w.online ? ' (أونلاين)' : '')) + '</span></div>'; }).join('') : '<div class="empty" style="padding:8px">مفيش حلقات في الفترة دي.</div>') + '</details>'; }).join('') : '<div class="empty">مفيش مربين في نطاقك.</div>') + '</div>' +
+          (x.rows.length ? x.rows.map(function (w) { return '<div class="ur"><span>' + dm(w.date) + (w.kind === 'meet' ? ' • ' + esc(w.cls) : ' • ح' + esc(w.lab) + ' <small style="color:var(--m)">' + esc(w.cls) + (w.kind === 'join' ? ' — ' + kidsN(w.kids) : '') + '</small>') + (w.why ? '<br><small style="color:var(--m)">السبب: ' + esc(w.why) + '</small>' : '') + '</span><span class="pill ' + (w.kind === 'meet' ? (w.att === 'حضر' ? 'ok' : w.att === 'اعتذر' ? 'wait' : 'no') + '">' + esc(w.att) + (w.h ? ' • ' + w.h + ' س' : '') + '</span></div>' : (w.miss ? 'no' : w.kind === 'apol' ? 'wait' : w.kind === 'sub' || w.kind === 'join' ? 'c' : 'ok') + '">' + (w.miss ? '⏳ ما اتسجلتش' + (w.kind === 'sub' ? ' (بديل)' : w.kind === 'join' ? ' (ضم)' : '') : KN[w.kind] + (w.online ? ' (أونلاين)' : '') + (w.h ? ' • ' + w.h + ' س' : '')) + '</span></div>'); }).join('') : '<div class="empty" style="padding:8px">مفيش حلقات في الفترة دي.</div>') + '</details>'; }).join('') : '<div class="empty">مفيش مربين في نطاقك.</div>') + '</div>' +
       (d.ext.length ? '<div class="panel"><b>🔁 نزل بديل مش على السيستم</b><div class="sub">الحلقات دي مش محسوبة لحد: ' + d.ext.map(function (w) { return esc(w.cls) + ' ح' + esc(w.lab) + ' (' + dm(w.date) + ')'; }).join('، ') + '</div></div>' : '') +
-      '<div class="panel"><button class="btn sec" type="button" data-sx="1">⬇️ Excel</button><details class="scl" style="margin-top:8px"><summary>ⓘ الحلقة بتتحسب إزاي؟</summary><div>بتتحسب للي نزلها: لو فيه بديل فهي للبديل، واللي اعتذر ما بتتحسبلوش.</div><div>مجموعة فيها أساسي ومساعد: بتتحسب للاتنين، إلا اللي اعتذر.</div><div>في الأونلاين كل جزء حلقة لوحده. الحلقات الملغية مش محسوبة.</div><div>اليوم بيتاخد من جدول المجموعة، مش من يوم التسجيل.</div></details></div>');
+      '<div class="panel"><button class="btn sec" type="button" data-sx="1">⬇️ Excel</button><details class="scl" style="margin-top:8px"><summary>ⓘ الحلقات والساعات بتتحسب إزاي؟</summary>' + (H ? '<div>الساعات = عدد الحلقات × مدة الحلقة في الترم + مدة كل مقرأة أو ليسون بلان أو اجتماع أو تدريب حضره. التدريب قبل بداية الترم بيتحسب عادي.</div><div>«ضم» = أطفال من مجموعة تانية انضموا عليه وقت مجموعته. ' + (d.joinCounts ? 'بتتحسب له حلقة وساعاتها زيادة.' : 'بتظهر لوحدها ومش بتزوّد الحلقات ولا الساعات (بيتغيّر من الإعدادات: joinCounts).') + '</div>' : '') + '<div>بتتحسب للي نزلها: لو فيه بديل فهي للبديل، واللي اعتذر ما بتتحسبلوش.</div><div>مجموعة فيها أساسي ومساعد: بتتحسب للاتنين، إلا اللي اعتذر.</div><div>في الأونلاين كل جزء حلقة لوحده. الحلقات الملغية مش محسوبة.</div><div>اليوم بيتاخد من جدول المجموعة، مش من يوم التسجيل.</div></details></div>');
     $('main').onclick = function (e) { var b;
       if (e.target.closest('[data-sb]')) { (ST.sesBack || function () { go(VIEW); })(); return; }
       if ((b = e.target.closest('[data-sm]')) && !b.disabled) { sessionsView(step(Number(b.dataset.sm))); return; }
       if ((b = e.target.closest('[data-sp]'))) { store('mk_sespay', b.dataset.sp); sessionsView(b.dataset.sp === '1' === pay ? ym : null); return; }
       if ((b = e.target.closest('[data-sx]'))) { busy(b, 'بيتجهز… ⏳'); loadXlsx().then(function (X) {
         var kinds = d.kinds.filter(function (k) { return L.some(function (x) { return x.meets[k]; }); });
-        var a = [['المربي', 'التعاقد', 'إجمالي الحلقات', 'أساسي', 'بديل', 'منهم أونلاين بدل الحضور', 'اعتذر', 'لسه ما اتسجلتش', 'مجموعاته دلوقتي'].concat(kinds.map(function (k) { return k + ' (حضر/الكل)'; }))].concat(L.map(function (x) { return [x.name, x.contract, x.total, x.main, x.sub, x.online, x.apol, x.missing, x.now].concat(kinds.map(function (k) { return x.meets[k] ? x.meets[k].yes + '/' + x.meets[k].all : ''; })); }));
-        var t = [['المربي', 'التاريخ', 'المجموعة', 'الحلقة', 'النوع', 'اتسجلت؟']]; L.forEach(function (x) { x.rows.forEach(function (w) { t.push([x.name, w.date, w.cls, w.lab, KN[w.kind] + (w.online ? ' (أونلاين)' : ''), w.kind === 'apol' ? '' : w.miss ? 'لأ' : 'أيوه']); }); });
+        var a = [['المربي', 'التعاقد', 'إجمالي الساعات', 'ساعات الحلقات', 'ساعات المقرأة والاجتماعات والتدريب', 'إجمالي الحلقات', 'أساسي', 'بديل', 'ضم (أطفال من مجموعة تانية)', 'منهم أونلاين بدل الحضور', 'اعتذر', 'لسه ما اتسجلتش', 'من غير مدة', 'مجموعاته دلوقتي'].concat(kinds.map(function (k) { return k + ' (حضر/الكل)'; }), kinds.map(function (k) { return 'ساعات ' + k; }))].concat(L.map(function (x) { return [x.name, x.contract, x.hours, x.hS, x.hM, x.total, x.main, x.sub, x.join, x.online, x.apol, x.missing, x.noH, x.now].concat(kinds.map(function (k) { return x.meets[k] ? x.meets[k].yes + '/' + x.meets[k].all : ''; }), kinds.map(function (k) { return x.meets[k] ? x.meets[k].h : ''; })); }));
+        var t = [['المربي', 'التاريخ', 'المجموعة أو النشاط', 'الحلقة', 'النوع', 'اتسجلت؟', 'الساعات', 'سبب الاعتذار أو الغياب']]; L.forEach(function (x) { x.rows.forEach(function (w) { t.push([x.name, w.date, w.cls, w.lab, w.kind === 'meet' ? w.att : KN[w.kind] + (w.online ? ' (أونلاين)' : ''), w.kind === 'apol' || w.kind === 'meet' ? '' : w.miss ? 'لأ' : 'أيوه', w.h || '', w.why || '']); }); });
         var wb = X.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
         [['الملخص', a], ['التفاصيل', t]].forEach(function (q) { var ws = X.utils.aoa_to_sheet(q[1]); ws['!cols'] = q[1][0].map(function (h, i) { return { wch: i === 0 ? 22 : Math.max(12, String(h).length + 2) }; }); X.utils.book_append_sheet(wb, ws, q[0]); });
-        X.writeFile(wb, 'حلقات المربين ' + r[0] + ' - ' + r[1] + '.xlsx'); busy(b); Sound.play('ok'); toast('اتحمّل ✅'); }, function (er) { busy(b); failed(er); }); }
+        X.writeFile(wb, 'حلقات وساعات المربين ' + r[0] + ' - ' + r[1] + '.xlsx'); busy(b); Sound.play('ok'); toast('اتحمّل ✅'); }, function (er) { busy(b); failed(er); }); }
     };
-  }, function (e) { failed(e); (ST.sesBack || function () { go(VIEW); })(); });
+  }, function (e) { failed(e); if (VIEW === 'hours') { main('<div class="panel empty">' + esc(e.message) + '</div>'); return; } (ST.sesBack || function () { go(VIEW); })(); });
 }
 
 // ======================================================================
@@ -2527,7 +2606,7 @@ function meetHome() {
     ST.mh = d; var ps = d.periods || [];
     var h = '<div class="panel"><div class="row"><h3 style="margin:0">🗓️ حضور المربين</h3>' + (d.canEdit ? '<button class="btn sm" type="button" data-mn="1" style="flex:0 0 auto">➕ سجّل حضور</button>' : '') + '</div>' +
       '<div class="sub">المقرأة، ميتينج الـ Lesson Plan، التدريبات وأي اجتماع تاني — مين حضر ومين لأ. اضغط على اسم المربي علشان تفتح ملفه.</div>' +
-      (d.canKpi ? '<button class="btn sec" type="button" data-kpi="1" style="margin-top:8px">📊 KPIs المربين (الشهر / الترم)</button> <button class="btn sec" type="button" data-ses="1" style="margin-top:8px">🧮 حلقات كل مربي في الشهر</button>' : '') + '</div>' +   // v5.42
+      (d.canKpi ? '<button class="btn sec" type="button" data-kpi="1" style="margin-top:8px">📊 KPIs المربين (الشهر / الترم)</button> <button class="btn sec" type="button" data-ses="1" style="margin-top:8px">🧮 حلقات وساعات كل مربي</button>' : '') + '</div>' +   // v5.42
       (ps.length ? '<div class="panel"><div class="chips">' + ps.map(function (p) { return '<button type="button" class="chip' + (d.period === p.key ? ' on' : '') + '" data-mp="' + esc(p.key) + '">' + esc(p.name) + ' (' + p.n + ')</button>'; }).join('') + '<button type="button" class="chip' + (d.period === 'all' ? ' on' : '') + '" data-mp="all">الكل</button></div>' +
         '<div class="sub" style="margin:6px 0 0">' + ps.filter(function (p) { return p.key === d.period; }).map(function (p) { return (p.from ? 'من ' + dm(p.from) : 'من الأول') + (p.to ? ' لـ ' + dm(p.to) : '') + (p.start ? '. بداية الحلقات ' + dm(p.start) : '') + '. '; }).join('') + 'التدريب والمقرأة قبل بداية الترم بيتحسبوا عليه لوحدهم.</div></div>' : '');
     h += '<div class="panel"><h3>👥 المربين</h3>' + (d.summary.length ? '<div class="tw"><table style="table-layout:fixed;min-width:' + (120 + d.kinds.length * 54) + 'px"><thead><tr><th style="width:120px;text-align:right">المربي</th>' + d.kinds.map(function (k) { return '<th style="white-space:normal;font-size:11.5px;line-height:1.25;vertical-align:bottom">' + esc(k) + '</th>'; }).join('') + '</tr></thead><tbody>' +
@@ -2535,7 +2614,7 @@ function meetHome() {
         return '<td>' + (x ? '<b class="' + (x.yes === x.total ? 's5' : x.yes ? 's3' : 's1') + '">' + x.yes + '/' + x.total + '</b>' + (x.excused ? '<br><small>اعتذر ' + x.excused + '</small>' : '') : '—') + '</td>'; }).join('') + '</tr>'; }).join('') +
       '</tbody></table></div><div class="sub">الرقم = حضر كام مرة من كام اجتماع اتسجل.</div>' : '<div class="empty">مفيش مربين في نطاقك.</div>') + '</div>';
     h += '<div class="panel"><h3>🗂️ الاجتماعات المسجلة</h3>' + (d.meetings.length ? d.meetings.map(function (m) {
-      return '<div class="cls ' + (m.present === m.total ? 'ok' : 'warn') + '" data-mo="' + esc(m.id) + '"><h4>' + esc(m.kind) + (m.title ? ' — ' + esc(m.title) : '') + '</h4><div class="m">' + esc(m.date) + ' • ' + esc(m.branchName) + (m.mode ? ' • ' + (m.mode === 'أونلاين' ? '💻 ' : '🏫 ') + esc(m.mode) : '') + ' • حضر ' + m.present + ' من ' + m.total + ' • سجّله ' + esc(m.byName) + '</div></div>'; }).join('') : '<div class="empty">لسه مفيش اجتماعات متسجلة.</div>') + '</div>';
+      return '<div class="cls ' + (m.present === m.total ? 'ok' : 'warn') + '" data-mo="' + esc(m.id) + '"><h4>' + esc(m.kind) + (m.title ? ' — ' + esc(m.title) : '') + '</h4><div class="m">' + esc(m.date) + ' • ' + esc(m.branchName) + (m.mode ? ' • ' + (m.mode === 'أونلاين' ? '💻 ' : '🏫 ') + esc(m.mode) : '') + (m.hours ? ' • ⏱️ ' + m.hours + ' ساعة' : d.lastHours ? ' • <span style="color:var(--bad)">من غير مدة</span>' : '') + ' • حضر ' + m.present + ' من ' + m.total + ' • سجّله ' + esc(m.byName) + '</div></div>'; }).join('') : '<div class="empty">لسه مفيش اجتماعات متسجلة.</div>') + '</div>';
     main(h);
     $('main').onclick = function (e) { var b;
       if (e.target.closest('[data-mn]')) { meetForm(null); return; }
@@ -2557,17 +2636,19 @@ function kpiView(period) {
     var h = '<button class="back" type="button" data-kb="1">→ رجوع للمربين</button><div class="panel"><h3>📊 KPIs المربين</h3>' +
       '<div class="chips" style="margin:6px 0">' + [['term', 'الترم كله']].concat(d.months.slice().reverse().map(function (p) { return [p, mName(p)]; })).map(function (x) {
         return '<button type="button" class="chip' + (d.period === x[0] ? ' on' : '') + '" data-kp="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="btns">' + (d.defs.some(function (x) { return x.extra; }) ? '<button class="btn sm" type="button" data-kt="1">🎯 سجّل البنود الإضافية</button>' : '') + (d.admin ? '<button class="btn sm sec" type="button" data-ka="1">⚙️ البنود والأوزان</button>' : '') + '</div>' +
       '<div class="sub">الدرجة من 100 = متوسط موزون للبنود اللي ليها بيانات في الفترة دي' + (d.penalty ? '، وبيتخصم ' + d.penalty + ' عن كل إنذار' : '') + '. ' +
-        '🟢 ' + d.green + '+ • 🟡 ' + d.yellow + '–' + (d.green - 1) + ' • 🔴 أقل من ' + d.yellow + '. الأوزان: ' + d.defs.map(function (x) { return x.name + ' ' + x.w + '%'; }).join('، ') + ' — بتتغير من «الإعدادات». <b>المربي ما بيشوفش الصفحة دي.</b></div>' +
+        '🟢 ' + d.green + '+ • 🟡 ' + d.yellow + '–' + (d.green - 1) + ' • 🔴 أقل من ' + d.yellow + '. الأوزان: ' + d.defs.map(function (x) { return x.name + ' ' + x.w + '%'; }).join('، ') + ' — ' + (d.admin ? 'بتتغير من «⚙️ البنود والأوزان»' : 'الأدمن بيغيّرها') + '. <b>المربي ما بيشوفش الصفحة دي.</b></div>' +
       '<details class="scl" style="margin-top:8px"><summary>ⓘ كل بند بيتحسب إزاي؟</summary>' +   // v5.44
         '<div><b style="width:auto">تسجيل الحلقات وتقييمها</b> كل حلقة اتسجلت في ميعادها = درجة كاملة، متأخرة = نص، فائتة أو ما اتسجلتش = صفر. ده تقييم الطلاب الأسبوعي في كل حلقة.</div>' +
-        '<div><b style="width:auto">تقييم الميد / الفاينال</b> التقييمات اللي بتتعمل من «📝 التقييمات» (لحد دلوقتي تقييم منتصف الترم بس) — اتسلّم قبل الـ deadline ولا لأ.</div>' +
+        '<div><b style="width:auto">تقييم الميد / الفاينال</b> التقييمات اللي بتتعمل من «📝 التقييمات» — اتسلّم قبل الـ deadline ولا لأ. في دار: درجات الميد والفاينال نفسها، كل طفل اتسجل في الميعاد = كامل، متأخر = نص، ناقص = صفر.</div>' +
         '<div><b style="width:auto">مهام الحلقة</b> النيوزليتر ولينكات المراجعة اللي المنسق علّم عليها «اتبعت» ÷ اللي راجعها.</div>' +
         '<div><b style="width:auto">الاجتماعات</b> حضر ÷ (حضر + غاب). الاعتذار ما بيتحسبش عليه.</div>' +
-        '<div><b style="width:auto">الزيارات الصفية</b> متوسط الزيارات ÷ 5. <b style="width:auto">تقييم المنسق</b> متوسط التقييمات ÷ 4.</div>' +
+        '<div><b style="width:auto">الزيارات الصفية</b> متوسط الزيارات ÷ 4. <b style="width:auto">تقييم المنسق</b> متوسط التقييمات ÷ 4.</div>' +
         '<div><b style="width:auto">حضور الطلاب</b> حضور طلاب مجموعته في الحلقات ÷ (حضور + غياب).</div>' +
         '<div><b style="width:auto">مربي أساسي + مساعد</b> المجموعة فريق واحد: الحلقات والتقييمات والمهام وحضور الطلاب والزيارات بتتحسب للمجموعة كلها وتتحط للاتنين بنفس الرقم، أيًا كان مين اللي سجّل. الاجتماعات وتقييم المنسق والإنذارات لكل واحد لوحده.</div>' +
         '<div><b style="width:auto">الاعتذارات</b> كل اعتذار عن حلقة (نزل بديل، أو المساعد غطّى لوحده) بيخصم ' + d.apolPenalty + ' درجات، و«أونلاين بدل الحضور» نصهم — بتتسجل من صفحة المجموعة.</div>' +
+        (d.defs.some(function (x) { return x.extra; }) ? '<div><b style="width:auto">البنود الإضافية</b> ' + d.defs.filter(function (x) { return x.extra; }).map(function (x) { return esc(x.name) + ' (' + esc(x.when) + ')'; }).join('، ') + ': تم = 100، جزئي = 50، لأ = 0، والدرجة متوسطهم.</div>' : '') +
         '<div><b style="width:auto">الدرجة</b> كل بند × وزنه ÷ مجموع أوزان البنود اللي ليها بيانات. البند اللي مالوش بيانات في الفترة بيتشال ووزنه يتوزع على الباقي.</div></details>' +
       '<button class="btn sm ghost" type="button" data-kx="1" style="width:auto;margin-top:6px">⬇️ Excel</button></div>';
     var ne = d.list.filter(function (c) { return c.evalDue; }), nv = d.list.filter(function (c) { return c.visitDue; });   // v5.45
@@ -2588,6 +2669,7 @@ function kpiView(period) {
     main(h);
     $('main').onclick = function (e) { var b;
       if (e.target.closest('[data-kb]')) { meetHome(); return; }
+      if (e.target.closest('[data-ka]')) { kpiAdminView(); return; } if (e.target.closest('[data-kt]')) { kpiTrackView(); return; }
       if ((b = e.target.closest('[data-kp]'))) { kpiView(b.dataset.kp); return; }
       if ((b = e.target.closest('[data-cp]'))) { e.preventDefault(); coachProfileView(b.dataset.cp); return; }
       if (e.target.closest('[data-kx]')) { loadXlsx().then(function (X) {
@@ -2597,6 +2679,54 @@ function kpiView(period) {
         X.writeFile(wb, 'KPIs المربين - ' + (d.period === 'term' ? 'الترم' : d.period) + '.xlsx'); }, failed); } };
   }, failed);
 }
+// v7.1: ⚙️ البنود والأوزان (الأدمن) — تغيير وزن أي بند، وإضافة بند جديد لأسابيع معينة أو طول السنة
+function kpiAdminView(edit) {
+  loading();
+  call('kpiAdmin', [ME.code], function (d) {
+    var tot = d.base.reduce(function (a, x) { return a + x.w; }, 0) + d.items.filter(function (x) { return x.active; }).reduce(function (a, x) { return a + x.w; }, 0);
+    var tn = function (c) { return c ? (d.terms.filter(function (t) { return t.code === c; })[0] || { name: c }).name : 'كل الترمات (طول السنة)'; };
+    var x = edit === '' ? { id: '', name: '', note: '', w: 10, when: 'weekly', weeks: '', term: '', program: '', active: true } : edit ? d.items.filter(function (i) { return i.id === edit; })[0] : null;
+    main('<button class="back" type="button" data-b="1">→ رجوع للـ KPIs</button><div class="panel"><h3>⚙️ البنود والأوزان</h3><div class="sub">المجموع دلوقتي <b>' + tot + '</b>. مش لازم يبقى 100: كل بند بيتحسب بنسبته من المجموع. الوزن 0 = البند ما بيتحسبش.</div>' +
+      d.base.map(function (b) { return '<div class="ur"><span>' + esc(b.name) + '</span><input type="number" min="0" max="100" data-kw="' + b.key + '" value="' + b.w + '" style="width:76px;flex:0 0 auto;text-align:center"></div>'; }).join('') + '<button class="btn sm" type="button" id="kw-save" style="margin-top:8px">حفظ الأوزان ✅</button></div>' +
+      '<div class="panel"><div class="row"><h3 style="margin:0">🎯 بنود إضافية</h3><button class="btn sm" type="button" data-kn="1" style="flex:0 0 auto">➕ بند جديد</button></div>' +
+      (x ? '<div class="panel" style="box-shadow:none;border:2px solid var(--c);margin-top:10px"><h3>' + (x.id ? '✏️ ' + esc(x.name) : '➕ بند جديد') + '</h3><div class="f"><label class="lb">اسم البند:</label><input type="text" id="ki-name" maxlength="80" value="' + esc(x.name) + '" placeholder="زي: النشاط التفاعلي"></div>' +
+        '<div class="f"><label class="lb">الشرح للمنسق (اختياري):</label><input type="text" id="ki-note" maxlength="300" value="' + esc(x.note) + '" placeholder="إمتى نعلّم «تم»؟"></div>' +
+        '<div class="row"><div class="f"><label class="lb">الوزن:</label><input type="number" id="ki-w" min="0" max="100" value="' + x.w + '"></div><div class="f"><label class="lb">بيتسجل إمتى؟</label><select id="ki-when">' + opts(Object.keys(d.when).map(function (k) { return { v: k, l: d.when[k] }; }), x.when) + '</select></div></div>' +
+        '<div class="f" id="ki-wks"' + (x.when === 'weeks' ? '' : ' style="display:none"') + '><label class="lb">الأسابيع:</label><input type="text" id="ki-weeks" value="' + esc(x.weeks) + '" placeholder="زي 3, 7, 12"></div>' +
+        '<div class="row"><div class="f"><label class="lb">لأنهي ترم؟</label><select id="ki-term">' + opts(d.terms.map(function (t) { return { v: t.code, l: t.name }; }), x.term, 'كل الترمات (طول السنة)') + '</select></div>' +
+        (d.programs.length > 1 ? '<div class="f"><label class="lb">البرنامج:</label><select id="ki-program">' + opts(d.programs.map(function (p) { return { v: p.code, l: p.name }; }), x.program, 'كل البرامج') + '</select></div>' : '') + '</div>' +
+        '<div class="row"><button class="btn" type="button" id="ki-save">حفظ ✅</button><button class="btn sec" type="button" data-kc="1">إلغاء</button></div></div>' : '') +
+      (d.items.length ? d.items.map(function (i) { return '<div class="ur' + (i.active ? '' : ' off') + '"><span><b>' + esc(i.name) + '</b> <span class="pill c">وزن ' + i.w + '</span>' + (i.active ? '' : ' <span class="pill">متوقف</span>') + '<br><small style="color:var(--m)">' + esc(d.when[i.when]) + (i.when === 'weeks' ? ': ' + esc(i.weeks) : '') + ' • ' + esc(tn(i.term)) + (i.note ? ' • ' + esc(i.note) : '') + '</small></span><span style="white-space:nowrap"><button class="btn ghost" type="button" data-ke="' + esc(i.id) + '">تعديل</button><button class="btn ghost" type="button" data-kf="' + esc(i.id) + '">' + (i.active ? 'إيقاف' : 'تشغيل') + '</button></span></div>'; }).join('')
+        : x ? '' : '<div class="empty">لسه مفيش بنود إضافية. البند بيتسجل من المنسق لكل مربي: تم، أو جزئي، أو لأ.</div>') + '</div>');
+    var m = $('main'), send = function (o, b) { busy(b, '⏳'); call('kpiItemSave', [ME.code, o], function () { busy(b); Sound.play('ok'); toast('اتحفظ ✅'); kpiAdminView(); }, function (er) { busy(b); failed(er); }); };
+    m.onchange = function (e) { if (e.target.id === 'ki-when') $('ki-wks').style.display = e.target.value === 'weeks' ? '' : 'none'; };
+    m.onclick = function (e) { var b;
+      if (e.target.closest('[data-b]')) { kpiView(ST.kpiP || 'term'); return; } if (e.target.closest('[data-kn]')) { kpiAdminView(''); return; } if (e.target.closest('[data-kc]')) { kpiAdminView(); return; }
+      if ((b = e.target.closest('[data-ke]'))) { kpiAdminView(b.dataset.ke); return; }
+      if ((b = e.target.closest('[data-kf]'))) { var it = d.items.filter(function (i) { return i.id === b.dataset.kf; })[0]; send(Object.assign({}, it, { active: !it.active }), b); return; }
+      if (e.target.id === 'kw-save') { b = e.target; var ws = {}; [].forEach.call(m.querySelectorAll('[data-kw]'), function (i) { ws[i.dataset.kw] = i.value; }); busy(b, '⏳'); call('kpiWeights', [ME.code, ws], function (r) { busy(b); Sound.play('ok'); toast(r.changed ? 'اتحفظت الأوزان ✅' : 'مفيش تغيير'); kpiAdminView(); }, function (er) { busy(b); failed(er); }); return; }
+      if (e.target.id === 'ki-save') send({ id: x.id, name: $('ki-name').value, note: $('ki-note').value, w: $('ki-w').value, when: $('ki-when').value, weeks: $('ki-weeks').value, term: $('ki-term').value, program: $('ki-program') ? $('ki-program').value : '', active: x.active }, e.target); };
+  }, function (er) { failed(er); kpiView(ST.kpiP || 'term'); });
+}
+// v7.1: 🎯 المنسق يسجّل البنود الإضافية لكل مربي، ويشوف الناقص من الأسابيع اللي فاتت
+function kpiTrackView() {
+  loading();
+  call('kpiTrack', [ME.code], function (d) {
+    var V = [[100, 'تم'], [50, 'جزئي'], [0, 'لأ']], left = function (x) { return x.rows.filter(function (r) { return r.v === null; }).length; };
+    var card = function (x) { var i = d.list.indexOf(x); return '<details class="abd" data-ki="' + i + '"' + (x.now ? ' open' : '') + '><summary>' + esc(x.label) + ' — ' + esc(x.name) + ' ' + kpiLeft(left(x)) + '</summary>' + (x.note ? '<div class="sub">' + esc(x.note) + '</div>' : '') +
+      x.rows.map(function (r) { return '<div class="ur"><span>' + esc(r.name) + '</span><span class="chips" style="flex:0 0 auto;margin:0;flex-wrap:nowrap">' + V.map(function (v) { return '<button type="button" class="chip' + (r.v === v[0] ? ' on' + (v[0] === 0 ? ' absent' : '') : '') + '" data-kv="' + v[0] + '" data-c="' + esc(r.code) + '" style="padding:7px 12px;font-size:13.5px;white-space:nowrap">' + v[1] + '</button>'; }).join('') + '</span></div>'; }).join('') + '</details>'; };
+    var now = d.list.filter(function (x) { return x.now; }), miss = d.list.filter(function (x) { return !x.now && left(x); }), done = d.list.filter(function (x) { return !x.now && !left(x); });
+    main('<button class="back" type="button" data-b="1">→ رجوع للـ KPIs</button><div class="panel"><h3>🎯 البنود الإضافية</h3><div class="sub">اضغط لكل مربي، وبيتحفظ على طول. اضغط تاني على نفس الزرار عشان تشيله.</div></div>' +
+      '<div class="panel"><h3>دلوقتي</h3>' + (now.length ? now.map(card).join('') : '<div class="empty">مفيش بنود ميعادها دلوقتي.</div>') + '</div>' +
+      (miss.length ? '<div class="panel" style="border-right:4px solid #c98a00"><h3>⏳ فات ميعادها وناقصة (' + miss.length + ')</h3>' + miss.map(card).join('') + '</div>' : '') + (done.length ? '<div class="panel"><h3>✅ خلصت</h3>' + done.map(card).join('') + '</div>' : ''));
+    $('main').onclick = function (e) { var b; if (e.target.closest('[data-b]')) { kpiView(ST.kpiP || 'term'); return; }
+      if (!(b = e.target.closest('[data-kv]'))) return; e.preventDefault();
+      var dt = b.closest('[data-ki]'), x = d.list[Number(dt.dataset.ki)], r = x.rows.filter(function (q) { return q.code === b.dataset.c; })[0], v = Number(b.dataset.kv), old = r.v; r.v = old === v ? null : v;
+      var paint = function () { [].forEach.call(b.parentNode.children, function (c) { var on = r.v === Number(c.dataset.kv); c.className = 'chip' + (on ? ' on' + (r.v === 0 ? ' absent' : '') : ''); }); dt.querySelector('summary .pill').outerHTML = kpiLeft(left(x)); };
+      paint(); Sound.play('tap'); call('kpiMark', [ME.code, x.item, x.term, x.point, r.code, r.v], function () {}, function (er) { r.v = old; paint(); failed(er); }); };
+  }, function (er) { failed(er); kpiView(ST.kpiP || 'term'); });
+}
+function kpiLeft(n) { return n ? '<span class="pill wait">ناقص ' + n + '</span>' : '<span class="pill ok">خلص ✓</span>'; }
 // v5.24: 👤 ملف المربي — كل حاجة عنه في مكان واحد
 function coachProfileView(code) {
   loading();
@@ -2639,7 +2769,8 @@ function coachProfileView(code) {
 }
 function meetForm(m) {
   var d = ST.mh, x = { id: m ? m.id : '', date: m ? m.date : d.today, kind: m ? m.kind : d.kinds[0], title: m ? m.title || '' : '', notes: m ? m.notes || '' : '', att: {}, note: {},
-    branch: m ? m.branch || '' : (d.branches.length === 1 && !d.allBranches ? d.branches[0].code : ''), mode: m ? m.mode || '' : '' };   // v5.33: الفرع + حضور / أونلاين
+    branch: m ? m.branch || '' : (d.branches.length === 1 && !d.allBranches ? d.branches[0].code : ''), mode: m ? m.mode || '' : '', hours: m ? (m.hours == null ? '' : m.hours) : '' };   // v5.33: الفرع + حضور / أونلاين
+  var last = d.lastHours || {}, auto = !m; if (auto) x.hours = last[x.kind] == null ? '' : last[x.kind];   // v7.1: آخر مدة لنفس النوع
   var shown = function () { return d.coaches.filter(function (c) { return !x.branch || !(c.br || []).length || c.br.indexOf(x.branch) !== -1; }); };
   if (m) m.rows.forEach(function (r) { x.att[r.coach] = r.att; x.note[r.coach] = r.note || ''; });
   var canEdit = d.canEdit && (!m || m.canEdit);
@@ -2648,7 +2779,8 @@ function meetForm(m) {
     var h = '<button class="back" type="button" data-b="1">→ رجوع</button><div class="panel"><h3>' + (x.id ? '✏️ ' + esc(x.id) + ' — ' + esc(x.kind) : '➕ اجتماع جديد') + '</h3>' +
       '<div class="row"><div class="f"><label class="lb">النوع:</label><select id="mt-kind"' + (canEdit ? '' : ' disabled') + '>' + opts(d.kinds, x.kind) + '</select></div>' +
       '<div class="f"><label class="lb">التاريخ:</label><input type="date" id="mt-date" value="' + esc(x.date) + '" max="' + esc(d.today) + '"' + (canEdit ? '' : ' disabled') + '></div></div>' +
-      '<div class="f"><label class="lb">اسم الاجتماع' + (x.kind === d.other ? '' : ' (اختياري)') + ':</label><input type="text" id="mt-title" value="' + esc(x.title) + '" placeholder="مثلًا: تدريب إدارة الحلقة"' + (canEdit ? '' : ' disabled') + '></div>' +
+      '<div class="row"><div class="f"><label class="lb">اسم الاجتماع' + (x.kind === d.other ? '' : ' (اختياري)') + ':</label><input type="text" id="mt-title" value="' + esc(x.title) + '" placeholder="مثلًا: تدريب إدارة الحلقة"' + (canEdit ? '' : ' disabled') + '></div>' +
+      (d.lastHours ? '<div class="f" style="flex:0 0 120px"><label class="lb">المدة (ساعات):</label><input type="number" id="mt-hours" min="0.25" max="24" step="0.25" inputmode="decimal" placeholder="زي 1.5" value="' + esc(x.hours) + '"' + (canEdit ? '' : ' disabled') + '></div>' : '') + '</div>' +
       '<div class="row"><div class="f"><label class="lb">الفرع:</label><select id="mt-branch"' + (canEdit ? '' : ' disabled') + '>' + (d.allBranches ? '<option value="">كل الفروع</option>' : (d.branches.length > 1 && !x.branch ? '<option value="">— اختار الفرع —</option>' : '')) +
         d.branches.map(function (b) { return '<option value="' + esc(b.code) + '"' + (x.branch === b.code ? ' selected' : '') + '>' + esc(b.name) + '</option>'; }).join('') + '</select></div>' +
       '<div class="f"><label class="lb">الشكل:</label><div class="chips">' + d.modes.map(function (t) { return '<button type="button" class="chip' + (x.mode === t ? ' on' : '') + '" data-mmode="' + esc(t) + '"' + (canEdit ? '' : ' disabled') + '>' + (t === 'أونلاين' ? '💻 ' : '🏫 ') + esc(t) + '</button>'; }).join('') + '</div></div></div></div>';
@@ -2664,8 +2796,8 @@ function meetForm(m) {
   };
   draw();
   var mm = $('main');
-  mm.oninput = function (e) { var t = e.target; if (t.id === 'mt-title') x.title = t.value; else if (t.id === 'mt-notes') x.notes = t.value; else if (t.dataset.mnote) x.note[t.dataset.mnote] = t.value; };
-  mm.onchange = function (e) { var t = e.target; if (t.id === 'mt-kind') { x.kind = t.value; draw(); } else if (t.id === 'mt-date') x.date = t.value; else if (t.id === 'mt-branch') { x.branch = t.value; draw(); } };
+  mm.oninput = function (e) { var t = e.target; if (t.id === 'mt-hours') { x.hours = t.value; auto = false; } else if (t.id === 'mt-title') x.title = t.value; else if (t.id === 'mt-notes') x.notes = t.value; else if (t.dataset.mnote) x.note[t.dataset.mnote] = t.value; };
+  mm.onchange = function (e) { var t = e.target; if (t.id === 'mt-kind') { x.kind = t.value; if (auto) x.hours = last[x.kind] == null ? '' : last[x.kind]; draw(); } else if (t.id === 'mt-date') x.date = t.value; else if (t.id === 'mt-branch') { x.branch = t.value; draw(); } };
   mm.onclick = function (e) { var b;
     if (e.target.closest('[data-b]')) { meetHome(); return; }
     if ((b = e.target.closest('[data-ma]')) && !b.disabled) { var c = b.dataset.ma; x.att[c] = x.att[c] === b.dataset.v ? '' : b.dataset.v; Sound.play('tap'); draw(); return; }
@@ -2674,10 +2806,11 @@ function meetForm(m) {
     if (e.target.id === 'mt-save') {
       if (!x.mode) { Sound.play('err'); toast('اختار الاجتماع حضور ولا أونلاين'); return; }
       if (!x.branch && !d.allBranches) { Sound.play('err'); toast('اختار الفرع'); return; }
+      if (d.lastHours && !(Number(x.hours) > 0)) { Sound.play('err'); toast('اكتب المدة بالساعات (زي 1 أو 1.5)'); $('mt-hours').focus(); return; }
       var rows = shown().filter(function (c) { return x.att[c.code]; }).map(function (c) { return { coach: c.code, att: x.att[c.code], note: x.att[c.code] === 'حضر' ? '' : x.note[c.code] || '' }; });
       if (!rows.length) { Sound.play('err'); toast('حدد حضور مربي واحد على الأقل'); return; }
       var btn = e.target; busy(btn, 'جاري الحفظ… ⏳');
-      call('meetSave', [ME.code, { id: x.id, date: x.date, kind: x.kind, title: x.title, notes: x.notes, branch: x.branch, mode: x.mode, rows: rows }], function (r) { busy(btn); Sound.play('ok'); toast('اتحفظ ✅ ' + r.id + ' — ' + r.saved + ' مربي'); meetHome(); }, function (er) { busy(btn); failed(er); });
+      call('meetSave', [ME.code, { id: x.id, date: x.date, kind: x.kind, title: x.title, notes: x.notes, branch: x.branch, mode: x.mode, rows: rows, hours: d.lastHours ? x.hours : undefined }], function (r) { busy(btn); Sound.play('ok'); toast('اتحفظ ✅ ' + r.id + ' — ' + r.saved + ' مربي'); meetHome(); }, function (er) { busy(btn); failed(er); });
     }
   };
 }
@@ -2732,7 +2865,7 @@ function termsPanel() {
     ST.terms = d;
     box.innerHTML = '<div class="panel"><div class="row"><h3 style="margin:0">🗓️ الترمات</h3><button class="btn sm" type="button" data-tn="1" style="flex:0 0 auto">➕ ترم جديد</button></div>' +
       d.terms.map(function (t) { return '<div class="ur"><span><b>' + esc(t.name) + '</b> <small style="color:var(--m)">' + esc(t.code) + ' • ' + esc((d.programs.filter(function (p) { return p.code === t.program; })[0] || {}).name || t.program) +
-        ' • من ' + esc(t.start) + ' • ' + t.weeks + ' أسبوع × ' + t.days + ' • ميد أ' + (t.mid || '—') + ' • فاينال أ' + (t.final || '—') + '</small></span><span style="white-space:nowrap"><span class="pill ' + (t.status === 'حالي' ? 'ok' : '') + '">' + esc(t.status) + '</span> ' +
+        ' • من ' + esc(t.start) + ' • ' + t.weeks + ' أسبوع × ' + t.days + ' • ميد أ' + (t.mid || '—') + ' • فاينال أ' + (t.final || '—') + (t.hours ? ' • الحلقة ' + t.hours + ' ساعة' : '') + '</small></span><span style="white-space:nowrap"><span class="pill ' + (t.status === 'حالي' ? 'ok' : '') + '">' + esc(t.status) + '</span> ' +
         '<button class="btn ghost" type="button" data-te="' + esc(t.code) + '">تعديل</button></span></div>'; }).join('') + '<div id="tform"></div></div>';
     box.onclick = function (e) { var a = e.target.closest('[data-te]'); if (a) termForm(d.terms.filter(function (t) { return t.code === a.dataset.te; })[0]); if (e.target.closest('[data-tn]')) termForm(null); };
   });
@@ -2742,7 +2875,7 @@ function termForm(t) {
   var inp = function (k, l, type, extra) { return '<div class="f"><label class="lb">' + l + ':</label><input type="' + (type || 'text') + '" id="t-' + k + '" value="' + esc(x[k] == null ? '' : x[k]) + '"' + (extra || '') + '></div>'; };
   $('tform').innerHTML = '<div class="panel" style="box-shadow:none;border:1px solid var(--ln)"><h3>' + (t ? 'تعديل ' + esc(t.name) : 'ترم جديد') + '</h3>' +
     '<div class="row">' + inp('code', 'كود الترم (إنجليزي)', 'text', t ? ' disabled' : '') + '<div class="f"><label class="lb">البرنامج:</label><select id="t-program">' + opts(d.programs.map(function (p) { return { v: p.code, l: p.name }; }), x.program, '— اختار —') + '</select></div></div>' +
-    inp('name', 'اسم الترم') + '<div class="row">' + inp('start', 'تاريخ البداية', 'date') + inp('weeks', 'عدد الأسابيع', 'number') + inp('days', 'حلقات في الأسبوع', 'number') + '</div>' +
+    inp('name', 'اسم الترم') + '<div class="row">' + inp('start', 'تاريخ البداية', 'date') + inp('weeks', 'عدد الأسابيع', 'number') + inp('days', 'حلقات في الأسبوع', 'number') + inp('hours', 'مدة الحلقة (ساعات)', 'number', ' step="0.25" min="0" placeholder="زي 3.5"') + '</div>' +
     '<div class="row">' + inp('mid', 'أسبوع الميد', 'number') + inp('final', 'أسبوع الفاينال', 'number') + '</div>' +
     '<div class="row">' + inp('supportWeeks', 'أسابيع دعم الحفظ (زي 4, 8)') + inp('familyWeeks', 'أسابيع نشاط الأسرة') + '</div>' +
     inp('startWeek', 'أول أسبوع على السيستم (للترم اللي بدأ قبل السيستم)', 'number') +
@@ -2750,7 +2883,7 @@ function termForm(t) {
     '<div class="sub">لو خليته «حالي»، أي ترم حالي تاني لنفس البرنامج بيتقفل لوحده.</div><div class="row"><button class="btn" type="button" id="t-save">حفظ ✅</button><button class="btn sec" type="button" id="t-cancel">إلغاء</button></div></div>';
   $('t-cancel').onclick = function () { $('tform').innerHTML = ''; };
   $('t-save').onclick = function () {
-    var data = { isEdit: !!t }; ['code', 'program', 'name', 'start', 'weeks', 'days', 'mid', 'final', 'supportWeeks', 'familyWeeks', 'status', 'startWeek'].forEach(function (k) { data[k] = $('t-' + k).value.trim(); });
+    var data = { isEdit: !!t }; ['code', 'program', 'name', 'start', 'weeks', 'days', 'mid', 'final', 'supportWeeks', 'familyWeeks', 'status', 'startWeek', 'hours'].forEach(function (k) { data[k] = $('t-' + k).value.trim(); });
     var b = this; busy(b, '⏳'); call('adminSaveTerm', [ME.code, data], function () { busy(b); Sound.play('ok'); toast('اتحفظ ✅'); termsPanel(); }, function (e) { busy(b); failed(e); });
   };
   $('tform').scrollIntoView({ behavior: 'smooth' });

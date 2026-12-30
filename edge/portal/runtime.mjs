@@ -199,11 +199,12 @@ const SHIM_NAMES = ['Date', 'Utilities', 'Session', 'PropertiesService', 'CacheS
   'Logger', 'SpreadsheetApp', 'ScriptApp', 'HtmlService', 'ContentService', 'DriveApp', 'MailApp', 'GmailApp'];
 const TAIL = `
 ;return {
-  call: function (fnName, args, tok) {
+  call: function (fnName, args, tok, ip) {
+    if (typeof CLIENT_IP_ !== 'undefined') CLIENT_IP_ = ip || '';
     CACHE_ = {}; SC_GEN_ = null; SS_ = null; if (typeof SB_CFG_ !== 'undefined') SB_CFG_ = null;
     ensureSchema_();
     AUTH_EMAIL_ = typeof verifyTok_ === 'function' ? verifyTok_(tok) : '';
-    var fn = API_FUNCS[fnName];
+    var fn = Object.prototype.hasOwnProperty.call(API_FUNCS, String(fnName)) ? API_FUNCS[fnName] : null;
     if (!fn) throw new Error('طلب غير معروف');
     return fn.apply(null, args || []);
   },

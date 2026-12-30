@@ -51,6 +51,14 @@ function cors(req: Request) {
   };
 }
 
+// v7.1: عنوان الشبكة — علشان قفل المحاولات الغلط يبقى على اللي بيخمّن بس.
+// آخر قيمة في x-forwarded-for هي اللي بتتكتب من شبكة Supabase، واللي قبلها ممكن تتزوّر.
+function clientIp(req: Request) {
+  const cf = req.headers.get('cf-connecting-ip'); if (cf) return cf.trim();
+  const x = (req.headers.get('x-forwarded-for') || '').split(',').map((v) => v.trim()).filter(Boolean);
+  return x[x.length - 1] || '';
+}
+
 Deno.serve(async (req) => {
   const h = cors(req);
   if (req.method === 'OPTIONS') return new Response('ok', { headers: h });
@@ -65,7 +73,7 @@ Deno.serve(async (req) => {
       const s = await getSnap(tries > 0 ? null : hd.v);
       const store = makeStore(s.base);
       const app = instantiate(c.factory, { store, props: { schema: c.schema } });
-      const data = app.call(body.fn, body.args || [], body.tok || '');
+      const data = app.call(body.fn, body.args || [], body.tok || '', clientIp(req));
       if (store.ops.length) {
         const r = await sql`select public.portal_apply(${s.version}, ${sql.json(store.ops)}) as v`;
         const nv = Number(r[0].v);

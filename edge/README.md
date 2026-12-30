@@ -6,4 +6,5 @@
 - `portal/index.ts`: الـ Edge Function. بتقرا الكود من جدول `portal.code` والبيانات من `portal.rows`، وبتكتب بـ `portal_apply(version, ops)` في transaction واحدة (لو حد كتب في النص، الطلب بيتعاد).
 - `golden.gs`: اختبار البصمة (كل شاشات القراية لكل مستخدم) عشان نقارن القديم بالجديد.
 
-الكود نفسه (`Code.gs`) **مش هنا** لأن فيه `AUTH_SECRET`. بيترفع لجدول `portal.code` من محرر Apps Script.
+`Code.gs` هنا هو الأصل، ومكان `AUTH_SECRET` فيه علامة `__AUTH_SECRET__` (القيمة الحقيقية في `portal.code` بس، وما تتكتبش في الريبو).
+النشر: نسخة الريبو + ثوابت كل مشروع (APP_NAME، SHEET_ID، PORTAL_URL، AUTH_SECRET) + `golden.gs` في الآخر ← جدول `portal.code` (body وsha256)، والسيرفر بيحمّلها لوحده.
