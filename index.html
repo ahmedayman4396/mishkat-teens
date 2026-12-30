@@ -3610,11 +3610,10 @@ function certDrawTable(d, s, kind) {
 //   الاختيار: شكل القسم من «تصميم الشهادة» (الأدمن)، وممكن شكل مختلف للمجموعة من صفحتها (المنسق)
 // ======================================================================
 var CERT_DESIGNS = [
-  { id: 'panels', n: 'جدولين', hint: 'كل بند وحرفه', best: 'الحالي للميد والفاينال', kinds: ['mid', 'final'] },
+  { id: 'panels', n: 'الأصلية', hint: 'كل بند وحرفه في جدولين', best: 'السطمبة الحالية', kinds: ['mid', 'final'] },
+  { id: 'frame', n: 'الأصلية', hint: 'اسم الطالب والتقديرات التلاتة', best: 'السطمبة الحالية', kinds: ['all'] },
   { id: 'growth', n: 'خطوات النمو', hint: 'وصل لفين من 4 خطوات، ونقطة القوة، والخطوة الجاية. من غير حروف', best: 'الأنسب للميد', kinds: ['mid', 'final', 'all'] },
-  { id: 'journey', n: 'رحلتي', hint: 'محطات الترم، ومكان للمشروع', best: 'الأنسب لفاينال تينز', kinds: ['mid', 'final', 'all'] },
-  { id: 'honor', n: 'شهادة تقدير', hint: 'الاسم كبير والتقدير العام، تتعلّق', best: 'الأنسب للفاينال والختامية', kinds: ['mid', 'final', 'all'] },
-  { id: 'frame', n: 'إطار بسيط', hint: 'التقديرات التلاتة بس', best: 'الحالي للختامية', kinds: ['mid', 'final', 'all'] }
+  { id: 'journey', n: 'رحلتي', hint: 'محطات الترم، ومكان للمشروع', best: 'الأنسب لفاينال تينز', kinds: ['mid', 'final', 'all'] }
 ];
 function certDesignOk(id, kind) { return CERT_DESIGNS.some(function (x) { return x.id === id && x.kinds.indexOf(kind) !== -1; }); }
 function certDesignOf(d, kind) {
@@ -3623,7 +3622,7 @@ function certDesignOf(d, kind) {
 }
 function certDraw(d, s, kind, design) {
   var k = design || certDesignOf(d, kind);
-  return k === 'growth' ? certDrawGrowth(d, s, kind) : k === 'journey' ? certDrawJourney(d, s, kind) : k === 'honor' ? certDrawHonor(d, s, kind)
+  return k === 'growth' ? certDrawGrowth(d, s, kind) : k === 'journey' ? certDrawJourney(d, s, kind)
     : k === 'panels' && s.tab && s.tab[kind] ? certDrawTable(d, s, kind) : certDrawFrame(d, s, kind);
 }
 var CERT_WORDS = { teens: { A: 'متقدم', B: 'جيد', C: 'يتطور', D: 'بداية الرحلة', N: 'لم يُقيَّم', Z: 'لم يظهر بعد' }, dar: { A: 'متقن', B: 'متمكّن', C: 'يتطور', D: 'يتعلّم', N: 'لم يُقيَّم', Z: 'لم يظهر بعد' } }, CERT_STEP = { A: 4, B: 3, C: 2, D: 1 }, CERT_STEP_W = ['Z', 'D', 'C', 'B', 'A'];
@@ -3709,28 +3708,6 @@ function certDrawJourney(d, s, kind) {
     if (two) { var pw = q.length ? W - 180 - w1 - 34 : 1000, px0 = q.length ? 90 : (W - pw) / 2, hh = bh / pr.length; p.box(px0, by, pw, bh, 28, th.title); pr.forEach(function (e, i) { var cy = by + hh * (i + 0.5); x.font = '700 28px ' + CERT_FONT; var lab = e.n + ':', lwd = Math.min(x.measureText(lab).width, pw * 0.4); p.text(lab, px0 + pw - 34, cy + 2, { size: 28, a: 'right', b: 'middle', c: '#dff3fd', max: pw * 0.4 }); p.text(e.v, px0 + pw - 50 - lwd, cy + 2, { size: 34, w: 900, a: 'right', b: 'middle', c: '#fff', max: pw - 84 - lwd }); }); }
     if (note) p.text(note, W / 2, by + bh + 46, { size: 28, max: W - 240 });
     p.sign(H - 84, W - 300, 300);
-  });
-}
-// ---- شهادة تقدير: إطار نجوم ثُمانية، الاسم بخط الرقعة، وختم التقدير العام
-function certDrawHonor(d, s, kind) {
-  return certPage(d, s, kind, function (p, x) {
-    var W = p.W, H = p.H, th = p.th, R = certRows(d, s, kind), b = 62, g8 = function (cx, cy, r, c) { x.fillStyle = c; x.fillRect(cx - r, cy - r, r * 2, r * 2); x.save(); x.translate(cx, cy); x.rotate(Math.PI / 4); x.fillRect(-r, -r, r * 2, r * 2); x.restore(); };
-    x.fillStyle = '#fffdf6'; x.fillRect(0, 0, W, H); x.fillStyle = th.ink; x.fillRect(0, 0, W, b); x.fillRect(0, H - b, W, b); x.fillRect(0, 0, b, H); x.fillRect(W - b, 0, b, H);
-    var nx = 28, ny = 20, i, dx = (W - b) / nx, dy = (H - b) / ny, dot = function (cx, cy, k) { g8(cx, cy, 13, k % 2 ? th.c[1] : th.c[3]); x.fillStyle = th.ink; x.beginPath(); x.arc(cx, cy, 6, 0, Math.PI * 2); x.fill(); };
-    for (i = 0; i <= nx; i++) { dot(b / 2 + dx * i, b / 2, i); dot(b / 2 + dx * i, H - b / 2, i); } for (i = 1; i < ny; i++) { dot(b / 2, b / 2 + dy * i, i); dot(W - b / 2, b / 2 + dy * i, i); }
-    x.strokeStyle = th.c[3]; x.lineWidth = 5; x.strokeRect(b + 20, b + 20, W - 2 * b - 40, H - 2 * b - 40); x.strokeStyle = th.c[0]; x.lineWidth = 2; x.strokeRect(b + 32, b + 32, W - 2 * b - 64, H - 2 * b - 64);
-    [[b + 26, b + 26], [W - b - 26, b + 26], [b + 26, H - b - 26], [W - b - 26, H - b - 26]].forEach(function (c) { g8(c[0], c[1], 30, '#fffdf6'); g8(c[0], c[1], 24, th.c[0]); g8(c[0], c[1], 12, th.c[3]); });
-    var dar = d.section === 'dar', lh = dar ? 104 : 164; p.logo(W / 2, 118, lh); var y = 118 + lh, sub = kind === 'all' ? '' : p.F(p.t.titles[kind]), note = p.F(p.t.note);
-    p.text(kind === 'all' ? p.F(p.t.titles.all) : 'شهادة تقدير', W / 2, y + 122, { size: 104, c: th.title, fam: p.RQ, max: 1100 }); y += 122; if (sub) { p.text(sub, W / 2, y + 62, { size: 30, c: '#5c6b75', max: 1200 }); y += 50; }
-    p.text(p.F(p.t.intro), W / 2, y + 84, { size: 34, w: 400 }); p.text(s.name, W / 2, y + 222, { size: 118, c: th.ink, fam: p.RQ, max: 1240 }); y += 272;
-    x.strokeStyle = th.c[3]; x.lineWidth = 4; x.beginPath(); x.moveTo(W / 2 - 360, y); x.lineTo(W / 2 - 34, y); x.moveTo(W / 2 + 34, y); x.lineTo(W / 2 + 360, y); x.stroke(); g8(W / 2, y, 11, th.c[0]);
-    p.text(p.F(p.t.line), W / 2, y + 60, { size: 34, w: 400, max: 1240 }); y += 58; if (R.extra.length || note) { p.text(R.extra.map(function (e) { return e.n + ': ' + e.v; }).join('   •   ') || note, W / 2, y + 54, { size: 30, c: th.title, max: 1240 }); }
-    // الختم في النص، والقرآن والمحتوى حواليه، والتوقيعات على الجنبين
-    var sy = H - 252, cx = W / 2; x.fillStyle = th.c[0]; [[-1], [1]].forEach(function (q) { x.beginPath(); x.moveTo(cx + q[0] * 14, sy + 50); x.lineTo(cx + q[0] * 74, sy + 40); x.lineTo(cx + q[0] * 92, sy + 146); x.lineTo(cx + q[0] * 58, sy + 126); x.lineTo(cx + q[0] * 34, sy + 156); x.closePath(); x.fill(); });
-    p.star(cx, sy, 104, 88, 20); x.fillStyle = th.c[3]; x.fill(); x.beginPath(); x.arc(cx, sy, 76, 0, Math.PI * 2); x.fillStyle = '#fffdf6'; x.fill(); x.lineWidth = 3; x.strokeStyle = th.c[0]; x.stroke();
-    p.text(R.o || '—', cx, sy + 14, { size: 68, w: 900, b: 'middle', ltr: true }); p.text('التقدير العام', cx, sy - 36, { size: 18, c: '#4a5b67' });
-    [[cx + 218, 'القرآن الكريم', R.q], [cx - 218, (p.t.boxes || CERT_DEF_TPL.boxes)[1].label, R.c]].forEach(function (q) { if (!q[2]) return; p.text(q[1], q[0], sy - 22, { size: 27, c: '#4a5b67', max: 200 }); p.text(q[2], q[0], sy + 40, { size: 56, w: 900, c: CERT_GCOL[q[2]] || '#888', ltr: true }); });
-    p.sign(H - 176, W - 330, 330);
   });
 }
 // طالب تجريبي للمعاينة لو لسه مفيش درجات

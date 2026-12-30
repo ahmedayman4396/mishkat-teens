@@ -1416,7 +1416,8 @@ function studentReport(code, studentCode) {
 function criteriaUsed_(crit, band, evs, strict) {
   var used = function (k) { return evs.some(function (r) { return norm_(r[k]) !== ''; }); };
   var have = {}, base = crit;
-  if (strict && evs.length) { var b2 = crit.filter(function (c) { return c.group === 'قرآن' || used(c.key); }); if (b2.length > QURAN_KEYS_.length) base = b2; }
+  if (strict && evs.length) { var b2 = crit.filter(function (c) { return c.group === 'قرآن' || used(c.key); }), cur = crit.map(function (c) { return c.key; });
+    if (b2.length > QURAN_KEYS_.length || CRITERIA_KEYS.some(function (k) { return cur.indexOf(k) === -1 && used(k); })) base = b2; }   // v7.5: حلقة كل معاييرها قديمة تتعرض من غير أعمدة الجديد الفاضية
   base.forEach(function (c) { have[c.key] = true; });
   var secs = rows_(T.sections).map(function (s) { return s.code; }), extra = secs.reduce(function (a, s) { return a.concat(criteriaFor_(band, s, true)); }, criteriaFor_(band, '', true)).filter(function (c) {
     if (have[c.key] || !used(c.key)) return false; have[c.key] = true; return true; });
@@ -4205,7 +4206,7 @@ T.certTpl  = { name: 'قالب_الشهادات', cols: [['section', 'كود ا�
 T.certVals = { name: 'بيانات_الشهادات', cols: [['term', 'الترم'], ['cls', 'المجموعة'], ['student', 'كود الطالب'], ['studentName', 'اسم الطالب'],
                ['kind', 'الشهادة'], ['field', 'الخانة'], ['value', 'القيمة'], ['by', 'بواسطة'], ['time', 'آخر تعديل']] };
 var CERT_KIND_AR = { mid: 'الميد', final: 'الفاينال', all: 'الترم كله' };
-var CERT_DESIGNS_ = ['panels', 'growth', 'journey', 'honor', 'frame'];   // v7.5: أشكال الشهادة (الرسم في index.html)
+var CERT_DESIGNS_ = ['panels', 'growth', 'journey', 'frame'];   // v7.5: أشكال الشهادة (الرسم في index.html)
 function certDefaultTpl_(section) {
   return { titles: { mid: 'تقييم منتصف الفصل الدراسي للسنة الأكاديمية {العام}', final: 'تقييم نهاية الفصل الدراسي للسنة الأكاديمية {العام}', all: 'الشهادة الختامية للترم' },
            tables: { quran: 'تقييم القرآن', content: section === 'dar' ? 'تقييم خلق القرآن' : 'تقييم المحتوى' },   // v5.23: عناوين جداول شهادة الميد والفاينال
