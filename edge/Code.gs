@@ -6785,7 +6785,7 @@ var JOIN_KIND = 'اتضمت أو اتقسمت';
 APOL_KINDS[JOIN_KIND] = 1;
 var ROSTER_ONLY_ = null;   // { cls, n, kids } — وقت ما المربي بيفتح أو يسجّل الأطفال اللي معاه بس
 var SPLIT_ = null;
-function nextId_(t, p) { var k = 0; rows_(t).forEach(function (r) { var m = norm_(r.id).match(new RegExp('^' + p + '(\\d+)$')); if (m) k = Math.max(k, Number(m[1])); }); return p + (k + 1); }
+function nextRowId_(t, p) { var k = 0; rows_(t).forEach(function (r) { var m = norm_(r.id).match(new RegExp('^' + p + '(\\d+)$')); if (m) k = Math.max(k, Number(m[1])); }); return p + (k + 1); }
 function splitRows_(termCode, clsName, n) {
   return rows_(T.split).filter(function (r) { return r.status !== 'ملغي' && r.term === termCode && (!clsName || r.cls === clsName) && (!n || Number(r.session) === Number(n)); });
 }
@@ -6844,7 +6844,7 @@ function splitSave(code, clsName, n, parts, reason) {
     // لو كان متحدد بديل للحلقة، بيتلغي هو واعتذاره
     liveSubs_(term, c.name).forEach(function (r) { if (Number(r.session) !== n) return; setCell_(T.subs, r._r, 'status', 'ملغي');
       rows_(T.apol).forEach(function (a) { if (a.sub === r.id && a.status !== 'ملغي') setCell_(T.apol, a._r, 'status', 'ملغي'); }); });
-    rows.forEach(function (r) { r.id = nextId_(T.split, 'G'); append_(T.split, [r]); });
+    rows.forEach(function (r) { r.id = nextRowId_(T.split, 'G'); append_(T.split, [r]); });
     if (c.coach) apolAdd_(u, term, c, n, c.coach, JOIN_KIND, reason, rows[0].id);
     audit_(u.name, T.split.name, rows.map(function (r) { return r.id; }).join('، '), 'توزيع', '', c.name + ' ح' + n + ' ← ' + rows.map(function (r) { return r.coachName + ' (' + list_(r.kids).length + ')'; }).join('، '));
     return { status: 'ok', parts: rows.length };
@@ -6973,7 +6973,7 @@ function sessionDelete(code, clsName, n, reason) {
     S.quranX.forEach(function (x) { var ev = find_(T.evals, function (r) { return r.term === x.term && r.cls === x.cls && Number(r.session) === Number(x.session) && r.student === x.student; });
       if (!ev || ev.quranBy !== x.coachName) return; var o = { r: ev._r, cls: ev.cls, session: Number(ev.session), student: ev.student, v: { quranBy: ev.quranBy } }; QURAN_KEYS_.forEach(function (k) { o.v[k] = ev[k]; }); back.push(o); });
     var snap = { rows: S, back: back, parts: parts.map(function (r) { return { id: r.id, status: r.status, doneAt: r.doneAt, present: r.present, absent: r.absent }; }) };
-    var row = { id: nextId_(T.trash, 'X'), time: new Date(), by: u.code, byName: u.name, term: term.code, cls: c.name, session: n, coachName: who, reason: reason, status: 'ممسوحة', snap: scEnc_(snap) };
+    var row = { id: nextRowId_(T.trash, 'X'), time: new Date(), by: u.code, byName: u.name, term: term.code, cls: c.name, session: n, coachName: who, reason: reason, status: 'ممسوحة', snap: scEnc_(snap) };
     append_(T.trash, [row]);
     Object.keys(S).forEach(function (k) { delRows_(T[k], S[k].map(function (r) { return r._r; })); });
     back.forEach(function (o) { Object.keys(o.v).forEach(function (k) { setCell_(T.evals, o.r, k, ''); }); });
@@ -7092,7 +7092,7 @@ function kpiItemSave(code, d) {
     if (d.id && !old) throw new Error('البند مش موجود');
     if (find_(T.kpiX, function (x) { return x.name === name && x.active !== 'لا' && (!old || x.id !== old.id); })) throw new Error('فيه بند بنفس الاسم');
     if (old) { Object.keys(o).forEach(function (k) { if (norm_(old[k]) !== norm_(o[k])) audit_(u.name, T.kpiX.name, old.id, k, norm_(old[k]), norm_(o[k])); }); update_(T.kpiX, Object.assign({}, old, o)); return { id: old.id }; }
-    o.id = nextId_(T.kpiX, 'K'); o.time = new Date(); o.byName = u.name; append_(T.kpiX, [o]); audit_(u.name, T.kpiX.name, o.id, 'إضافة', '', name + ' — ' + w + '% — ' + KPI_WHEN[when]);
+    o.id = nextRowId_(T.kpiX, 'K'); o.time = new Date(); o.byName = u.name; append_(T.kpiX, [o]); audit_(u.name, T.kpiX.name, o.id, 'إضافة', '', name + ' — ' + w + '% — ' + KPI_WHEN[when]);
     return { id: o.id };
   } finally { lock.releaseLock(); }
 }
