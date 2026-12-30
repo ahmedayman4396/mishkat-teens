@@ -4205,6 +4205,7 @@ T.certTpl  = { name: 'قالب_الشهادات', cols: [['section', 'كود ا�
 T.certVals = { name: 'بيانات_الشهادات', cols: [['term', 'الترم'], ['cls', 'المجموعة'], ['student', 'كود الطالب'], ['studentName', 'اسم الطالب'],
                ['kind', 'الشهادة'], ['field', 'الخانة'], ['value', 'القيمة'], ['by', 'بواسطة'], ['time', 'آخر تعديل']] };
 var CERT_KIND_AR = { mid: 'الميد', final: 'الفاينال', all: 'الترم كله' };
+var CERT_DESIGNS_ = ['panels', 'growth', 'journey', 'honor', 'frame'];   // v7.5: أشكال الشهادة (الرسم في index.html)
 function certDefaultTpl_(section) {
   return { titles: { mid: 'تقييم منتصف الفصل الدراسي للسنة الأكاديمية {العام}', final: 'تقييم نهاية الفصل الدراسي للسنة الأكاديمية {العام}', all: 'الشهادة الختامية للترم' },
            tables: { quran: 'تقييم القرآن', content: section === 'dar' ? 'تقييم خلق القرآن' : 'تقييم المحتوى' },   // v5.23: عناوين جداول شهادة الميد والفاينال
@@ -4212,7 +4213,7 @@ function certDefaultTpl_(section) {
            info: [{ label: 'المستوى', value: '{المستوى}' }, { label: 'اليوم', value: '{اليوم}' }],   // v5.23: سطر البيانات (v5.27: من غير المربي والاسم)
            intro: 'تشهد {القسم} بأن {الطالب}', line: '{أتم} {الفترة} — {البرنامج}', yearLine: 'العام الدراسي {العام}',
            boxes: [{ key: 'quran', label: 'القرآن الكريم', show: true }, { key: 'content', label: 'المنهج', show: true }, { key: 'overall', label: 'التقدير العام', show: true }],
-           extra: [], note: '', details: { content: false, quran: false },
+           extra: [], note: '', details: { content: false, quran: false }, design: {},
            sig1: { label: '{مربي} المجموعة', name: '{المربي}' }, sig2: { label: 'مسؤول البرنامج', name: '' }, footer: '{التاريخ}' };
 }
 function certStr_(v, max) { return norm_(v).slice(0, max || 160); }
@@ -4235,10 +4236,11 @@ function certCleanTpl_(t, section) {
   o.extra = (t.extra || []).filter(function (x) { return x && norm_(x.label); }).slice(0, 4).map(function (x, i) {
     var key = /^x\d+$/.test(norm_(x.key)) && !seen[x.key] ? norm_(x.key) : ''; if (!key) { var n = 1; while (seen['x' + n]) n++; key = 'x' + n; } seen[key] = 1;
     var kinds = (x.kinds || CERT_ALL_KINDS).filter(function (k) { return CERT_ALL_KINDS.indexOf(k) !== -1; });
-    return { key: key, label: certStr_(x.label, 40), type: x.type === 'text' ? 'text' : 'student', text: certStr_(x.text, 40), kinds: kinds.length ? kinds : CERT_ALL_KINDS.slice() }; });
+    return { key: key, label: certStr_(x.label, 40), type: x.type === 'text' ? 'text' : 'student', text: certStr_(x.text, 80), kinds: kinds.length ? kinds : CERT_ALL_KINDS.slice() }; });
   var sg = function (a, b) { a = a || {}; return { label: a.label != null ? certStr_(a.label, 50) : b.label, name: a.name != null ? certStr_(a.name, 50) : b.name }; };
   o.sig1 = sg(t.sig1, d.sig1); o.sig2 = sg(t.sig2, d.sig2);
   o.details = { content: !!(t.details && t.details.content), quran: !!(t.details && t.details.quran) };   // v5.15: تفاصيل التقييم معيار معيار
+  o.design = {}; CERT_ALL_KINDS.forEach(function (k) { var v = norm_((t.design || {})[k]); if (CERT_DESIGNS_.indexOf(v) !== -1) o.design[k] = v; });   // v7.5
   if (!o.boxes.some(function (b) { return b.show; }) && !o.extra.length) throw new Error('لازم تسيب خانة تقدير واحدة على الأقل');
   return o;
 }
@@ -4294,7 +4296,7 @@ function certValsSave(code, clsName, kind, rows) {
     var add = [], n = 0;
     (rows || []).forEach(function (r) {
       var st = roster[norm_(r.student)], f = fields[norm_(r.field)]; if (!st || !f) return;
-      var v = certStr_(r.value, 40), old = have[st.code + '|' + f.key];
+      var v = certStr_(r.value, 80), old = have[st.code + '|' + f.key];
       if (old) { if (norm_(old.value) !== v) { old.value = v; old.by = u.name; old.time = new Date(); update_(T.certVals, old); n++; } }
       else if (v) { add.push({ term: term.code, cls: c.name, student: st.code, studentName: st.name, kind: kind, field: f.key, value: v, by: u.name, time: new Date() }); n++; }
     });
@@ -4508,22 +4510,23 @@ function certPctOf_(a, ds, data) {
     if (pts) { w += wt; got += wt * v / Math.max(1, S.max); } else { w += S.max; got += v; } });
   return w ? got / w * 100 : null;
 }
+function certStep_(p) { return Math.max(0, Math.min(4, Math.round(p / 25))); }
 function certTable_(term, k, st, a, score, part) {
-  var out = { quran: {}, content: {}, absent: false };
+  var out = { quran: {}, content: {}, absent: false, st: { quran: {}, content: {} } };   // v7.5: st = الخطوة من 4 لكل بند (لشكل «خطوات النمو»)
   var qAbs = part.quranAtt, cAbs = part.contentAtt;
   // القرآن من «سجل_الاختبارات» لو موجود
   var ex = rows_(T.exams).filter(function (r) { return r.term === term.code && r.exam === CERT_KINDS[k].exam && r.student === st.code; }).pop();
   var ht = ex && (!ex.att || ex.att === 'حاضر') ? quranHT_(ex) : null;   // v6.7: دار
   if (quranSpec_(ex ? ex.rMax : '').length || (!a && examTpl_(classByName_(ex ? ex.cls : '') || {}, CERT_KINDS[k].exam).quranQs)) out.noMaani = true;
-  if (ht) ['hifz', 'tajweed'].forEach(function (q) { if (ht[q] !== null) out.quran[q] = certGrade_(ht[q]); });
-  if (ex && num_(ex.qMax) && (!ex.att || ex.att === 'حاضر')) CERT_XQ.forEach(function (l, i) { var L = certXLetter_(ex['q' + (i + 1)], num_(ex.qMax)); if (L) out.content['xq' + (i + 1)] = L; });
-  if (!ht && ex && (!ex.att || ex.att === 'حاضر')) CERT_Q.forEach(function (q) { var v = num_(ex[q[0]]); if (v !== null) out.quran[q[0]] = certGrade_(v / 5 * 100); });
+  if (ht) ['hifz', 'tajweed'].forEach(function (q) { if (ht[q] !== null) { out.quran[q] = certGrade_(ht[q]); out.st.quran[q] = certStep_(ht[q]); } });
+  if (ex && num_(ex.qMax) && (!ex.att || ex.att === 'حاضر')) CERT_XQ.forEach(function (l, i) { var L = certXLetter_(ex['q' + (i + 1)], num_(ex.qMax)); if (L) { out.content['xq' + (i + 1)] = L; out.st.content['xq' + (i + 1)] = certStep_(num_(ex['q' + (i + 1)]) / num_(ex.qMax) * 100); } });
+  if (!ht && ex && (!ex.att || ex.att === 'حاضر')) CERT_Q.forEach(function (q) { var v = num_(ex[q[0]]); if (v !== null) { out.quran[q[0]] = certGrade_(v / 5 * 100); out.st.quran[q[0]] = certStep_(v / 5 * 100); } });
   if (a && score && (!score.att || score.att === 'حاضر')) {
     var data = jparse_(score.data, {}), sa = asmtFor_(a, st.quran);
     var qd = sa.domains.filter(function (d) { return dGroup_(d) === 'quran'; });
     if (!Object.keys(out.quran).length) CERT_Q.forEach(function (q) {
-      var p = certPctOf_(sa, qd.filter(function (d) { return q[1].test(d.name); }), data); if (p !== null) out.quran[q[0]] = certGrade_(p); });
-    certCols_(a).forEach(function (cc) { var ds = a.domains.filter(function (x) { return cc.ks.indexOf(x.k) !== -1; }); var p = certPctOf_(a, ds, data); out.content[cc.k] = p === null ? '' : certGrade_(p); });
+      var p = certPctOf_(sa, qd.filter(function (d) { return q[1].test(d.name); }), data); if (p !== null) { out.quran[q[0]] = certGrade_(p); out.st.quran[q[0]] = certStep_(p); } });
+    certCols_(a).forEach(function (cc) { var ds = a.domains.filter(function (x) { return cc.ks.indexOf(x.k) !== -1; }); var p = certPctOf_(a, ds, data); out.content[cc.k] = p === null ? '' : certGrade_(p); if (p !== null) out.st.content[cc.k] = certStep_(p); });
   } else if (a && score && score.att && score.att !== 'حاضر') { cAbs = cAbs || score.att; }
   var abs = function (o, keys) { keys.forEach(function (x) { if (!o[x]) o[x] = CERT_ABSENT; }); };
   if (qAbs) abs(out.quran, CERT_Q.map(function (q) { return q[0]; }).concat(['overall']));
@@ -4589,6 +4592,26 @@ function certDateSave(code, clsName, kind, date) {
   return { status: 'ok' };
 }
 API_FUNCS.certDateSave = certDateSave;
+// v7.5: شكل الشهادة لمجموعة (أو لكل مجموعات المنسق في نفس البرنامج) — فاضي = شكل القسم
+function certDesignSave(code, clsName, kind, design, all) {
+  var u = need_(code), c = classByName_(clsName); if (!canCert_(u)) throw new Error('الشهادات للإدارة والمنسقين');
+  if (!c || !inScope_(u, c)) throw new Error('المجموعة دي مش ضمن صلاحياتك');
+  if (CERT_ALL_KINDS.indexOf(kind) === -1) throw new Error('نوع الشهادة غلط');
+  var v = norm_(design); if (v && CERT_DESIGNS_.indexOf(v) === -1) throw new Error('اختار شكل من القايمة');
+  var term = currentTerm_(c.program); if (!term) throw new Error('مفيش ترم حالي للمجموعة دي');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    CACHE_ = {};
+    var list = all ? rows_(T.classes).filter(function (x) { return x.program === c.program && inScope_(u, x); }).map(function (x) { return x.name; }) : [c.name], have = {}, add = [];
+    rows_(T.certVals).forEach(function (r) { if (r.term === term.code && r.student === '*' && r.kind === kind && r.field === 'design') have[r.cls] = r; });
+    list.forEach(function (n) { var old = have[n]; if (old) { if (norm_(old.value) !== v) { old.value = v; old.by = u.name; old.time = new Date(); update_(T.certVals, old); } }
+      else if (v) add.push({ term: term.code, cls: n, student: '*', studentName: 'شكل الشهادة', kind: kind, field: 'design', value: v, by: u.name, time: new Date() }); });
+    if (add.length) append_(T.certVals, add);
+    audit_(u.name, 'بيانات_الشهادات', all ? list.length + ' مجموعة' : c.name, 'شكل شهادة ' + CERT_KIND_AR[kind], '', v || 'شكل القسم');
+    return { status: 'ok', count: list.length };
+  } finally { lock.releaseLock(); }
+}
+API_FUNCS.certDesignSave = certDesignSave;
 function certVals_(term, c) {
   var o = {};
   rows_(T.certVals).forEach(function (r) { if (r.term === term.code && r.cls === c.name) { var a = o[r.student] = o[r.student] || {}; (a[r.kind] = a[r.kind] || {})[r.field] = norm_(r.value); } });

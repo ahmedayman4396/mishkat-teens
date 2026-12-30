@@ -89,6 +89,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{padding:6px 4px
 .chk{display:flex;flex-wrap:wrap;gap:6px}.chk label{border:2px solid var(--ln);border-radius:20px;padding:5px 10px;font-size:13px;cursor:pointer}.chk input{display:none}
 .chk label.on{background:var(--c);color:#fff;border-color:var(--c)}
 input.bad{border-color:var(--bad)!important;background:#fdecea!important}
+.cdz{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x proximity}.cdz button{flex:0 0 210px;scroll-snap-align:start;border:2px solid var(--ln);border-radius:14px;background:#fff;padding:8px;text-align:right;font-family:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:3px;align-items:flex-start}.cdz button.on{border-color:var(--c);background:#f3faff}.cdz .th{width:100%;aspect-ratio:1754/1240;background:#eef1f5;border-radius:8px;overflow:hidden;display:block}.cdz img{width:100%;display:block}.cdz small{color:var(--m);font-size:12px}
 .ur{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--ln);font-size:14px}.ur.off{opacity:.5}
 .absr{padding:10px 0;border-bottom:1px solid var(--ln);font-size:14.5px}.absr:last-child{border-bottom:none}.panel.absr{padding:14px;border:2px solid var(--bad)}.absr a{color:var(--c)}.absr .line{display:flex;flex-wrap:wrap;gap:5px}.absb{display:flex;gap:6px;align-items:center;margin-top:6px}#absw details{margin-top:8px}#absw summary{cursor:pointer;color:var(--c);font-weight:600;font-size:14px;padding:6px 0}
 .absf{background:var(--bg);border-radius:12px;padding:12px;margin-top:10px}.absc{background:#fff;border:1px dashed var(--c);border-radius:10px;padding:9px 11px;margin-bottom:6px;font-size:14.5px;line-height:1.7}.absc small{display:block;color:var(--m);margin-top:3px}.absk{display:flex;align-items:center;gap:8px;padding:7px 0;font-size:15px;cursor:pointer}.absk input{width:20px;height:20px;flex:0 0 auto;margin:0}.absf textarea{min-height:76px}
@@ -194,7 +195,7 @@ document.addEventListener('click', function (e) { if (e.target.closest('[data-go
 // النسخة دي بتتمسح عند الخروج، وبعد 12 ساعة، وبعد أي حفظ/تعديل (علشان ما تشوفش حاجة قديمة بعد ما عدّلت).
 var SWR = { login: 1, followDashboard: 1, asmtHome: 1, certClasses: 1, quranHome: 1, progress: 1, coordBoard: 1, qualityBoard: 1, casesHome: 1, meetHome: 1, myTodo: 1, followClass: 1, myWarns: 1, myMeetings: 1, myQuranEvals: 1, classSubs: 1, classWarns: 1 };
 var SWR_TTL = 12 * 3600 * 1000, SWR_PFX = SITE === 'dar' ? 'mkd_c|' : SITE === 'online' ? 'mko_c|' : 'mk_c|', NAV = 0, TIMES = {};
-var WRITE_RE = /^(desk(Save|Enroll|Fee|Pay|Class)|slot(Save|Open|Reject|Cancel)|class(Assign|Drop)|carrySave|mergeStudents|apolDetails|subEvalSave|cfgSave|coachSurveySave|parentSurveySave|save|set|add|cancel|correct|ack|assign|move|rename|request|update|adminSave|adminSet|asmtSave|asmtScore|asmtSetStatus|caseSave|caseFollow|caseClose|caseMgmt|certDateSave|certTplSave|certValsSave|meetSave|qformSave|qualityNote|parentEmailsBulk|followSetTask|asmtMinZero|correctEval|split(Save|Cancel)|session(Delete|Restore)|kpi(Weights|ItemSave|Mark)|holiday(Save|Undo))/;
+var WRITE_RE = /^(desk(Save|Enroll|Fee|Pay|Class)|slot(Save|Open|Reject|Cancel)|class(Assign|Drop)|carrySave|mergeStudents|apolDetails|subEvalSave|cfgSave|coachSurveySave|parentSurveySave|save|set|add|cancel|correct|ack|assign|move|rename|request|update|adminSave|adminSet|asmtSave|asmtScore|asmtSetStatus|caseSave|caseFollow|caseClose|caseMgmt|certDateSave|certTplSave|certValsSave|certDesignSave|meetSave|qformSave|qualityNote|parentEmailsBulk|followSetTask|asmtMinZero|correctEval|split(Save|Cancel)|session(Delete|Restore)|kpi(Weights|ItemSave|Mark)|holiday(Save|Undo))/;
 document.addEventListener('input', function () { NAV++; }, true);
 document.addEventListener('click', function (e) { if (!e.target.closest('#swr-bar')) NAV++; }, true);
 function swrKey(fn, args) { return SWR_PFX + fn + '|' + JSON.stringify(args); }
@@ -3450,8 +3451,7 @@ function certDetailLines(d, s, kind) {
 }
 function certHas(s, kind) { var x = s[kind]; return !!(x && (x.quran || x.content || x.overall)); }
 
-function certDraw(d, s, kind) {
-  if (kind !== 'all' && s.tab && s.tab[kind]) return certDrawTable(d, s, kind);
+function certDrawFrame(d, s, kind) {
   var W = 1754, H = 1240, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   var th = CERT_THEME[d.section] || CERT_THEME.teens, x = cv.getContext('2d'), t = d.tpl || CERT_DEF_TPL, F = function (str) { return certFill(str, d, s, kind); };
   return Promise.all([certFont(), certLogo(th)]).then(function (r) {
@@ -3479,13 +3479,13 @@ function certDraw(d, s, kind) {
     if (d.year || !/\{العام\}/.test(t.yearLine)) T(F(t.yearLine), top + 362 - cp * 42, 32, 400, '#555');
     // الخانات
     var boxes = certBoxes(d, s, kind), n = boxes.length || 1, gap = n > 4 ? 26 : 50, bwid = Math.min(400, (W - 300 - gap * (n - 1)) / n);
-    var bx0 = (W - (bwid * n + gap * (n - 1))) / 2, by = top + (cp ? 352 : note ? 400 : 420), bh = cp ? 125 : note ? 145 : 170, cols = [th.c[0], th.c[2], th.c[1], th.c[3]], ci = 0, sm = cp || note;
+    var bx0 = (W - (bwid * n + gap * (n - 1))) / 2, by = top + (cp ? 352 : 396), bh = cp ? 125 : 145, cols = [th.c[0], th.c[2], th.c[1], th.c[3]], ci = 0;
     boxes.forEach(function (b, i) {
       var bxp = W - bx0 - (i + 1) * bwid - i * gap, col = b.main ? th.c[3] : cols[ci++ % cols.length];
       x.fillStyle = b.main ? col : '#ffffff'; x.strokeStyle = col; x.lineWidth = 5;
       var rr = 26; x.beginPath(); x.moveTo(bxp + rr, by); x.arcTo(bxp + bwid, by, bxp + bwid, by + bh, rr); x.arcTo(bxp + bwid, by + bh, bxp, by + bh, rr); x.arcTo(bxp, by + bh, bxp, by, rr); x.arcTo(bxp, by, bxp + bwid, by, rr); x.closePath(); x.fill(); x.stroke();
-      x.textAlign = 'center'; fit(b.label, 34, 700, bwid - 30); x.fillStyle = b.main ? th.ink : '#555'; x.fillText(b.label, bxp + bwid / 2, by + (cp ? 45 : note ? 50 : 58));
-      fit(b.value || '—', cp ? 48 : 56, 900, bwid - 30); x.fillStyle = th.ink; x.fillText(b.value || '—', bxp + bwid / 2, by + (cp ? 100 : note ? 115 : 132));
+      x.textAlign = 'center'; fit(b.label, 34, 700, bwid - 30); x.fillStyle = b.main ? th.ink : '#555'; x.fillText(b.label, bxp + bwid / 2, by + (cp ? 45 : 50));
+      fit(b.value || '—', cp ? 48 : 56, 900, bwid - 30); x.fillStyle = th.ink; x.fillText(b.value || '—', bxp + bwid / 2, by + (cp ? 100 : 115));
     });
     var ly = by + bh + 44;
     lines.forEach(function (ln) { x.textAlign = 'center'; fit(ln, 27, 700, W - 260); x.fillStyle = th.ink; x.fillText(ln, W / 2, ly); ly += 40; });
@@ -3603,6 +3603,150 @@ function certDrawTable(d, s, kind) {
     sig(W - 380, F(t.sig1.label), F(t.sig1.name)); sig(380, F(t.sig2.label), F(t.sig2.name));
     return cv;
   });
+}
+
+// ======================================================================
+//   v7.5: 🎨 أشكال الشهادة — نفس البيانات بكذا شكل، والمنسق أو الأدمن يختار لكل شهادة
+//   الاختيار: شكل القسم من «تصميم الشهادة» (الأدمن)، وممكن شكل مختلف للمجموعة من صفحتها (المنسق)
+// ======================================================================
+var CERT_DESIGNS = [
+  { id: 'panels', n: 'جدولين', hint: 'كل بند وحرفه', best: 'الحالي للميد والفاينال', kinds: ['mid', 'final'] },
+  { id: 'growth', n: 'خطوات النمو', hint: 'وصل لفين من 4 خطوات، ونقطة القوة، والخطوة الجاية. من غير حروف', best: 'الأنسب للميد', kinds: ['mid', 'final', 'all'] },
+  { id: 'journey', n: 'رحلتي', hint: 'محطات الترم، ومكان للمشروع', best: 'الأنسب لفاينال تينز', kinds: ['mid', 'final', 'all'] },
+  { id: 'honor', n: 'شهادة تقدير', hint: 'الاسم كبير والتقدير العام، تتعلّق', best: 'الأنسب للفاينال والختامية', kinds: ['mid', 'final', 'all'] },
+  { id: 'frame', n: 'إطار بسيط', hint: 'التقديرات التلاتة بس', best: 'الحالي للختامية', kinds: ['mid', 'final', 'all'] }
+];
+function certDesignOk(id, kind) { return CERT_DESIGNS.some(function (x) { return x.id === id && x.kinds.indexOf(kind) !== -1; }); }
+function certDesignOf(d, kind) {
+  var a = (((d.vals || {})['*'] || {})[kind] || {}).design, b = ((d.tpl || {}).design || {})[kind];
+  return certDesignOk(a, kind) ? a : certDesignOk(b, kind) ? b : kind === 'all' ? 'frame' : 'panels';
+}
+function certDraw(d, s, kind, design) {
+  var k = design || certDesignOf(d, kind);
+  return k === 'growth' ? certDrawGrowth(d, s, kind) : k === 'journey' ? certDrawJourney(d, s, kind) : k === 'honor' ? certDrawHonor(d, s, kind)
+    : k === 'panels' && s.tab && s.tab[kind] ? certDrawTable(d, s, kind) : certDrawFrame(d, s, kind);
+}
+var CERT_WORDS = { teens: { A: 'متقدم', B: 'جيد', C: 'يتطور', D: 'بداية الرحلة', N: 'لم يُقيَّم', Z: 'لم يظهر بعد' }, dar: { A: 'متقن', B: 'متمكّن', C: 'يتطور', D: 'يتعلّم', N: 'لم يُقيَّم', Z: 'لم يظهر بعد' } }, CERT_STEP = { A: 4, B: 3, C: 2, D: 1 }, CERT_STEP_W = ['Z', 'D', 'C', 'B', 'A'];
+// كل بنود الشهادة: القرآن والمحتوى (الختامية بتاخد بنود الفاينال، ولو مفيش فالميد)
+function certRows(d, s, kind) {
+  var has = function (k) { var t = (s.tab || {})[k]; return t && (Object.keys(t.quran || {}).length || Object.keys(t.content || {}).length); };
+  var k = kind !== 'all' ? kind : has('final') ? 'final' : 'mid', tb = (s.tab || {})[k] || { quran: {}, content: {} }, g = s[kind] || {}, v = ((d.vals || {})[s.code] || {})[kind] || {}, t = d.tpl || CERT_DEF_TPL, st = tb.st || {};
+  // step = الخطوة من 4 من الدرجة نفسها (الحرف بيتحسب من النسبة: 3 من 4 = 75% = C)
+  var step = function (g, k2, l) { var x = (st[g] || {})[k2]; return l === 'N' ? null : x !== undefined ? x : CERT_STEP[l]; };
+  return { quran: [['الحفظ', 'hifz'], ['التجويد', 'tajweed'], ['المعاني', 'maani']].filter(function (q) { return tb.quran[q[1]]; }).map(function (q) { return { n: q[0], v: tb.quran[q[1]], s: step('quran', q[1], tb.quran[q[1]]) }; }),
+    content: ((d.cols || {})[k] || []).map(function (c) { return { n: c.label, v: (tb.content || {})[c.k] || '', s: step('content', c.k, (tb.content || {})[c.k]) }; }).filter(function (c) { return c.v; }),
+    q: g.quran || '', c: g.content || '', o: g.overall || '',
+    extra: (t.extra || []).filter(function (e) { return e.kinds.indexOf(kind) !== -1; }).map(function (e) { return { n: e.label, v: e.type === 'text' ? e.text : (v[e.key] || '') }; }).filter(function (e) { return e.v; }) };
+}
+// نقطة القوة والخطوة الجاية من الدرجات نفسها (لحد بندين)
+function certTips(rows) {
+  var xs = rows.content.concat(rows.quran).filter(function (r) { return r.s !== null && r.s !== undefined && !/^السؤال /.test(r.n); });   // «السؤال الأول» مالوش معنى لولي الأمر
+  if (xs.length < 2) return null;
+  var st = xs.map(function (r) { return r.s; }), hi = Math.max.apply(null, st), lo = Math.min.apply(null, st), pick = function (n) { return xs.filter(function (r) { return r.s === n; }).slice(0, 2).map(function (r) { return r.n; }).join(' • '); };
+  return { up: pick(hi), next: hi === lo ? (lo === 4 ? 'الحفاظ على هذا المستوى' : 'التقدّم خطوة في كل البنود') : pick(lo) };
+}
+// ورقة A4 بالعرض وأدوات الرسم المشتركة
+function certPage(d, s, kind, draw) {
+  var W = 1754, H = 1240, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  var th = CERT_THEME[d.section] || CERT_THEME.teens, x = cv.getContext('2d'), t = d.tpl || CERT_DEF_TPL;
+  var p = { W: W, H: H, x: x, th: th, t: t, F: function (str) { return certFill(str, d, s, kind); }, RQ: '"Aref Ruqaa", ' + CERT_FONT };
+  p.fit = function (txt, size, weight, maxW, fam) { x.font = weight + ' ' + size + 'px ' + (fam || CERT_FONT); while (x.measureText(txt).width > maxW && size > 16) { size -= 2; x.font = weight + ' ' + size + 'px ' + (fam || CERT_FONT); } return size; };
+  p.text = function (txt, px, py, o) { if (!txt) return 0; o = o || {}; var sz = p.fit(txt, o.size || 30, o.w || 700, o.max || W - 200, o.fam); x.fillStyle = o.c || th.ink; x.textAlign = o.a || 'center'; x.textBaseline = o.b || 'alphabetic'; x.direction = o.ltr ? 'ltr' : 'rtl'; x.fillText(txt, px, py); return sz; };
+  // سطرين لو الكلام طويل
+  p.wrap = function (txt, px, py, o) { var sz = p.fit(txt, o.size, o.w || 700, o.max, o.fam), two = Math.min(o.size, Math.floor((o.h || 999) / 2.6)); if (sz >= o.size * 0.8 || sz >= two || txt.indexOf(' ') < 0) { p.text(txt, px, py, o); return 1; }
+    o = Object.assign({}, o, { size: two }); var mid = Math.ceil(txt.length / 2), a = txt.lastIndexOf(' ', mid), b = txt.indexOf(' ', mid), sp = a < 0 ? b : b < 0 ? a : (mid - a <= b - mid ? a : b); p.text(txt.slice(0, sp), px, py - o.size * 0.62, o); p.text(txt.slice(sp + 1), px, py + o.size * 0.62, o); return 2; };
+  p.rr = function (px, py, w, h, r) { x.beginPath(); x.moveTo(px + r, py); x.arcTo(px + w, py, px + w, py + h, r); x.arcTo(px + w, py + h, px, py + h, r); x.arcTo(px, py + h, px, py, r); x.arcTo(px, py, px + w, py, r); x.closePath(); };
+  p.box = function (px, py, w, h, r, fill, stroke, lw) { p.rr(px, py, w, h, r); if (fill) { x.fillStyle = fill; x.fill(); } if (stroke) { x.strokeStyle = stroke; x.lineWidth = lw || 3; x.stroke(); } };
+  p.star = function (cx, cy, r1, r2, n, rot) { x.beginPath(); for (var i = 0; i < n * 2; i++) { var a = (rot || 0) + Math.PI * i / n - Math.PI / 2, r = i % 2 ? r2 : r1; x[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r); } x.closePath(); };
+  p.sign = function (y, cr, cl) { [[cr, t.sig1], [cl, t.sig2]].forEach(function (g) { var l = p.F(g[1].label), n = p.F(g[1].name); if (!l && !n) return; x.strokeStyle = '#94a3ad'; x.lineWidth = 2; x.beginPath(); x.moveTo(g[0] - 170, y); x.lineTo(g[0] + 170, y); x.stroke(); if (l) p.text(l, g[0], y + 38, { size: 27, max: 340, c: '#4a5b67' }); if (n) certSign(x, n, g[0], y - 22, 320); }); };
+  return Promise.all([certFont(), certLogo(th)]).then(function (r) { p.logo = function (cx, y, h) { if (r[1]) x.drawImage(r[1], cx - h * th.ar / 2, y, h * th.ar, h); }; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.direction = 'rtl'; draw(p, x); return cv; });
+}
+// ---- خطوات النمو: تقرير متابعة، كل بند وصل لفين من 4 خطوات
+function certDrawGrowth(d, s, kind) {
+  return certPage(d, s, kind, function (p, x) {
+    var W = p.W, H = p.H, th = p.th, R = certRows(d, s, kind), tips = certTips(R), wd = CERT_WORDS[d.section] || CERT_WORDS.teens, g = x.createLinearGradient(W, 0, 0, 0); g.addColorStop(0, th.c[0]); g.addColorStop(1, th.c[1]);
+    x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); x.lineTo(W, 0); x.lineTo(W, 236); x.quadraticCurveTo(W / 2, 318, 0, 236); x.closePath(); x.fill();
+    var lh = d.section === 'dar' ? 92 : 150, lw = lh * th.ar; p.box(70, 34, lw + 56, lh + 34, 24, '#fff'); p.logo(70 + (lw + 56) / 2, 51, lh);
+    p.text(p.F(p.t.titles[kind]), W - 80, 74, { size: 30, a: 'right', c: '#fff', max: W - 560 }); p.text(s.name, W - 80, 156, { size: 68, w: 900, a: 'right', c: '#fff', max: W - 560 });
+    p.text((p.t.info || []).map(function (i) { var v = p.F(i.value); return v ? (i.label ? p.F(i.label) + ': ' : '') + v : ''; }).filter(Boolean).join('   •   '), W - 80, 210, { size: 26, a: 'right', c: '#fff', max: W - 560 });
+    var y0 = 336, foot = H - 176, extra = [R.extra.map(function (e) { return e.n + ': ' + e.v; }).join('   •   '), p.F(p.t.note)].filter(Boolean), tipsH = tips ? 118 : 0, exH = extra.length * 44, avail = foot - y0 - tipsH - exH - 70;
+    var cards = [{ t: (p.t.tables || CERT_DEF_TPL.tables).content, rows: R.content }, { t: (p.t.tables || CERT_DEF_TPL.tables).quran, rows: R.quran }].filter(function (c) { return c.rows.length; });
+    var gap = 44, tot = W - 140, wide = cards.length === 2 ? [(tot - gap) * 0.56, (tot - gap) * 0.44] : [Math.min(tot, 1080)], right = cards.length === 2 ? W - 70 : (W + wide[0]) / 2, mx = Math.max.apply(null, cards.map(function (c) { return c.rows.length; }).concat([1])), rh = Math.min(112, (avail - 84) / mx), ch = 84 + rh * mx;
+    cards.forEach(function (c, ci) { var w = wide[ci], x0 = right - w; right = x0 - gap; p.box(x0, y0, w, ch, 28, '#f4fafd');
+      p.text(p.F(c.t), x0 + w - 34, y0 + 54, { size: 32, w: 900, a: 'right', c: th.title, max: w - 68 });
+      var h2 = (ch - 84) / c.rows.length;
+      c.rows.forEach(function (r, i) { var cy = y0 + 76 + h2 * i + h2 / 2, n = r.s || 0, barW = w * 0.36, seg = (barW - 24) / 4, bx = x0 + 176; if (i) { x.strokeStyle = '#dcebf3'; x.lineWidth = 2; x.beginPath(); x.moveTo(x0 + 34, cy - h2 / 2); x.lineTo(x0 + w - 34, cy - h2 / 2); x.stroke(); }
+        p.wrap(r.n, x0 + w - 34, cy, { size: 28, a: 'right', b: 'middle', max: w - barW - 176 - 70, h: h2 });
+        for (var k = 0; k < 4; k++) p.box(bx + barW - (k + 1) * seg - k * 8, cy - 11, seg, 22, 11, k < n ? th.c[2] : '#dde8ee');
+        p.text(r.s === null || r.s === undefined ? wd.N : wd[CERT_STEP_W[r.s]], x0 + 94, cy + 2, { size: 24, b: 'middle', max: 130, c: n ? th.ink : '#7b8a94' }); }); });
+    var y = y0 + ch + 32;
+    if (tips) { var tw = (tot - gap) / 2; [[W - 70 - tw, 'أبرز نقطة قوة', tips.up, '#f3f7d6'], [70, 'الخطوة القادمة', tips.next, '#fff3cf']].forEach(function (q, i) { p.box(q[0], y, tw, 98, 26, q[3]); var ix = q[0] + tw - 54; x.fillStyle = i ? th.c[3] : th.c[2];
+        if (i) { x.beginPath(); x.moveTo(ix - 24, y + 49); x.lineTo(ix + 2, y + 25); x.lineTo(ix + 2, y + 40); x.lineTo(ix + 24, y + 40); x.lineTo(ix + 24, y + 58); x.lineTo(ix + 2, y + 58); x.lineTo(ix + 2, y + 73); x.closePath(); x.fill(); } else { p.star(ix, y + 50, 27, 12, 5); x.fill(); }
+        p.text(q[1], q[0] + tw - 100, y + 38, { size: 24, a: 'right', c: '#5c6b75', max: tw - 140 }); p.text(q[2], q[0] + tw - 100, y + 78, { size: 32, w: 900, a: 'right', max: tw - 140 }); }); y += tipsH; }
+    extra.forEach(function (e) { p.text(e, W / 2, y + 30, { size: 28, max: tot }); y += 44; });
+    p.sign(H - 92, W - 300, 300); p.text([wd.D, wd.C, wd.B, wd.A].join('  ←  '), W / 2, H - 58, { size: 24, w: 400, c: '#6a7a85' });
+  });
+}
+// ---- رحلتي: بنود المحتوى محطات على الطريق، والقرآن والمشروع تحت
+function certDrawJourney(d, s, kind) {
+  return certPage(d, s, kind, function (p, x) {
+    var W = p.W, H = p.H, th = p.th, R = certRows(d, s, kind), st = R.content.length ? R.content.slice(0, 6) : R.quran, g = x.createLinearGradient(0, 0, 0, 820);
+    g.addColorStop(0, '#d9f1fc'); g.addColorStop(1, '#ffffff'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    [[th.c[1], 0.22, 640, 90, 0], [th.c[2], 0.28, 700, 70, 2.1], [th.c[2], 0.3, 772, 46, 4]].forEach(function (h) { x.save(); x.globalAlpha = h[1]; x.fillStyle = h[0]; x.beginPath(); x.moveTo(0, H); for (var i = 0; i <= W + 20; i += 20) x.lineTo(i, h[2] - Math.sin(i / W * Math.PI * 2 + h[4]) * h[3]); x.lineTo(W + 20, H); x.closePath(); x.fill(); x.restore(); });
+    p.logo(170, 40, d.section === 'dar' ? 80 : 150);
+    p.text(p.F(p.t.titles[kind]), W / 2, 84, { size: 32, c: '#46606f', max: W - 640 }); p.text('رحلة ' + s.name, W / 2, 196, { size: 92, c: th.title, fam: p.RQ, max: W - 520 });
+    p.text((p.t.info || []).map(function (i) { var v = p.F(i.value); return v ? (i.label ? p.F(i.label) + ': ' : '') + v : ''; }).filter(Boolean).join('   •   '), W / 2, 256, { size: 26, w: 400, c: '#46606f', max: W - 640 });
+    // الطريق من اليمين للشمال
+    var n = st.length + 1, X0 = W - 150, X1 = 170, py = function (px) { return 545 + Math.sin((X0 - px) / (X0 - X1) * Math.PI * 2.4 + 0.5) * 74; }, line = function (w, c, dash) { x.strokeStyle = c; x.lineWidth = w; x.lineCap = 'round'; x.setLineDash(dash || []); x.beginPath(); for (var px = W + 40; px >= X1; px -= 12) x[px === W + 40 ? 'moveTo' : 'lineTo'](px, py(px)); x.stroke(); x.setLineDash([]); };
+    line(64, '#ffffff'); line(48, '#5b7282'); line(5, '#ffffff', [26, 24]);
+    st.forEach(function (r, i) { var cx = X0 - 40 - (X0 - X1 - 40) * i / (n - 1), cy = py(cx), up = i % 2 === 1, col = CERT_GCOL[r.v] || '#888', sw = Math.min(290, (X0 - X1) / (n - 1) * 1.45);
+      x.beginPath(); x.arc(cx, cy, 58, 0, Math.PI * 2); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 9; x.strokeStyle = col; x.stroke(); p.text(r.v, cx, cy + 4, { size: 58, w: 900, b: 'middle', c: col, ltr: true });
+      p.wrap(r.n, cx, up ? cy - 98 : cy + 98, { size: 28, w: 900, b: 'middle', max: sw }); });
+    var ex = X1, ey = py(X1); p.star(ex, ey, 104, 76, 12); x.fillStyle = '#fff'; x.fill(); p.star(ex, ey, 94, 68, 12); x.fillStyle = th.c[3]; x.fill(); p.text(R.o || '—', ex, ey + 4, { size: 74, w: 900, b: 'middle', ltr: true }); p.text('التقدير العام', ex + 4, ey + 136, { size: 28, w: 900 });
+    // القرآن + المشروع / الخانات الزيادة
+    var by = 800, bh = 196, note = p.F(p.t.note), pr = R.extra, two = pr.length > 0, q = R.content.length ? R.quran.concat(R.q ? [{ n: 'التقدير', v: R.q }] : []) : [], w1 = two ? 760 : 1000, bx = two ? W - 90 - w1 : (W - w1) / 2;
+    if (q.length) { p.box(bx, by, w1, bh, 28, '#ffffff'); p.text(p.F((p.t.tables || CERT_DEF_TPL.tables).quran), bx + w1 / 2, by + 48, { size: 30, w: 900, c: th.title }); q.forEach(function (r, i) { var cw = w1 / q.length, cx = bx + w1 - cw * (i + 0.5); p.text(r.n, cx, by + 94, { size: 26, c: '#46606f', max: cw - 16 }); p.text(r.v, cx, by + 160, { size: 54, w: 900, c: CERT_GCOL[r.v] || '#888', ltr: true }); }); }
+    if (two) { var pw = q.length ? W - 180 - w1 - 34 : 1000, px0 = q.length ? 90 : (W - pw) / 2, hh = bh / pr.length; p.box(px0, by, pw, bh, 28, th.title); pr.forEach(function (e, i) { var cy = by + hh * (i + 0.5); x.font = '700 28px ' + CERT_FONT; var lab = e.n + ':', lwd = Math.min(x.measureText(lab).width, pw * 0.4); p.text(lab, px0 + pw - 34, cy + 2, { size: 28, a: 'right', b: 'middle', c: '#dff3fd', max: pw * 0.4 }); p.text(e.v, px0 + pw - 50 - lwd, cy + 2, { size: 34, w: 900, a: 'right', b: 'middle', c: '#fff', max: pw - 84 - lwd }); }); }
+    if (note) p.text(note, W / 2, by + bh + 46, { size: 28, max: W - 240 });
+    p.sign(H - 84, W - 300, 300);
+  });
+}
+// ---- شهادة تقدير: إطار نجوم ثُمانية، الاسم بخط الرقعة، وختم التقدير العام
+function certDrawHonor(d, s, kind) {
+  return certPage(d, s, kind, function (p, x) {
+    var W = p.W, H = p.H, th = p.th, R = certRows(d, s, kind), b = 62, g8 = function (cx, cy, r, c) { x.fillStyle = c; x.fillRect(cx - r, cy - r, r * 2, r * 2); x.save(); x.translate(cx, cy); x.rotate(Math.PI / 4); x.fillRect(-r, -r, r * 2, r * 2); x.restore(); };
+    x.fillStyle = '#fffdf6'; x.fillRect(0, 0, W, H); x.fillStyle = th.ink; x.fillRect(0, 0, W, b); x.fillRect(0, H - b, W, b); x.fillRect(0, 0, b, H); x.fillRect(W - b, 0, b, H);
+    var nx = 28, ny = 20, i, dx = (W - b) / nx, dy = (H - b) / ny, dot = function (cx, cy, k) { g8(cx, cy, 13, k % 2 ? th.c[1] : th.c[3]); x.fillStyle = th.ink; x.beginPath(); x.arc(cx, cy, 6, 0, Math.PI * 2); x.fill(); };
+    for (i = 0; i <= nx; i++) { dot(b / 2 + dx * i, b / 2, i); dot(b / 2 + dx * i, H - b / 2, i); } for (i = 1; i < ny; i++) { dot(b / 2, b / 2 + dy * i, i); dot(W - b / 2, b / 2 + dy * i, i); }
+    x.strokeStyle = th.c[3]; x.lineWidth = 5; x.strokeRect(b + 20, b + 20, W - 2 * b - 40, H - 2 * b - 40); x.strokeStyle = th.c[0]; x.lineWidth = 2; x.strokeRect(b + 32, b + 32, W - 2 * b - 64, H - 2 * b - 64);
+    [[b + 26, b + 26], [W - b - 26, b + 26], [b + 26, H - b - 26], [W - b - 26, H - b - 26]].forEach(function (c) { g8(c[0], c[1], 30, '#fffdf6'); g8(c[0], c[1], 24, th.c[0]); g8(c[0], c[1], 12, th.c[3]); });
+    var dar = d.section === 'dar', lh = dar ? 104 : 164; p.logo(W / 2, 118, lh); var y = 118 + lh, sub = kind === 'all' ? '' : p.F(p.t.titles[kind]), note = p.F(p.t.note);
+    p.text(kind === 'all' ? p.F(p.t.titles.all) : 'شهادة تقدير', W / 2, y + 122, { size: 104, c: th.title, fam: p.RQ, max: 1100 }); y += 122; if (sub) { p.text(sub, W / 2, y + 62, { size: 30, c: '#5c6b75', max: 1200 }); y += 50; }
+    p.text(p.F(p.t.intro), W / 2, y + 84, { size: 34, w: 400 }); p.text(s.name, W / 2, y + 222, { size: 118, c: th.ink, fam: p.RQ, max: 1240 }); y += 272;
+    x.strokeStyle = th.c[3]; x.lineWidth = 4; x.beginPath(); x.moveTo(W / 2 - 360, y); x.lineTo(W / 2 - 34, y); x.moveTo(W / 2 + 34, y); x.lineTo(W / 2 + 360, y); x.stroke(); g8(W / 2, y, 11, th.c[0]);
+    p.text(p.F(p.t.line), W / 2, y + 60, { size: 34, w: 400, max: 1240 }); y += 58; if (R.extra.length || note) { p.text(R.extra.map(function (e) { return e.n + ': ' + e.v; }).join('   •   ') || note, W / 2, y + 54, { size: 30, c: th.title, max: 1240 }); }
+    // الختم في النص، والقرآن والمحتوى حواليه، والتوقيعات على الجنبين
+    var sy = H - 252, cx = W / 2; x.fillStyle = th.c[0]; [[-1], [1]].forEach(function (q) { x.beginPath(); x.moveTo(cx + q[0] * 14, sy + 50); x.lineTo(cx + q[0] * 74, sy + 40); x.lineTo(cx + q[0] * 92, sy + 146); x.lineTo(cx + q[0] * 58, sy + 126); x.lineTo(cx + q[0] * 34, sy + 156); x.closePath(); x.fill(); });
+    p.star(cx, sy, 104, 88, 20); x.fillStyle = th.c[3]; x.fill(); x.beginPath(); x.arc(cx, sy, 76, 0, Math.PI * 2); x.fillStyle = '#fffdf6'; x.fill(); x.lineWidth = 3; x.strokeStyle = th.c[0]; x.stroke();
+    p.text(R.o || '—', cx, sy + 14, { size: 68, w: 900, b: 'middle', ltr: true }); p.text('التقدير العام', cx, sy - 36, { size: 18, c: '#4a5b67' });
+    [[cx + 218, 'القرآن الكريم', R.q], [cx - 218, (p.t.boxes || CERT_DEF_TPL.boxes)[1].label, R.c]].forEach(function (q) { if (!q[2]) return; p.text(q[1], q[0], sy - 22, { size: 27, c: '#4a5b67', max: 200 }); p.text(q[2], q[0], sy + 40, { size: 56, w: 900, c: CERT_GCOL[q[2]] || '#888', ltr: true }); });
+    p.sign(H - 176, W - 330, 330);
+  });
+}
+// طالب تجريبي للمعاينة لو لسه مفيش درجات
+function certDemo(d) {
+  var GR = ['A', 'B', 'A', 'C', 'A', 'B'], ct = {}, g = { quran: 'A', content: 'A', overall: 'A' }, q = d.section === 'dar' ? { hifz: 'A', tajweed: 'B', overall: 'A' } : { hifz: 'A', tajweed: 'B', maani: 'A', overall: 'A' };
+  ['mid', 'final'].forEach(function (k) { ((d.cols || {})[k] || []).forEach(function (c, i) { ct[c.k] = GR[i % GR.length]; }); });
+  var tb = { quran: q, content: ct, contentOverall: 'A', noMaani: d.section === 'dar' }; return { code: '', name: 'اسم الطالب', g: d.girls, mid: g, final: g, all: g, det: {}, tab: { mid: tb, final: tb } };
+}
+// شريط الأشكال: صورة صغيرة لكل شكل بنفس بيانات الطالب
+function certPickHTML(kind, cur) {
+  return '<div class="cdz">' + CERT_DESIGNS.filter(function (x) { return x.kinds.indexOf(kind) !== -1; }).map(function (x) {
+    return '<button type="button" data-cds="' + x.id + '"' + (x.id === cur ? ' class="on"' : '') + '><span class="th"></span><b>' + esc(x.n) + '</b><small>' + esc(x.hint) + '</small><span class="pill c">' + esc(x.best) + '</span></button>'; }).join('') + '</div>';
+}
+function certThumbs(root, d, s, kind) {
+  var bs = [].slice.call(root.querySelectorAll('[data-cds]')), next = function () { var b = bs.shift(); if (!b || !document.body.contains(b)) return; certDraw(d, s, kind, b.dataset.cds).then(function (cv) {
+    var c = document.createElement('canvas'); c.width = 480; c.height = 339; var x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(cv, 0, 0, 480, 339); b.querySelector('.th').innerHTML = '<img alt="" src="' + c.toDataURL('image/jpeg', 0.85) + '">'; setTimeout(next, 0); }, next); }; next();
 }
 
 // ---------- PDF (صفحة A4 بالعرض فيها صورة الشهادة) ----------
@@ -3941,9 +4085,10 @@ function certTplEdit(section) {
         '<div class="row"><div class="f"><label class="lb">التوقيع الشمال — الوظيفة:</label>' + inp('sig2.label', t.sig2.label) + '</div><div class="f"><label class="lb">الاسم:</label>' + inp('sig2.name', t.sig2.name) + '</div></div>' +
         '<div class="f"><label class="lb">السطر اللي في النص تحت:</label>' + inp('footer', t.footer) + '</div></div>';
       h += '<div class="panel"><div class="chips">' + ['mid', 'final', 'all'].map(function (k) { return '<button type="button" class="chip' + (k === kind ? ' on' : '') + '" data-pk="' + k + '">' + CERT_KIND_AR[k] + '</button>'; }).join('') + '</div>' +
-        '<div id="tp-pv" class="sub">بتترسم…</div><div class="row" style="margin-top:8px"><button class="btn" type="button" id="tp-save">حفظ ✅</button><button class="btn ghost" type="button" id="tp-reset">↩️ رجوع للأصلي</button></div></div>';
-      main(h); preview();
+        '<h3>🎨 الشكل</h3><div class="sub">ده الأصلي للقسم كله. المنسق يقدر يختار شكل تاني لمجموعته من صفحتها.</div><div id="tp-dz"></div><div id="tp-pv" class="sub">بتترسم…</div><div class="row" style="margin-top:8px"><button class="btn" type="button" id="tp-save">حفظ ✅</button><button class="btn ghost" type="button" id="tp-reset">↩️ رجوع للأصلي</button></div></div>';
+      main(h); strip(); preview();
     };
+    var strip = function () { $('tp-dz').innerHTML = certPickHTML(kind, certDesignOf(sample, kind)); certThumbs($('tp-dz'), sample, stu, kind); };   // v7.5
     var preview = function () { clearTimeout(timer); timer = setTimeout(function () {
       certDraw(sample, stu, kind).then(function (cv) { if ($('tp-pv')) $('tp-pv').innerHTML = '<img src="' + cv.toDataURL('image/jpeg', 0.8) + '" style="width:100%;border:1px solid var(--ln);border-radius:8px" alt="معاينة">'; }); }, 250); };
     var setPath = function (path, v) { var p = path.split('.'), o = t; for (var i = 0; i < p.length - 1; i++) o = o[p[i]]; o[p[p.length - 1]] = v; };
@@ -3959,7 +4104,8 @@ function certTplEdit(section) {
       if (e.target.closest('[data-b]')) { certHome(); return; }
       if (e.target.closest('[data-xa]')) { t.extra.push({ label: '', type: 'student', text: '', kinds: ['mid', 'final', 'all'] }); draw(); return; }
       if ((b = e.target.closest('[data-xd]'))) { t.extra.splice(Number(b.dataset.xd), 1); draw(); return; }
-      if ((b = e.target.closest('[data-pk]'))) { kind = b.dataset.pk; [].forEach.call(mm.querySelectorAll('[data-pk]'), function (c) { c.classList.toggle('on', c === b); }); preview(); return; }
+      if ((b = e.target.closest('[data-pk]'))) { kind = b.dataset.pk; [].forEach.call(mm.querySelectorAll('[data-pk]'), function (c) { c.classList.toggle('on', c === b); }); strip(); preview(); return; }
+      if ((b = e.target.closest('[data-cds]'))) { t.design = t.design || {}; t.design[kind] = b.dataset.cds; [].forEach.call(b.parentNode.children, function (c) { c.classList.toggle('on', c === b); }); preview(); return; }
       if (e.target.id === 'tp-save' || e.target.id === 'tp-reset') { var btn = e.target, reset = btn.id === 'tp-reset'; busy(btn, '…');
         call('certTplSave', [ME.code, section, reset ? null : t], function (res) { busy(btn); Sound.play('ok'); toast(reset ? 'رجعت للأصلي ✅' : 'اتحفظ ✅'); t = res.tpl; sample.tpl = t; draw(); }, function (er) { busy(btn); failed(er); }); }
     };
@@ -3970,7 +4116,8 @@ function certClass(cls) {
   call('certData', [ME.code, cls], function (d) {
     var kind = ST.certKind || 'mid';
     var fields = function () { return (d.tpl.extra || []).filter(function (x) { return x.type === 'student' && x.kinds.indexOf(kind) !== -1; }); };
-    var val = function (s, k) { return (((d.vals || {})[s.code] || {})[kind] || {})[k] || ''; };
+    var val = function (s, k) { return (((d.vals || {})[s.code] || {})[kind] || {})[k] || ''; }, sel = '';
+    var model = function () { return d.students.filter(function (s) { return certHas(s, kind); })[0] || certDemo(d); };
     var draw = function () {
       var ready = d.students.filter(function (s) { return certHas(s, kind); }).length, fs = fields();
       var h = '<button class="back" type="button" data-b="1">→ رجوع</button><div class="panel"><h3>📜 ' + esc(d.cls) + '</h3><div class="sub">' + esc(d.program) + ' • ' + esc(d.term) + (d.year ? ' • ' + esc(d.year) : '') + '</div>' +
@@ -3983,13 +4130,14 @@ function certClass(cls) {
         '<button class="btn" type="button" data-zip="1"' + (ready ? '' : ' disabled') + '>⬇️ كل شهادات ' + CERT_KINDS[kind].short + ' (' + ready + ' ملف في ZIP)</button>' +
         '<button class="btn sec" type="button" data-mail="1" style="margin-top:6px"' + (ready ? '' : ' disabled') + '>📧 تجهيز الإرسال (' + d.students.filter(function (s) { return certHas(s, kind) && s.pemail; }).length + ' من ' + ready + ' ليهم إيميل)</button>' +
         (kind !== 'all' ? '<button class="btn ghost" type="button" data-guide="1" style="margin-top:6px"' + (d.sources[kind] ? '' : ' disabled') + '>📘 «كيف قيّمنا؟» — ورقة عامة لأولياء الأمور (PDF)</button><div class="sub" style="margin-top:2px">ورقة واحدة للمجموعة كلها: بنود التقييم ومعنى كل مستوى ودرجات القرآن والتقديرات — بتتعمل من التقييم نفسه، وبتتحط تلقائي في ملف الإرسال.</div>' : '') + '</div>';
+      h += '<div class="panel" id="cert-dz"><h3>🎨 شكل شهادة ' + CERT_KINDS[kind].short + '</h3><div class="sub">اضغط على شكل تشوفه كبير، وبعدين اعتمده. الدرجات نفسها، الشكل بس اللي بيتغيّر.</div>' + certPickHTML(kind, certDesignOf(d, kind)) + '<div id="cert-dp"></div></div>';   // v7.5
       h += '<div class="panel"><div class="tw"><table><thead><tr><th style="text-align:right">الطالب</th><th>القرآن</th><th>المنهج</th><th>العام</th>' + fs.map(function (f) { return '<th>' + esc(f.label) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         d.students.map(function (s, i) { var g = s[kind], okk = certHas(s, kind);
           return '<tr><td style="text-align:right;white-space:normal">' + esc(s.name) + '<div style="margin-top:4px">' + (okk ? '<button class="btn sm ghost" type="button" data-pv="' + i + '" style="width:auto;padding:3px 8px">👁️</button> <button class="btn sm" type="button" data-dl="' + i + '" style="width:auto;padding:3px 8px">⬇️ PDF</button>' : '<small style="color:var(--m)">' + (g && g.none ? 'غاب — مالوش شهادة لحد ما يمتحن' : 'لسه') + '</small>') + '</div></td><td>' + esc(g.quran || '—') + '</td><td>' + esc(g.content || '—') + '</td><td><b>' + esc(g.overall || '—') + '</b></td>' +
             fs.map(function (f) { return '<td><input type="text" data-xv="' + esc(s.code) + '|' + esc(f.key) + '" value="' + esc(val(s, f.key)) + '" list="cert-gr" style="min-width:60px;padding:6px"></td>'; }).join('') + '</tr>'; }).join('') +
         '</tbody></table></div>' + (fs.length ? '<datalist id="cert-gr"><option value="A"><option value="B"><option value="C"><option value="D"></datalist><button class="btn sec" type="button" id="xv-save" style="margin-top:8px">💾 حفظ الخانات (' + fs.map(function (f) { return f.label; }).join('، ') + ')</button>' : '') +
         '</div><div id="cert-pv"></div>';
-      main(h);
+      main(h); certThumbs($('cert-dz'), d, model(), kind);
     };
     draw();
     var mm = $('main'), dirty = {};
@@ -3997,6 +4145,11 @@ function certClass(cls) {
     mm.onclick = function (e) { var b;
       if (e.target.closest('[data-b]')) { certHome(); return; }
       if ((b = e.target.closest('[data-ck]'))) { kind = ST.certKind = b.dataset.ck; dirty = {}; draw(); return; }
+      if ((b = e.target.closest('[data-cds]'))) { sel = b.dataset.cds; Sound.play('tap'); var sm = model();   // v7.5
+        $('cert-dp').innerHTML = '<div class="sub">بتترسم…</div>'; certDraw(d, sm, kind, sel).then(function (cv) { $('cert-dp').innerHTML = '<img src="' + cv.toDataURL('image/jpeg', 0.85) + '" style="width:100%;border:1px solid var(--ln);border-radius:8px" alt="معاينة الشكل">' +
+          (sel === certDesignOf(d, kind) ? '<div class="sub">ده الشكل المستخدم دلوقتي للمجموعة.</div>' : '') + '<div class="row" style="margin-top:8px"><button class="btn" type="button" data-cdo="one">اعتمده للمجموعة دي ✅</button><button class="btn sec" type="button" data-cdo="all">لكل مجموعاتي</button></div>'; }); return; }
+      if ((b = e.target.closest('[data-cdo]'))) { var allC = b.dataset.cdo === 'all'; if (allC && !confirm('شكل شهادة ' + CERT_KINDS[kind].short + ' هيتغيّر لكل مجموعاتك في ' + d.program + '. تمام؟')) return; busy(b, '…');
+        call('certDesignSave', [ME.code, d.cls, kind, sel, allC], function (r) { var v = d.vals['*'] = d.vals['*'] || {}; (v[kind] = v[kind] || {}).design = sel; Sound.play('ok'); toast('اتحفظ الشكل ✅' + (allC ? ' لـ ' + r.count + ' مجموعة' : '')); keepScroll(draw); }, function (er) { busy(b); failed(er); }); return; }
       if (e.target.id === 'cert-date-save' || e.target.id === 'cert-date-auto') { var db = e.target, dv = db.id === 'cert-date-auto' ? '' : $('cert-date').value; busy(db, '…');   // v5.27
         call('certDateSave', [ME.code, d.cls, kind, dv], function () { d.dateSet = d.dateSet || {}; d.dateSet[kind] = dv; d.dates[kind] = dv || (d.dateAuto || {})[kind] || ''; Sound.play('ok'); toast('اتحفظ التاريخ ✅'); draw(); }, function (er) { busy(db); failed(er); }); return; }
       if (e.target.id === 'xv-save') { var btn = e.target, rows = Object.keys(dirty).map(function (k) { var p = k.split('|'); return { student: p[0], field: p[1], value: dirty[k] }; }); busy(btn, '…');
