@@ -829,7 +829,12 @@ function saveUser_(u, p) {
     if (cur && cur.name === u.name && (roleAr !== 'أدمن' || p.active === false))
       throw new Error('ما ينفعش تشيل صلاحية الأدمن عن حسابك أو توقفه');
     let code = cur ? cur.code : '';
-    if (p.newCode || !code) code = newCode_(used);
+    const own = str_(p.code);   // hr-2.1: كود من اختيار الأدمن (نفس كود تينز ودار مثلًا)
+    if (own && own !== code) {
+      if (!/^[A-Za-z0-9\u0621-\u064A][^\s]{7,19}$/.test(own)) throw new Error('كود الدخول من 8 لـ 20 حرف أو رقم، من غير مسافات');
+      if (used[own]) throw new Error('الكود ده مستخدم لحد تاني — اختار غيره');
+      code = own;
+    } else if (p.newCode || !code) code = newCode_(used);
     const row = [name, code, roleAr, str_(p.dept) || ALL, str_(p.branch) || ALL, p.active === false ? 'لا' : 'نعم', email];
     const rn = cur ? cur.n : sh.getLastRow() + 1;
     sh.getRange(rn, U.code + 1).setNumberFormat('@');

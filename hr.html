@@ -105,7 +105,7 @@
   <img class="login-logo" src="logo-dar.svg" alt="دار مشكاة">
   <h2 style="margin:0;color:var(--ink)">حضور المربين</h2>
   <div class="muted">دار مشكاة • مشكاة Teens</div>
-  <input id="code" type="password" inputmode="numeric" autocomplete="off" placeholder="الكود">
+  <input id="code" type="password" autocomplete="off" autocapitalize="none" placeholder="الكود">
   <button class="pri" style="width:100%" onclick="login()">دخول</button>
   <div id="loginErr" class="muted" style="color:var(--X);margin-top:8px"></div>
 </div>
@@ -331,7 +331,9 @@
       <label>الإيميل<input id="umEmail" type="email" style="direction:ltr"></label>
       <label>الحالة<select id="umActive"><option value="1">نشط</option><option value="0">متوقف</option></select></label>
     </div>
-    <label style="flex-direction:row;align-items:center;gap:6px;margin-top:10px" id="umNewCodeWrap"><input type="checkbox" id="umNewCode"> اعمل كود جديد (القديم هيبطل)</label>
+    <label style="margin-top:10px">🔑 كود الدخول<input id="umCode" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="20" style="direction:ltr"></label>
+    <div class="muted" style="margin-top:4px" id="umCodeHint"></div>
+    <label style="flex-direction:row;align-items:center;gap:6px;margin-top:10px" id="umNewCodeWrap"><input type="checkbox" id="umNewCode"> اعمل كود عشوائي جديد (القديم هيبطل)</label>
     <div class="muted" style="margin-top:6px">المنسق بيسجّل للقسم والفرع بتوعه بس. الـ HR والمدير بيشوفوا بس. «الكل» = كل الأقسام أو الفروع.</div>
     <div class="bar" style="justify-content:flex-end;margin-top:14px">
       <button class="ghost" onclick="$('userModal').classList.add('hide')">إلغاء</button>
@@ -982,20 +984,24 @@ function editUser(i){
   $('umEmail').value = u ? u.email : '';
   $('umActive').value = !u || u.active ? '1' : '0';
   $('umNewCode').checked = false;
+  $('umCode').value = ''; $('umCode').placeholder = u ? 'سيبها فاضية لو مش هتغيّره' : 'سيبها فاضية والنظام يعمل كود';
+  $('umCodeHint').textContent = 'من 8 لـ 20 حرف أو رقم. ينفع يبقى نفس كودك في تينز ودار.';
   $('umNewCodeWrap').classList.toggle('hide', !u);
   $('userModal').classList.remove('hide');
 }
 async function saveUser(){
   const p = {n: editingUser ? editingUser.n : 0, name:$('umName').value, role:$('umRole').value, dept:$('umDept').value,
-    branch:$('umBranch').value, email:$('umEmail').value.trim(), active: $('umActive').value === '1', newCode: $('umNewCode').checked};
+    branch:$('umBranch').value, email:$('umEmail').value.trim(), active: $('umActive').value === '1', newCode: $('umNewCode').checked, code: $('umCode').value.trim()};
+  if(p.code && p.code.length < 8){ toast('الكود لازم 8 حروف أو أرقام على الأقل', true); return; }
   try{
     const res = await call('saveUser', p);
     A.users = res.users; renderUsers();
     $('userModal').classList.add('hide');
     if(res.saved.self && res.saved.code !== CODE){ CODE = res.saved.code; try{ localStorage.setItem(KEY, CODE); }catch(e){} }
     const u = A.users.find(x => x.name === res.saved.name);
+    if(res.saved.self){ toast('اتحفظ ✅' + (p.code ? ' الكود الجديد شغال من دلوقتي' : '')); return; }
     toast('اتحفظ. كود ' + res.saved.name + ': ' + res.saved.code);
-    if(!editingUser || p.newCode) copyText(shareMsg(u));
+    if(!editingUser || p.newCode || p.code) copyText(shareMsg(u));
   }catch(e){ toast(e.message, true); }
 }
 function renderTerms(){
