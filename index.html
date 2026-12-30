@@ -194,7 +194,7 @@ document.addEventListener('click', function (e) { if (e.target.closest('[data-go
 // النسخة دي بتتمسح عند الخروج، وبعد 12 ساعة، وبعد أي حفظ/تعديل (علشان ما تشوفش حاجة قديمة بعد ما عدّلت).
 var SWR = { login: 1, followDashboard: 1, asmtHome: 1, certClasses: 1, quranHome: 1, progress: 1, coordBoard: 1, qualityBoard: 1, casesHome: 1, meetHome: 1, myTodo: 1, followClass: 1, myWarns: 1, myMeetings: 1, myQuranEvals: 1, classSubs: 1, classWarns: 1 };
 var SWR_TTL = 12 * 3600 * 1000, SWR_PFX = SITE === 'dar' ? 'mkd_c|' : SITE === 'online' ? 'mko_c|' : 'mk_c|', NAV = 0, TIMES = {};
-var WRITE_RE = /^(desk(Save|Enroll|Fee|Pay|Class)|approveCoach|mergeStudents|apolDetails|subEvalSave|cfgSave|coachSurveySave|parentSurveySave|save|set|add|cancel|correct|ack|assign|move|rename|request|update|adminSave|adminSet|asmtSave|asmtScore|asmtSetStatus|caseSave|caseFollow|caseClose|caseMgmt|certDateSave|certTplSave|certValsSave|meetSave|qformSave|qualityNote|parentEmailsBulk|followSetTask|asmtMinZero|correctEval|split(Save|Cancel)|session(Delete|Restore)|kpi(Weights|ItemSave|Mark))/;
+var WRITE_RE = /^(desk(Save|Enroll|Fee|Pay|Class)|approveCoach|mergeStudents|apolDetails|subEvalSave|cfgSave|coachSurveySave|parentSurveySave|save|set|add|cancel|correct|ack|assign|move|rename|request|update|adminSave|adminSet|asmtSave|asmtScore|asmtSetStatus|caseSave|caseFollow|caseClose|caseMgmt|certDateSave|certTplSave|certValsSave|meetSave|qformSave|qualityNote|parentEmailsBulk|followSetTask|asmtMinZero|correctEval|split(Save|Cancel)|session(Delete|Restore)|kpi(Weights|ItemSave|Mark)|holiday(Save|Undo))/;
 document.addEventListener('input', function () { NAV++; }, true);
 document.addEventListener('click', function (e) { if (!e.target.closest('#swr-bar')) NAV++; }, true);
 function swrKey(fn, args) { return SWR_PFX + fn + '|' + JSON.stringify(args); }
@@ -319,7 +319,8 @@ function extraHTML() {
 function kidsN(n) { return n === 1 ? 'طفل واحد' : n === 2 ? 'طفلين' : n + (n > 10 ? ' طفل' : ' أطفال'); }
 function coachHome() {
   var cs = ME.classes;
-  main('<div id="extra">' + extraHTML() + '</div><div class="panel"><h3>📋 مجموعاتي</h3>' + (cs.length ? cs.map(function (c) {
+  var drs = drList();
+  main(drBox() + '<div id="extra">' + extraHTML() + '</div><div class="panel"><h3>📋 مجموعاتي</h3>' + (cs.length ? cs.map(function (c) {
       return '<div class="cls ok" data-cls="' + esc(c.name) + '"><h4>' + esc(c.name) + '</h4><div class="m">' + esc(c.program) + ' • ' + esc(c.level || '') + ((c.mates || []).length ? ' • 👥 معاك: <b>' + esc(c.mates.join('، ')) + '</b>' : '') +
         (c.hasTerm ? ' • ' + esc(c.term) : ' • <span class="pill wait">مفيش ترم حالي</span>') + '</div></div>';
     }).join('') : '<div class="empty">مفيش مجموعات مسجلة باسمك.</div>') +
@@ -328,6 +329,7 @@ function coachHome() {
   loadTodo();
   call('myExtra', [ME.code], function (x) { ME.subs = x.subs; ME.joins = x.joins; if ($('extra')) $('extra').innerHTML = extraHTML(); }, function () {});   // v7.1
   $('main').onclick = function (e) {
+    var dr = e.target.closest('[data-dro]'); if (dr) { Sound.play('tap'); drOpen(drs[Number(dr.dataset.dro)]); return; }   // v7.3
     var c = e.target.closest('[data-cls]'); if (c) { Sound.play('tap'); openSession(c.dataset.cls, c.dataset.n ? Number(c.dataset.n) : null, c.dataset.sub === '1'); return; }
     if (e.target.id === 'myq-btn') { myQuranEvals(); return; }
     if (e.target.id === 'weak-btn') { caseListView('weak', 'open', coachHome); return; }   // v6.4
@@ -346,13 +348,50 @@ function coachHome() {
   };
 }
 
+// ======================================================================
+//   v7.3: 💾 اللي المربي بيكتبه بيتحفظ على جهازه أول بأول لحد ما يحفظ على السيستم
+//   - الحلقة، التقييم (الميد/الفاينال)، وامتحان دار. لو الصفحة قفلت أو النت قطع، بيرجع زي ما كان.
+//   - بيتمسح أول ما يتحفظ على السيستم، أو بعد 7 أيام، أو مع «خروج».
+//   - لو حد سجّل درجة الطفل على السيستم بعد المسودة، اللي على السيستم هو اللي بيكسب (b = بصمة الأصل وقت الكتابة).
+// ======================================================================
+var DR_TTL = 7 * 864e5;
+function drPfx() { return (SITE === 'teens' ? 'mk' : 'mkd') + '_dr|' + (ME ? ME.userCode || ME.name || '' : '') + '|'; }
+function drH(o) { var x = JSON.stringify(o === undefined ? null : o), h = 5381; for (var i = 0; i < x.length; i++) h = (h * 33 ^ x.charCodeAt(i)) >>> 0; return x.length + '.' + h; }
+function drDel(k) { if (k) try { localStorage.removeItem(k); } catch (e) {} }
+function drGet(k) { try { var o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && Date.now() - o.t > DR_TTL) { drDel(k); return null; } return o; } catch (e) { return null; } }
+function drPut(k, o) { o.t = Date.now(); var x = JSON.stringify(o); try { localStorage.setItem(k, x); } catch (e) { swrClear(); try { localStorage.setItem(k, x); } catch (e2) {} } }
+function drList() { var p = drPfx(), out = []; try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(p) !== 0) return; var o = drGet(k); if (o) { o.key = k; out.push(o); } }); } catch (e) {} return out.sort(function (a, b) { return b.t - a.t; }); }
+function drTime(t) { var d = new Date(t), n = new Date(), h = d.getHours(), y = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1), same = function (a) { return a.toDateString() === d.toDateString(); };
+  return (same(n) ? 'النهارده' : same(y) ? 'إمبارح' : 'يوم ' + d.getDate() + '/' + (d.getMonth() + 1)) + ' الساعة <bdi>' + (h % 12 || 12) + ':' + ('0' + d.getMinutes()).slice(-2) + '</bdi> ' + (h < 12 ? 'الصبح' : 'م'); }
+function drNote(t) { return '<div class="info" style="border-color:var(--warn)">💾 رجّعنا اللي كتبته ' + drTime(t) + '، و<b>لسه ما اتحفظش على السيستم</b>. كمّل واحفظ. <button type="button" class="btn ghost" data-drx="1">ابدأ من الأول</button></div>'; }
+function drReset(key, again) { if (!confirm('هتمسح اللي كتبته ولسه ما اتحفظش. تمام؟')) return; drDel(key); again(); }
+function drBox() {   // فوق مجموعات المربي
+  var l = drList(); if (!l.length) return '';
+  return '<div class="panel" style="border:2px solid var(--warn)"><h3>✏️ بدأتها ولسه ما اتحفظتش على السيستم</h3>' + l.map(function (o, i) {
+    return '<div class="cls warn" data-dro="' + i + '"><h4>' + esc(o.cls) + ' — ' + esc(o.lab) + '</h4><div class="m">آخر كتابة ' + drTime(o.t) + ' • اضغط تكمّل</div></div>'; }).join('') + '</div>';
+}
+function drOpen(o) { if (!o) return; if (o.kind === 's') openSession(o.cls, o.n, o.sub); else if (o.kind === 'a') asmtEntry(o.id, o.cls, coachHome); else openExam(o.cls, o.exam, coachHome, o.sub); }
+// ---- الحلقة
+function drSessData() { return JSON.parse(JSON.stringify({ rows: ST.rows, guests: ST.guests, naAll: ST.naAll || {}, q: ST.q || {}, date: ST.date, pj: ST.s.project ? ST.s.project.name : '' }, function (k, v) { return k === '_showBeh' ? undefined : v; })); }
+function drSess() { if (!ST.drK || !ST.s || ST.s.readonly) return; var d = drSessData(), h = drH(d); if (h === ST.drL) return; ST.drL = h; if (h === ST.dr0) { drDel(ST.drK); return; }
+  drPut(ST.drK, { kind: 's', cls: ST.s.cls, n: ST.s.session.n, sub: !!ST.sub, lab: 'حلقة ' + sN(ST.s.session), d: d }); }
+function drSessStart(r) {   // بعد أول رسم للحلقة
+  var key = drPfx() + 's|' + r.term.code + '|' + r.cls + '|' + r.session.n + '|' + (ST.sub ? 1 : 0);
+  if (r.readonly || r.splitOut) { drDel(key); return; }
+  ST.dr0 = ST.drL = drH(drSessData()); ST.drK = key; var o = drGet(key), d = o && o.d; if (!d) return;
+  Object.keys(ST.rows).forEach(function (c) { var x = d.rows[c]; if (!x) return; var pj = ST.rows[c].project; ST.rows[c] = Object.assign(ST.rows[c], x); if (d.pj !== (r.project ? r.project.name : '')) ST.rows[c].project = pj; });
+  ST.guests = (d.guests || []).filter(function (g) { return !ST.rows[g.code]; }); ST.naAll = d.naAll || {}; ST.date = d.date && d.date <= r.today ? d.date : ST.date;
+  Object.keys(ST.q || {}).forEach(function (c) { if ((d.q || {})[c]) ST.q[c] = d.q[c]; });
+  ST.drAt = o.t; ST.drL = drH(drSessData()); renderSession();
+}
+
 function newRow(s, r) { var p = (r.projectStatus || {})[s.code] || {};
   return { code: s.code, att: 'حاضر', scores: {}, follow: {}, notes: '', behavior: '', support: '', project: { status: p.status || '', scores: Object.assign({}, p.scores || {}), evidence: p.evidence || '' } }; }
 function openSession(cls, n, sub) {
   loading();
   call('getSession', [ME.code, cls, n, !!sub], function (r) { ST = { s: r, sub: !!sub, rows: {}, guests: [], tasks: {}, date: r.today }; brand(r.section);
     if (!r.readonly) r.students.forEach(function (s) { ST.rows[s.code] = newRow(s, r); });
-    renderSession(); }, function (e) { failed(e); coachHome(); });
+    renderSession(); drSessStart(r); }, function (e) { failed(e); coachHome(); });
 }
 
 function sessionLabel(s) {
@@ -379,6 +418,7 @@ function renderSession() {
   else if ((s.mid || s.final) && r.examOn) info += '<div class="info">📝 الأسبوع ده أسبوع ' + (s.mid ? 'الميد' : 'الفاينال') + '. <button class="btn sm" type="button" data-act="exopen" data-ex="' + (s.mid ? 'ميد' : 'فاينال') + '" style="margin-top:6px">سجّل درجات ' + (s.mid ? 'الميد' : 'الفاينال') + '</button></div>';   // v6.7.1
   else if (s.mid || s.final) info += '<div class="info">📝 الأسبوع ده أسبوع ' + (s.mid ? 'الميد ترم' : 'الفاينال') + ' — التقييم لسه ما اتعملش، المنسق هيضيفه من «📝 التقييمات».</div>';
   if (r.readonly) { main(head + info + savedHTML(r) + qGuestsHTML(r)); bindSession(); if (r.editLeft) { var mm = $('main'), prev = mm.onclick; mm.onclick = function (e) { if (coachEditClick(e)) return; if (prev) prev.call(this, e); }; } return; }   // v5.37
+  if (ST.drAt) info = drNote(ST.drAt) + info;   // v7.3
   var body = '<div class="panel"><div class="row"><div class="f" style="margin:0"><label class="lb" for="sdate">تاريخ الحلقة:</label><input type="date" id="sdate" value="' + esc(ST.date) + '" max="' + esc(r.today) + '"></div>' +
     '<div style="flex:0 0 auto;font-size:13px;color:var(--m)">' + r.students.length + ' طالب</div></div></div>';
   body += naAllHTML(r);
@@ -388,7 +428,7 @@ function renderSession() {
   body += qGuestsHTML(r);
   // v5.33: مهام الحلقة (النيوزليتر، لينكات المراجعة) بقت مع المنسق — مش في فورم المربي
   body += '<div class="sticky"><button class="btn" type="button" data-act="save" id="save-btn">حفظ الحلقة ✅</button></div>';
-  main(head + info + body); bindSession();
+  main(head + info + body); bindSession(); drSess();
 }
 
 // v5.17: أسبوع التقييم — المربي بيسجّل التقييم اللي المنسق بناه، والحلقة حضور وملاحظات بس
@@ -530,6 +570,7 @@ function rowOf(code) { return ST.rows[code] || ST.guests.filter(function (g) { r
 function bindSession() {
   var m = $('main');
   m.onclick = function (e) {
+    if (e.target.closest('[data-drx]')) { drReset(ST.drK, function () { openSession(ST.s.cls, ST.s.session.n, ST.sub); }); return; }   // v7.3
     var b = e.target.closest('[data-act]'); if (!b) return;
     var a = b.dataset.act, row = b.dataset.s ? rowOf(b.dataset.s) : null;
     if (a === 'home') { coachHome(); return; }
@@ -541,7 +582,7 @@ function bindSession() {
     else if (a === 'extguest') { extGuestBox(); return; }
     else if (a === 'addext') { addExtGuest(); return; }
     else if (a === 'age') { ST.openAge = ST.openAge === b.dataset.s ? null : b.dataset.s; }
-    else if (a === 'score') { row.scores[b.dataset.c] = b.dataset.v === 'na' ? ME.notObserved : b.dataset.v === 'NA' ? 'NA' : Number(b.dataset.v); Sound.play(/^[1-9]$/.test(b.dataset.v) ? 'lv' + b.dataset.v : 'tap'); updateStudent(b.dataset.s); return; }
+    else if (a === 'score') { row.scores[b.dataset.c] = b.dataset.v === 'na' ? ME.notObserved : b.dataset.v === 'NA' ? 'NA' : Number(b.dataset.v); Sound.play(/^[1-9]$/.test(b.dataset.v) ? 'lv' + b.dataset.v : 'tap'); updateStudent(b.dataset.s); drSess(); return; }
     else if (a === 'naall') { ST.naAll = ST.naAll || {}; ST.naAll[b.dataset.c] = !ST.naAll[b.dataset.c]; Sound.play('tap'); keepScroll(renderSession); return; }
     else if (a === 'qst' || a === 'qsc') { var q = ST.q[b.dataset.s]; if (a === 'qst') q.status = b.dataset.v; else q.scores[b.dataset.c] = Number(b.dataset.v);
       Sound.play(a === 'qsc' ? 'lv' + b.dataset.v : 'tap'); keepScroll(renderSession); return; }
@@ -560,10 +601,10 @@ function bindSession() {
     else if (a === 'confirm-tasks') { confirmTasks(); return; }
     else if (a === 'ptask') { ST.ptasks[b.dataset.t] = 'تم'; b.classList.add('on'); return; }
     else return;
-    Sound.play('tap'); updateStudent(b.dataset.s);
+    Sound.play('tap'); updateStudent(b.dataset.s); drSess();
   };
   m.oninput = function (e) { var el = e.target; if (el.dataset.in === 'pev') { rowOf(el.dataset.s).project.evidence = el.value; } else if (el.dataset.in) { rowOf(el.dataset.s)[el.dataset.in] = el.value; }
-    if (el.id === 'sdate') ST.date = el.value; };
+    if (el.id === 'sdate') ST.date = el.value; if (el.dataset.in || el.id === 'sdate') drSess(); };
   m.onchange = function (e) { if (e.target.id === 'sess') { var r = ST.s; openSession(r.cls, Number(e.target.value), ST.sub); }
     if (e.target.id === 'gq') findGuest(e.target.value); };
 }
@@ -664,8 +705,9 @@ function save() {
       support: x.support, project: r.project ? { status: x.project.status, scores: x.project.status === 'سلّم' ? x.project.scores : {}, evidence: x.project.evidence } : null }; }),
     guests: ST.guests.map(function (g) { return { code: g.code, ext: !!g.ext, name: g.extName || '', branch: g.branch || '', scores: withNA(g.scores), follow: g.follow, notes: g.notes, behavior: g.behavior }; }) };
   if (r.mode === 'بديل' && r.lead && !(ME.subs || []).some(function (x) { return x.name === r.cls && x.session === r.session.n; }) && !confirm('هتتسجل إنك بديل ' + r.lead + ' في ' + r.cls + ' — حلقة ' + sN(r.session) + '. تمام؟')) return;   // v7.1
-  var b = $('save-btn'); busy(b, 'جاري الحفظ… ⏳');
+  var b = $('save-btn'), dk = ST.drK; busy(b, 'جاري الحفظ… ⏳');
   call('saveSession', [ME.code, r.cls, r.session.n, payload, ST.sub], function (res) {
+    drDel(dk); if (ST.drK === dk) ST.drK = null;   // v7.3
     busy(b); Sound.play('ok'); toast('اتحفظت ✅ حاضر ' + res.present + ' • غائب ' + res.absent + ' • ' + res.timing);
     absLoad(function (nw) { if (nw.length) setTimeout(function () { toast('🔔 ' + nw.map(function (x) { return x.name; }).join('، ') + ': غياب مرتين ورا بعض. كلّم الأهل من عند الفرونت ديسك.'); }, 2600); });
     if (res.join) { coachHome(); return; }   // v7.1
@@ -731,7 +773,7 @@ function followHome(off) {
       (off === 0 ? 'الأسبوع الحالي' : off < 0 ? 'قبل ' + (-off) + ' أسبوع' : 'بعد ' + off + ' أسبوع') + '</div><button class="btn sm sec" type="button" data-w="' + (off + 1) + '"' + (off >= 0 ? ' disabled' : '') + '>الأسبوع الجاي ←</button></div></div>' +
       '<div class="stats"><div class="stat"><b>' + done + '/' + sessions.length + '</b><span>حلقات اتسجلت</span></div><div class="stat"><b>' + late + '</b><span>متأخرة / فائتة</span></div><div class="stat"><b>' + (total ? Math.round(present / total * 100) + '%' : '—') + '</b><span>الحضور</span></div></div>';
     h += '<div class="panel"><div class="btns">' + (ME.isCoord ? '<button class="btn sec" type="button" data-myev="1">📝 متابعتي وتقييماتي</button>' : '') +
-      '<button class="btn sec" type="button" data-xla="1">⬇️ Excel (كل مجموعاتي)</button>' + (ME.canClasses ? '<button class="btn sec" type="button" data-cman="1">🏫 المجموعات</button><button class="btn sec" type="button" data-hol="1">🏖️ إجازة (إلغاء حلقات)</button>' : '') +
+      '<button class="btn sec" type="button" data-xla="1">⬇️ Excel (كل مجموعاتي)</button>' + (ME.canClasses ? '<button class="btn sec" type="button" data-cman="1">🏫 المجموعات</button><button class="btn sec" type="button" data-hol="1">🏖️ إجازة (إلغاء حلقات)</button><button class="btn sec" type="button" data-nud="1">💬 رسايل المربيين باللي ناقص</button>' : '') +
       '<button class="btn sec" type="button" data-ses="1">🧮 حلقات وساعات كل مربي</button><button class="btn sec" type="button" data-ogst="1">🏢 طلاب من فروع تانية</button><button class="btn sec" type="button" data-svr="1">🗳️ الاستبيانات</button></div></div>';
     h += '<div id="capr"></div>' + (off === 0 ? '<div id="absw"></div><div id="slog"></div>' : '') + '<div class="panel" style="padding:8px 12px">' + TIMING_LEGEND + '</div>';
     h += list.length ? list.map(classCardHTML).join('') : '<div class="panel empty">مفيش مجموعات ضمن صلاحياتك.</div>';
@@ -739,7 +781,7 @@ function followHome(off) {
     $('main').onclick = function (e) { if (e.target.closest('[data-myev]')) { coordDetailView(ME.userCode); return; }
       if (e.target.closest('[data-ses]')) { sessionsView(null, function () { followHome(0); }); return; }
       if (e.target.closest('[data-ogst]')) { outsideView(); return; } if (e.target.closest('[data-svr]')) { surveyView('parent'); return; }
-      var xb = e.target.closest('[data-xla]'); if (xb) { excelExport('', xb); return; } if (e.target.closest('[data-cman]')) { classesAdmin(); return; } if (e.target.closest('[data-hol]')) { holidayView(); return; } var w = e.target.closest('[data-w]'); if (w && !w.disabled) { followHome(Number(w.dataset.w)); return; } var c = e.target.closest('[data-fc]'); if (c) { Sound.play('tap'); followClass(c.dataset.fc); } };
+      var xb = e.target.closest('[data-xla]'); if (xb) { excelExport('', xb); return; } if (e.target.closest('[data-cman]')) { classesAdmin(); return; } if (e.target.closest('[data-hol]')) { holidayView(); return; } if (e.target.closest('[data-nud]')) { nudgeView(); return; } var w = e.target.closest('[data-w]'); if (w && !w.disabled) { followHome(Number(w.dataset.w)); return; } var c = e.target.closest('[data-fc]'); if (c) { Sound.play('tap'); followClass(c.dataset.fc); } };
   });
 }
 // ======================================================================
@@ -780,6 +822,36 @@ function holidayView() {
   }, function () {});
 }
 var DAYS_H = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+
+// ======================================================================
+//   v7.3: 💬 رسالة واتساب جاهزة لكل مربي باللي ناقصه (من غير أرقام ولا أسامي أطفال)
+// ======================================================================
+function nudgeText(x) {
+  var by = {}, order = [], w = String(x.name).split(' '), first = /^(عبد|أبو|ابو)$/.test(w[0]) && w[1] ? w[0] + ' ' + w[1] : w[0], pd = function (d) { return d ? Number(d.slice(8, 10)) + '/' + Number(d.slice(5, 7)) : ''; };
+  x.items.forEach(function (i) { if (!by[i.cls]) { by[i.cls] = []; order.push(i.cls); } by[i.cls].push(i); });
+  var lines = order.map(function (c) {
+    var l = by[c], log = l.filter(function (i) { return i.k === 'log'; }), out = [];
+    if (log.length) out.push((log.length === 1 ? 'حلقة ' : 'حلقات ') + log.map(function (i) { return i.lab + (i.date ? ' (' + pd(i.date) + ')' : '') + (i.as ? ' [' + (i.as === 'ضم' ? 'الأطفال اللي معاك' : i.as) + ']' : ''); }).join('، ') + (log.length === 1 ? ': لسه ما اتسجلتش.' : ': لسه ما اتسجلوش.'));
+    l.forEach(function (i) {
+      if (i.k === 'abs') out.push((i.n === 1 ? 'فيه طفل غاب' : i.n === 2 ? 'فيه طفلين غابوا' : 'فيه ' + kidsN(i.n) + ' غابوا') + ' مرتين ورا بعض: محتاجين مكالمة للأهل من عند الفرونت ديسك، ونوت على السيستم.');
+      if (i.k === 'asmt') out.push('«' + i.name + '»: لسه ما اتسلّمش. ' + (i.late ? 'الميعاد كان ' : 'آخر ميعاد ') + pd(i.due) + '.');
+      if (i.k === 'exam') out.push('درجات ال' + i.name + ': ناقص ' + kidsN(i.n) + '. ' + (i.late ? 'الميعاد كان ' : 'آخر ميعاد ') + pd(i.due) + '.'); });
+    return '📌 ' + c + '\n' + out.map(function (o) { return '- ' + o; }).join('\n'); });
+  return 'السلام عليكم يا ' + first + ' 🌿\nفاضل على السيستم:\n\n' + lines.join('\n\n') + '\n\nالدخول من هنا:\n' + location.origin + location.pathname.replace(/index\.html$/, '') + (SITE !== 'teens' ? '?site=' + SITE : '') + '\n\nجزاكم الله خيرًا 🤍';
+}
+function nudgeView() {
+  loading();
+  call('coachNudges', [ME.code], function (d) {
+    main('<button class="back" type="button" data-nb="1">→ رجوع للمتابعة</button><div class="panel"><h3>💬 رسايل المربيين</h3><div class="sub">' + (d.list.length ? 'رسالة جاهزة لكل مربي باللي ناقصه. اضغط «واتساب» واختار المربي من موبايلك. تقدر تعدّل الكلام قبل ما تبعت.' : 'مفيش حاجة ناقصة على حد 👏') + '</div></div>' +
+      d.list.map(function (x, i) { var t = nudgeText(x); return '<div class="panel" data-ng="' + i + '"><div class="row" style="align-items:center"><h3 style="margin:0">👤 ' + esc(x.name) + '</h3><span class="pill wait" style="flex:0 0 auto">' + (x.items.length === 1 ? 'حاجة واحدة' : x.items.length === 2 ? 'حاجتين' : x.items.length + (x.items.length > 10 ? ' حاجة' : ' حاجات')) + '</span></div>' +
+        '<textarea style="margin-top:8px;min-height:' + Math.min(320, 40 + t.split('\n').length * 23) + 'px;font-size:14px;line-height:1.6">' + esc(t) + '</textarea>' +
+        '<div class="row" style="margin-top:8px"><a class="btn" target="_blank" rel="noopener" data-nw="1" href="https://wa.me/" style="text-align:center;text-decoration:none">💬 واتساب</a><button class="btn sec" type="button" data-nc="1">📋 نسخ</button></div></div>'; }).join(''));
+    $('main').onclick = function (e) { var p = e.target.closest('[data-ng]'), a;
+      if (e.target.closest('[data-nb]')) { followHome(0); return; } if (!p) return; var t = p.querySelector('textarea').value;
+      if ((a = e.target.closest('[data-nw]'))) { a.href = 'https://wa.me/?text=' + encodeURIComponent(t); a.textContent = '✅ اتفتح واتساب'; return; }
+      if (e.target.closest('[data-nc]')) (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('اتنسخت ✅'); }, function () { p.querySelector('textarea').select(); document.execCommand('copy'); toast('اتنسخت ✅'); }); };
+  }, function (e) { failed(e); followHome(0); });
+}
 
 // v7.1: 🔁 حلقات سجّلها بديل — المنسق يراجعها، ولو حد دخل مجموعة غلط يمسحها (وممكن ترجع)
 function subLogBox(open) {
@@ -1717,8 +1789,15 @@ function openExam(cls, exam, back, sub, openCode) {
     if (d.evaluators.indexOf(d.defaultContentEval) === -1) d.evaluators.unshift(d.defaultContentEval);
     ST.ex = { d: d, rows: {}, open: openCode === undefined ? null : openCode };
     d.students.forEach(function (s) { ST.ex.rows[s.code] = { att: 'حاضر', q: [], g: {}, contentEval: d.defaultContentEval, quranEval: d.defaultContentEval, notes: '' }; });
+    var x = ST.ex, o; x.tch = {}; x.drK = drPfx() + 'e|' + d.term + '|' + d.cls + '|' + d.exam; o = drGet(x.drK);   // v7.3
+    if (o) { Object.keys(o.rows).forEach(function (c) { var y = o.rows[c]; if (x.rows[c] && y.b === drH(d.saved[c]) && (d.canEdit || !d.saved[c])) { x.rows[c] = y.r; x.rows[c]._loaded = true; x.tch[c] = true; x.drAt = o.t; } }); if (!x.drAt) drDel(x.drK); }
     renderExam(); if (ST.ex.open) scrollToSt(ST.ex.open);
   }, function (e) { failed(e); ST.exBack(); });
+}
+function drExam(code, saved) {   // v7.3: code اتغيّر، أو اتحفظ
+  var x = ST.ex, o = {}, d = x.d; if (saved) delete x.tch[code]; else x.tch[code] = true;
+  Object.keys(x.tch).forEach(function (c) { o[c] = { b: drH(d.saved[c]), r: x.rows[c] }; });
+  if (Object.keys(o).length) drPut(x.drK, { kind: 'e', cls: d.cls, exam: d.exam, sub: !!ST.exSub, lab: 'اختبار ' + d.exam, rows: o }); else drDel(x.drK);
 }
 function scrollToSt(code) { var el = document.querySelector('.st[data-st="' + CSS.escape(code) + '"]'); if (el) el.scrollIntoView({ block: 'start' }); }
 function renderExam() {
@@ -1729,6 +1808,7 @@ function renderExam() {
     '<div class="line"><span class="pill ' + (done === d.students.length ? 'ok' : 'wait') + '">اتسجل ' + done + ' من ' + d.students.length + '</span>' +
     '<span class="pill">' + d.tpl.questions + ' ' + (d.tpl.qLabel ? esc(d.tpl.qLabel) : (d.tpl.questions === 1 ? 'سؤال' : 'أسئلة') + ' محتوى') + '</span>' + (d.tpl.quranQs ? '<span class="pill">قرآن: ' + d.tpl.quranQs.length + ' أسئلة من ' + d.tpl.quranQs.reduce(function (a, b) { return a + b; }, 0) + '</span>' : '') + (d.tpl.surah ? '<span class="pill c">' + esc(d.tpl.surah) + '</span>' : '') + '</div>' +
     '<div class="sub" style="margin:6px 0 0">اضغط على اسم الطالب علشان تفتح اختباره. كل طالب بيتحفظ لوحده' + (d.tpl.scale ? '' : '، والأوصاف على حسب سنه') + '.</div>' + '</div>';
+  if (ST.ex.drAt) h += drNote(ST.ex.drAt);
   main(h + d.students.map(examStudentHTML).join('')); bindExam();
 }
 // v6.4: اختبار دار — محطات من 1 لـ qMax (4=A … 1=D) وأسئلة قرآن بدرجاتها
@@ -1750,6 +1830,7 @@ function quranCrit(b) { return b.quran.filter(function (c) { return b.quranKeys.
 function examStudentHTML(st) {
   var x = ST.ex, d = x.d, sv = d.saved[st.code], open = x.open === st.code, b = d.bands[st.band];
   var pill = sv ? (sv.att === 'حاضر' ? '<span class="pill ok">✅ ' + (sv.total == null ? '' : '<bdi>' + sv.total + '%</bdi>') + '</span>' : '<span class="pill wait">' + esc(sv.att) + '</span>') : '<span class="pill">لسه</span>';
+  if ((x.tch || {})[st.code]) pill = '<span class="pill wait">✏️ ما اتحفظش</span>' + (sv ? ' ' + pill : '');   // v7.3
   var h = '<div class="st' + (sv ? ' done' : '') + '" data-st="' + esc(st.code) + '">' + stHead(st, open, pill);
   if (!open) return h + '</div>';
   if (sv && !d.canEdit) return h + examSavedHTML(sv, b) + '</div>';
@@ -1796,6 +1877,7 @@ function updateExamStudent(code) {
 function bindExam() {
   var m = $('main'), x = ST.ex;
   m.onclick = function (e) {
+    if (e.target.closest('[data-drx]')) { drReset(x.drK, function () { openExam(x.d.cls, x.d.exam); }); return; }   // v7.3
     var b = e.target.closest('[data-x]'); if (!b) return;
     var a = b.dataset.x, code = b.dataset.s, r = code ? x.rows[code] : null;
     if (a === 'back') { ST.exBack(); return; }
@@ -1807,11 +1889,11 @@ function bindExam() {
     else if (a === 'eqr') r[b.dataset.k] = Number(b.dataset.v);
     else if (a === 'eg') r.g[b.dataset.k] = Number(b.dataset.v);
     else return;
-    Sound.play(/^[1-5]$/.test(b.dataset.v) ? 'lv' + b.dataset.v : 'tap'); updateExamStudent(code);
+    Sound.play(/^[1-5]$/.test(b.dataset.v) ? 'lv' + b.dataset.v : 'tap'); drExam(code); updateExamStudent(code);
   };
-  m.oninput = function (e) { var el = e.target; if (el.dataset.rq !== undefined && el.dataset.s) { var rr = x.rows[el.dataset.s], rk = el.dataset.rk; (rr[rk] = rr[rk] || [])[Number(el.dataset.rq)] = el.value; return; }
-    if (el.dataset.in && el.dataset.s) x.rows[el.dataset.s][el.dataset.in] = el.value; };
-  m.onchange = function (e) { var el = e.target; if (el.id === 'exsel') openExam(x.d.cls, el.value); else if (el.dataset.in && el.dataset.s) x.rows[el.dataset.s][el.dataset.in] = el.value; };
+  m.oninput = function (e) { var el = e.target; if (el.dataset.rq !== undefined && el.dataset.s) { var rr = x.rows[el.dataset.s], rk = el.dataset.rk; (rr[rk] = rr[rk] || [])[Number(el.dataset.rq)] = el.value; drExam(el.dataset.s); return; }
+    if (el.dataset.in && el.dataset.s) { x.rows[el.dataset.s][el.dataset.in] = el.value; drExam(el.dataset.s); } };
+  m.onchange = function (e) { var el = e.target; if (el.id === 'exsel') openExam(x.d.cls, el.value); else if (el.dataset.in && el.dataset.s) { x.rows[el.dataset.s][el.dataset.in] = el.value; drExam(el.dataset.s); } };
 }
 function saveExamRow(code, btn) {
   var x = ST.ex, d = x.d, r = x.rows[code], st = d.students.filter(function (s) { return s.code === code; })[0], b = d.bands[st.band];
@@ -1827,7 +1909,7 @@ function saveExamRow(code, btn) {
   busy(btn, 'جاري الحفظ… ⏳');
   call('saveExam', [ME.code, d.cls, d.exam, code, data, ST.exSub], function (res) {
     Sound.play('ok'); toast('اتحفظ ✅ ' + st.name + (res.total != null ? ' — ' + res.total + '٪' : ''));
-    d.saved[code] = true; openExam(d.cls, d.exam, null, null, nextOpen(d.students, d.saved, code));
+    if (ST.ex === x) drExam(code, true); d.saved[code] = true; openExam(d.cls, d.exam, null, null, nextOpen(d.students, d.saved, code));
   }, function (e) { busy(btn); failed(e); });
 }
 
@@ -2441,6 +2523,11 @@ function asmtEntry(id, cls, back) {
       rows[s.code] = { att: sv ? sv.att : 'حاضر', data: dt, note: note, ql: s.quran || '' }; });
     var mode = 'grid'; try { mode = localStorage.getItem('mk_ae_mode') || 'grid'; } catch (e0) {}
     ST.ae = { d: d, rows: rows, open: null, notes: {}, mode: mode };
+    // v7.3: المسودة — كل طالب اتغيّر عن اللي على السيستم
+    var drK = drPfx() + 'a|' + id + '|' + cls, dr0 = {}, dro = d.canEdit ? drGet(drK) : null; d.students.forEach(function (s) { dr0[s.code] = drH(rows[s.code]); });
+    if (dro) { d.students.forEach(function (s) { var x = dro.rows[s.code]; if (x && x.b === dr0[s.code]) { rows[s.code] = x.r; ST.ae.drAt = dro.t; } }); if (!ST.ae.drAt) drDel(drK); }
+    var drTrack = function () { if (!d.canEdit || !ST.ae || ST.ae.d !== d) return; var o = {}, n = 0; d.students.forEach(function (s) { var x = ST.ae.rows[s.code]; if (drH(x) !== dr0[s.code]) { o[s.code] = { b: dr0[s.code], r: x }; n++; } });
+      if (n) drPut(drK, { kind: 'a', id: id, cls: cls, lab: a.name, rows: o }); else drDel(drK); };
     var doms = asmtOrdered(a);
     var rubTxt = function (dm, v) { var S = dS(a, dm), r = (dm.rub || [])[Math.floor(v) - S.min]; return (aLabel(S, v) || '') + (r ? ' — ' + r : ''); };
     var status = function (r) {
@@ -2539,6 +2626,7 @@ function asmtEntry(id, cls, back) {
         (d.submitted ? '<div class="sub">✅ اتسلّم (' + esc(d.submitted.by) + ' ' + esc(d.submitted.time) + ') — تقدر تعدّل لو محتاج.</div>' : (d.late ? '<div class="sub" style="color:var(--bad)">⏳ موعد التسليم فات</div>' : '')) +
         '<div class="sub">«↑» علامة بس ومش داخلة في الحساب. «غائب» و«لم يُقيَّم» مش بيتحسبوا صفر.</div>' +
         '<div class="chips"><button type="button" class="chip' + (e.mode === 'grid' ? ' on' : '') + '" data-mode="grid">⚡ جدول سريع</button><button type="button" class="chip' + (e.mode !== 'grid' ? ' on' : '') + '" data-mode="cards">👤 طالب طالب</button></div></div>';
+      if (e.drAt) h += drNote(e.drAt);
       h += e.mode === 'grid' ? gridHTML() : cardsHTML();
       if (d.canEdit) h += '<div class="panel"><div class="row"><button class="btn sec" type="button" id="ae-save">💾 حفظ وكمّل بعدين</button><button class="btn" type="button" id="ae-submit">✅ تسليم</button></div></div>';
       var y = window.scrollY; main(h); window.scrollTo(0, y);
@@ -2590,9 +2678,10 @@ function asmtEntry(id, cls, back) {
       if (ev.target.id === 'ae-save' || ev.target.id === 'ae-submit') {
         if (mm.querySelector('[data-gv].bad')) { Sound.play('err'); toast('فيه درجة غلط (باللون الأحمر) — صلّحها الأول'); return; }
         var sub = ev.target.id === 'ae-submit', btn = ev.target; busy(btn, '⏳');
-        call('asmtScore', [ME.code, id, cls, payload(), sub], function () { busy(btn); Sound.play('ok'); toast(sub ? 'اتسلّم ✅' : 'اتحفظ ✅'); if (sub) { if (ST.aeBack) ST.aeBack(); else asmtHome(); } else asmtEntry(id, cls); }, function (er) { busy(btn); failed(er); });
+        call('asmtScore', [ME.code, id, cls, payload(), sub], function () { drDel(drK); ST.ae.d = null; busy(btn); Sound.play('ok'); toast(sub ? 'اتسلّم ✅' : 'اتحفظ ✅'); if (sub) { if (ST.aeBack) ST.aeBack(); else asmtHome(); } else asmtEntry(id, cls); }, function (er) { busy(btn); failed(er); });
       }
     };
+    ['oninput', 'onchange', 'onclick'].forEach(function (k) { var f = mm[k]; mm[k] = function (ev) { if (ev.target.closest('[data-drx]')) { if (k === 'onclick') drReset(drK, function () { asmtEntry(id, cls); }); return; } f(ev); drTrack(); }; });
   });
 }
 // ---------- التقرير ----------
@@ -2760,14 +2849,15 @@ function kpiAdminView(edit) {
 function kpiTrackView() {
   loading();
   call('kpiTrack', [ME.code], function (d) {
-    var V = [[100, 'تم'], [50, 'جزئي'], [0, 'لأ']], left = function (x) { return x.rows.filter(function (r) { return r.v === null; }).length; };
-    var card = function (x) { var i = d.list.indexOf(x); return '<details class="abd" data-ki="' + i + '"' + (x.now ? ' open' : '') + '><summary>' + esc(x.label) + ' — ' + esc(x.name) + ' ' + kpiLeft(left(x)) + '</summary>' + (x.note ? '<div class="sub">' + esc(x.note) + '</div>' : '') +
-      x.rows.map(function (r) { return '<div class="ur"><span>' + esc(r.name) + '</span><span class="chips" style="flex:0 0 auto;margin:0;flex-wrap:nowrap">' + V.map(function (v) { return '<button type="button" class="chip' + (r.v === v[0] ? ' on' + (v[0] === 0 ? ' absent' : '') : '') + '" data-kv="' + v[0] + '" data-c="' + esc(r.code) + '" style="padding:7px 12px;font-size:13.5px;white-space:nowrap">' + v[1] + '</button>'; }).join('') + '</span></div>'; }).join('') + '</details>'; };
+    var V = [[100, 'تم'], [50, 'جزئي'], [0, 'لأ']], left = function (x) { return x.rows.filter(function (r) { return r.v === null && !r.off; }).length; };
+    var card = function (x) { var i = d.list.indexOf(x); return '<details class="abd" data-ki="' + i + '"' + (x.now ? ' open' : '') + '><summary>' + esc(x.label) + ' — ' + esc(x.name) + ' ' + kpiLeft(left(x)) + '</summary>' + (x.note ? '<div class="sub">' + esc(x.note) + '</div>' : '') + (left(x) > 1 ? '<button class="btn sm sec" type="button" data-kall="1" style="margin:4px 0 6px">✅ الكل تم، وهغيّر اللي عليه ملاحظة</button>' : '') +
+      x.rows.map(function (r) { return '<div class="ur"><span>' + esc(r.name) + (r.off ? ' <span class="pill">' + esc(r.off) + '</span>' : '') + '</span><span class="chips" style="flex:0 0 auto;margin:0;flex-wrap:nowrap">' + V.map(function (v) { return '<button type="button" class="chip' + (r.v === v[0] ? ' on' + (v[0] === 0 ? ' absent' : '') : '') + '" data-kv="' + v[0] + '" data-c="' + esc(r.code) + '" style="padding:7px 12px;font-size:13.5px;white-space:nowrap">' + v[1] + '</button>'; }).join('') + '</span></div>'; }).join('') + '</details>'; };
     var now = d.list.filter(function (x) { return x.now; }), miss = d.list.filter(function (x) { return !x.now && left(x); }), done = d.list.filter(function (x) { return !x.now && !left(x); });
     main('<button class="back" type="button" data-b="1">→ رجوع للـ KPIs</button><div class="panel"><h3>🎯 البنود الإضافية</h3><div class="sub">اضغط لكل مربي، وبيتحفظ على طول. اضغط تاني على نفس الزرار عشان تشيله.</div></div>' +
       '<div class="panel"><h3>دلوقتي</h3>' + (now.length ? now.map(card).join('') : '<div class="empty">مفيش بنود ميعادها دلوقتي.</div>') + '</div>' +
       (miss.length ? '<div class="panel" style="border-right:4px solid #c98a00"><h3>⏳ فات ميعادها وناقصة (' + miss.length + ')</h3>' + miss.map(card).join('') + '</div>' : '') + (done.length ? '<div class="panel"><h3>✅ خلصت</h3>' + done.map(card).join('') + '</div>' : ''));
     $('main').onclick = function (e) { var b; if (e.target.closest('[data-b]')) { kpiView(ST.kpiP || 'term'); return; }
+      if ((b = e.target.closest('[data-kall]'))) { var y = d.list[Number(b.closest('[data-ki]').dataset.ki)]; busy(b, '⏳'); call('kpiMarkAll', [ME.code, y.item, y.term, y.point], function (r) { Sound.play('ok'); toast('اتسجل «تم» لـ ' + r.count + ' ✅'); kpiTrackView(); }, function (er) { busy(b); failed(er); }); return; }   // v7.3
       if (!(b = e.target.closest('[data-kv]'))) return; e.preventDefault();
       var dt = b.closest('[data-ki]'), x = d.list[Number(dt.dataset.ki)], r = x.rows.filter(function (q) { return q.code === b.dataset.c; })[0], v = Number(b.dataset.kv), old = r.v; r.v = old === v ? null : v;
       var paint = function () { [].forEach.call(b.parentNode.children, function (c) { var on = r.v === Number(c.dataset.kv); c.className = 'chip' + (on ? ' on' + (r.v === 0 ? ' absent' : '') : ''); }); dt.querySelector('summary .pill').outerHTML = kpiLeft(left(x)); };
@@ -3177,7 +3267,9 @@ function parentSurveyPage() {
 // ---------- ربط ----------
 $('login-btn').addEventListener('click', function () { login(); });
 $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
-$('out').addEventListener('click', logout);
+$('out').addEventListener('click', function () {   // v7.3: المسودات بتتمسح من الجهاز مع الخروج
+  var l = ME ? drList() : []; if (l.length && !confirm('فيه درجات كتبتها ولسه ما اتحفظتش على السيستم (' + l.map(function (o) { return o.cls + ' ' + o.lab; }).join('، ') + '). لو خرجت هتتمسح. تخرج؟')) return;
+  l.forEach(function (o) { drDel(o.key); }); logout(); });
 $('snd').addEventListener('click', function () { Sound.on = !Sound.on; this.textContent = Sound.on ? '🔊' : '🔇'; store('mk_snd', Sound.on ? '1' : '0'); if (Sound.on) Sound.play('tap'); });
 $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (b) { Sound.play('tap'); go(b.dataset.v); } });
 (function () {   // v5.50: شكل صفحة الدخول حسب القسم

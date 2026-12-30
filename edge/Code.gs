@@ -7056,7 +7056,7 @@ function kpiExtra_(coachCode, from, to) {
   ts.forEach(function (t) { kpiItems_(t).forEach(function (x) {
     var o = out[x.id] = out[x.id] || { sum: 0, n: 0, miss: 0 };
     kpiPoints_(x, t).forEach(function (p) { if (p.from > now || (from && p.to < from) || (to && p.from > to)) return;
-      var r = S[x.id + '|' + t.code + '|' + p.k]; if (r && num_(r.v) !== null) { o.sum += Number(r.v); o.n++; } else if (p.to < now) o.miss++; }); }); });
+      var r = S[x.id + '|' + t.code + '|' + p.k]; if (r && num_(r.v) !== null) { o.sum += Number(r.v); o.n++; } else if (p.to < now && !kpiOff_(coachCode, t, p)) o.miss++; }); }); });
   return out;
 }
 function kpiAdmin(code) {
@@ -7103,8 +7103,8 @@ function kpiTrack(code) {
   var by = {}; meetCoaches_(u).forEach(function (c) { if (c.code === u.code) return; coachTerms_(c.code).forEach(function (t) { (by[t.code] = by[t.code] || []).push({ code: c.code, name: c.name }); }); });
   Object.keys(by).forEach(function (tc) { var t = live[tc]; if (!t) return; var cs = by[tc];
     kpiItems_(t).forEach(function (x) { kpiPoints_(x, t).forEach(function (p) { if (p.from > now) return;
-      var rows = cs.map(function (c) { var r = S[x.id + '|' + tc + '|' + p.k + '|' + c.code]; return { code: c.code, name: c.name, v: r && num_(r.v) !== null ? Number(r.v) : null, note: r ? r.note : '', by: r ? r.byName : '' }; });
-      out.push({ item: x.id, name: x.name, note: x.note, w: num_(x.w) || 0, term: tc, termName: t.name, point: p.k, label: p.l, now: p.to >= now, to: norm_(p.to), rows: rows, left: rows.filter(function (r) { return r.v === null; }).length }); }); }); });
+      var rows = cs.map(function (c) { var r = S[x.id + '|' + tc + '|' + p.k + '|' + c.code]; var o = { code: c.code, name: c.name, v: r && num_(r.v) !== null ? Number(r.v) : null, note: r ? r.note : '', by: r ? r.byName : '' }, off = o.v === null ? kpiOff_(c.code, t, p) : ''; if (off) o.off = off; return o; });
+      out.push({ item: x.id, name: x.name, note: x.note, w: num_(x.w) || 0, term: tc, termName: t.name, point: p.k, label: p.l, now: p.to >= now, to: norm_(p.to), rows: rows, left: rows.filter(function (r) { return r.v === null && !r.off; }).length }); }); }); });
   out.sort(function (a, b) { return a.to < b.to ? 1 : a.to > b.to ? -1 : a.name < b.name ? -1 : 1; });
   return { list: out, vals: KPI_VALS, items: kpiItems_().length, admin: isAdmin_(u) };
 }
@@ -7234,6 +7234,82 @@ function holidayUndo(code, picks) {
   } finally { lock.releaseLock(); }
 }
 API_FUNCS.holidayPlan = holidayPlan; API_FUNCS.holidaySave = holidaySave; API_FUNCS.holidayList = holidayList; API_FUNCS.holidayUndo = holidayUndo;
+
+// ======================================================================
+//   v7.3: 💬 رسالة جاهزة لكل مربي باللي ناقصه — المنسق بيبعتها من واتساب بنفسه (مفيش أرقام ولا أسامي أطفال فيها)
+//   - حلقات ميعادها عدّى وما اتسجلتش (على اللي المفروض يسجّلها: البديل، أو اللي اتضموا عليه، أو مربي المجموعة)
+//   - غياب مرتين ورا بعض لسه مفتوح • تقييم أو درجات امتحان ما اتسلّمتش
+// ======================================================================
+function coachNudges(code) {
+  var u = need_(code); if (!canAssignSub_(u) || isQualityOnly_(u)) throw new Error('الصفحة دي للمنسق والهيد والإدارة');
+  var users = usersByCode_(), now = today_(), box = {}, cls = followClasses_(u), asm = rows_(T.asmt).map(asmtDef_).filter(function (a) { return a.status !== 'مقفول'; }), sent = {}, abs = {};
+  rows_(T.asmtSubmit).forEach(function (s) { sent[s.asmt + '|' + s.cls] = true; });
+  absRuns_(cls).forEach(function (x) { if (x.open && !x.over) abs[x.cls] = (abs[x.cls] || 0) + 1; });
+  var put = function (who, it) { var x = users[who]; if (!x || x.active === 'لا' || who === u.code) return; (box[who] = box[who] || { code: who, name: x.name, items: [] }).items.push(it); };
+  cls.forEach(function (c) {
+    var term = currentTerm_(c.program); if (!term || !term.start) return;
+    var team = [c.coach, c.assistant].filter(function (x, i, a) { return x && a.indexOf(x) === i; }), days = classDays_(c).length, away = {}, subs = {};
+    rows_(T.apol).forEach(function (r) { if (r.status !== 'ملغي' && r.term === term.code && r.cls === c.name && r.kind !== 'أونلاين بدل الحضور') away[Number(r.session) + '|' + r.coach] = true; });
+    liveSubs_(term, c.name).forEach(function (r) { if (!isExt_(r.coach)) subs[Number(r.session)] = r.coach; });
+    sessionList_(term, c.name).forEach(function (s) {
+      if (s.status !== 'open') return;
+      var d = schedDate_(term, c, s.n), sp = splitRows_(term.code, c.name, s.n), lab = sLab_(term, s.n);
+      if (days ? startOfDay_(d) >= now : s.week >= weekNow_(term)) return;   // ميعادها لسه ما عدّاش
+      var here = team.filter(function (x) { return !away[s.n + '|' + x]; });
+      (sp.length ? sp.filter(function (r) { return r.status !== 'اتسجل'; }).map(function (r) { return r.coach; }) : subs[s.n] ? [subs[s.n]] : here.length ? here : team)
+        .forEach(function (w) { put(w, { k: 'log', cls: c.name, lab: lab, date: days ? norm_(d).slice(0, 10) : '', as: sp.length ? 'ضم' : subs[s.n] ? 'بديل' : '' }); });
+    });
+    if (abs[c.name]) team.forEach(function (w) { put(w, { k: 'abs', cls: c.name, n: abs[c.name] }); });
+    asm.forEach(function (a) {
+      if (a.program !== c.program || (a.term && a.term !== term.code) || (a.levels.length && a.levels.indexOf(c.level) === -1) || (a.classes.length && a.classes.indexOf(c.name) === -1) || sent[a.id + '|' + c.name]) return;
+      var due = asmtDueFor_(a, c); if (!due) return;
+      var from = due.session ? parseDate_(due.session) : addDays_(due.day, -3); if (now <= from && now <= due.day) return;   // الامتحان لسه ما اتعملش
+      team.forEach(function (w) { put(w, { k: 'asmt', cls: c.name, name: a.name, due: norm_(due.day).slice(0, 10), late: now > due.day }); });
+    });
+    if (examOn_(c)) [['ميد', term.mid], ['فاينال', term.final]].forEach(function (e) {
+      if (!e[1] || e[1] < term.startWeek || !examTpl_(c, e[0]).qMax) return;
+      var last = schedDate_(term, c, e[1] * term.days); if (!last || startOfDay_(last) >= now) return;
+      var got = {}; rows_(T.exams).forEach(function (r) { if (r.term === term.code && r.cls === c.name && r.exam === e[0]) got[r.student] = true; });
+      var left = rosterAll_(term, c.name).filter(function (x) { return !got[x.code]; }).length; if (!left) return;
+      var due = addDays_(last, Number(cfg_('examDays')) || 7);
+      team.forEach(function (w) { put(w, { k: 'exam', cls: c.name, name: e[0], n: left, due: norm_(due).slice(0, 10), late: now > due }); });
+    });
+  });
+  var list = Object.keys(box).map(function (k) { return box[k]; });
+  list.sort(function (a, b) { return b.items.length - a.items.length || (a.name < b.name ? -1 : 1); });
+  return { list: list };
+}
+API_FUNCS.coachNudges = coachNudges;
+
+// ======================================================================
+//   v7.3: ✅ «الكل تم» في بنود الـ KPI الإضافية — والمربي اللي ما كانش عنده حلقة في الأسبوع ده ما بيتسجلوش حاجة
+// ======================================================================
+// الأسبوع ده المربي كان نازل؟ '' = أيوه • 'اعتذر' • 'مفيش حلقة' (ملغية أو قبل السيستم)
+function kpiOff_(coachCode, term, p) {
+  if (p.k.charAt(0) !== 'W') return '';
+  var all = 0, off = 0;
+  coachClasses_(coachCode).forEach(function (c) { if (c.program !== term.program) return;
+    sessionList_(term, c.name).forEach(function (s) { if (s.week !== p.w || s.status === 'cancelled' || s.status === 'before') return; all++;
+      if (rows_(T.apol).some(function (r) { return r.status !== 'ملغي' && r.term === term.code && r.cls === c.name && Number(r.session) === s.n && r.coach === coachCode; })) off++; }); });
+  return !all ? 'مفيش حلقة' : off === all ? 'اعتذر' : '';
+}
+function kpiMarkAll(code, item, termCode, point) {
+  var u = need_(code); if (!canEvalCoach_(u)) throw new Error('KPIs المربين للمنسق والهيد والجودة والإدارة');
+  var card = kpiTrack(code).list.filter(function (x) { return x.item === norm_(item) && x.term === norm_(termCode) && x.point === norm_(point); })[0];
+  if (!card) throw new Error('البند ده ما بقاش موجود — حدّث الصفحة');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    CACHE_ = {};
+    var have = {}; rows_(T.kpiS).forEach(function (r) { if (r.item === card.item && r.term === card.term && r.point === card.point) have[r.coach] = r; });
+    var add = [], t = termByCode_(card.term), x = find_(T.kpiX, function (r) { return r.id === card.item; }), p = kpiPoints_(x, t).filter(function (q) { return q.k === card.point; })[0];
+    card.rows.forEach(function (c) { var old = have[c.code]; if (c.off || (old && num_(old.v) !== null)) return;
+      if (old) { old.v = 100; old.by = u.code; old.byName = u.name; old.time = new Date(); update_(T.kpiS, old); }
+      else add.push({ time: new Date(), by: u.code, byName: u.name, item: x.id, term: t.code, point: p.k, date: p.from, coach: c.code, coachName: c.name, v: 100, note: '' }); });
+    if (add.length) append_(T.kpiS, add);
+    return { status: 'ok', count: add.length };
+  } finally { lock.releaseLock(); }
+}
+API_FUNCS.kpiMarkAll = kpiMarkAll;
 
 // ======================================================================
 //   v7.1: 🔒 كود المستخدم الداخلي ممكن يكون هو كود دخوله، فما بيخرجش من السيرفر لحد غير الأدمن.
