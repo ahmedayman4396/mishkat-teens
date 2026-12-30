@@ -5563,8 +5563,8 @@ function classProgress_(term, c) {
       if (xs.length < min) return;
       var now = avg_(xs.slice(-min)), mx = k.max || 5, low = 1 + (mx - 1) * 0.25;
       if (now <= low) { why.push(k.name + ' ' + r1(now) + ' من ' + mx); sev += 2; }
-      // v7.6: نص الترم الأول مقابل نصه التاني (مش 3 مقابل 3)، وكل ما التقييمات أقل لازم الفرق يبقى أكبر
-      if (xs.length >= min * 2) { var h = Math.floor(xs.length / 2), g = avg_(xs.slice(-h)) - avg_(xs.slice(0, h)), gap = Math.max(1, 1.7 * Math.sqrt(2 / h));
+      // v7.6: الاتجاه من كل تقييمات الترم (مش أول 3 مقابل آخر 3)، وكل ما التقييمات أقل لازم الفرق يبقى أكبر
+      if (xs.length >= min * 2) { var g = trend_(xs), nx = xs.length, gap = Math.max(1, 1.5 * Math.sqrt(12 * (nx - 1) / (nx * (nx + 1))));
         if (g <= -gap) { why.push(k.name + ' بينزل (' + r1(g) + ')'); sev += 1; } else if (g >= gap) up.push(k.name + ' +' + r1(g)); }
     });
     var rate = counted.length ? Math.round(att / counted.length * 100) : null;
@@ -5581,6 +5581,7 @@ function classProgress_(term, c) {
            att: counted.length ? Math.round(pres / counted.length * 100) : null, domains: domains,
            needs: kids.filter(function (k) { return k.why.length || k.attLow; }).sort(function (a, b) { return (b.sev > 0) + b.attLow - (a.sev > 0) - a.attLow || b.sev - a.sev || (a.att === null ? 101 : a.att) - (b.att === null ? 101 : b.att); }), improving: kids.filter(function (k) { return k.up.length; }), kids: kids.length, plans: plans };
 }
+function trend_(xs) { var n = xs.length, m = (n - 1) / 2, a = avg_(xs), p = 0, q = 0; xs.forEach(function (x, i) { p += (i - m) * (x - a); q += (i - m) * (i - m); }); return q ? p / q * (n - 1) : 0; }   // v7.6.2
 function progress(code) {
   var u = need_(code), seen = {}, list = [];
   var add = function (c) { if (!c || seen[c.name]) return; var term = currentTerm_(c.program); if (!term) return; seen[c.name] = true; list.push(classProgress_(term, c)); };
@@ -7542,11 +7543,24 @@ function planPack_(u, term) {
   return out;
 }
 // عدد اللي مستني المنسق — بيظهر فوق في المتابعة
+// v7.6.2: الترم الجاي — كام طفل من الترم اللي قبله لسه ما اتسكّنش (في نطاق المستخدم)
+function nextPlan_(u) {
+  var out = null;
+  rows_(T.terms).forEach(function (t) {
+    var d = t.status === 'قادم' ? termStart_(t) : null; if (!d || d > addDays_(today_(), 30) || out && out.at <= d.getTime()) return;   // آخر شهر قبل البداية بس
+    var prev = prevTerm_(termInfo_(t)); if (!prev) return;
+    var on = function (e) { return e.status === ENROLLED || e.status === PENDING; }, placed = {}, all = 0, left = 0;
+    rows_(T.enroll).forEach(function (e) { if (e.term === t.code && on(e)) placed[e.student] = true; });
+    rows_(T.enroll).forEach(function (e) { if (e.term !== prev.code || !on(e)) return; var c = classByName_(e.cls); if (!c || !deskScope_(u, c.branch, c.program)) return; all++; if (!placed[e.student]) left++; });
+    if (all) out = { at: d.getTime(), code: t.code, name: t.name, day: dayTxt_(d), all: all, left: left };
+  });
+  return out;
+}
 function planTodo(code) {
   var u = need_(code); if (!deskOn_() || !canPlan_(u)) return { ask: 0, noCoach: 0 };
   var live = {}, prog = {}; rows_(T.terms).forEach(function (t) { if (t.status === 'حالي' || t.status === 'قادم') { live[t.code] = t.program; prog[t.program] = true; } });
   var asks = rows_(T.slots).filter(function (r) { return r.status === SL_ASK_ && live[r.term] && deskScope_(u, r.branch, live[r.term]); });
-  return { ask: asks.length, term: asks.length ? asks[0].term : '',
+  return { next: nextPlan_(u), ask: asks.length, term: asks.length ? asks[0].term : '',
            noCoach: rows_(T.classes).filter(function (c) { return !norm_(c.coach) && prog[c.program] && inScope_(u, c); }).length };
 }
 // أطفال مجموعة (اسم وكود بس)

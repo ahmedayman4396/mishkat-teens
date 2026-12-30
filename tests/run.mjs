@@ -49,4 +49,9 @@ for (const [who, fn, ...a] of [['coach', 'saveSession', A.name, 13, {}, false], 
   const b = copy(base); is('أكواد جديدة: غير الأدمن مرفوض', !!go(b, DAY.open, 'coord', 'adminSetPins', { [ref('coach')]: '73918264' }).ERR); is('أكواد جديدة: الأدمن', !go(b, DAY.open, 'admin', 'adminSetPins', { [R.coach]: '73918264' }).ERR);
   is('الكود القديم وقف', !go(b, DAY.open, 'coach', 'login').success); is('الكود الجديد بيدخل', go(b, DAY.open, '73918264', 'login').success === true); }
 
+// ---------- 6) تذكير الترم الجاي + اتجاه الدرجات ----------
+{ const t = go(copy(shut), DAY.closed, 'coord', 'planTodo').next; is('تذكير التسكين: عدد أطفال فرع المنسق بس', t && t.code === 'T27-1' && t.all === 16 && t.left === 16, t); is('التذكير بيختفي بعد ما الترم يبدأ', !go(copy(shut), DAY.in2, 'coord', 'planTodo').next); is('التذكير آخر شهر قبل البداية بس', !go(copy(base), '2026-11-20T20:00:00+02:00', 'coord', 'planTodo').next);
+  const world = (f) => { const b = copy(base); b['سجل_التقييمات'].forEach((e) => { const o = e[1]; if (o.cls === A.name && o.att === 'حاضر') { o.hifz = f(o.session); o.tajweed = o.maani = 4; ['x1', 'qlink', 'ask', 'reflect', 'act'].forEach((k) => { o[k] = 'NA'; }); } }); return go(b, DAY.open, 'coord', 'progress').groups.find((g) => g.cls === A.name).needs.filter((k) => k.why.some((w) => /الحفظ بينزل/.test(w))).length; };
+  is('مستوى ثابت (بيطلع وينزل درجة) مش «بينزل»', world((n) => 3 + n % 2) === 0); const kids = A.ks.length; is('نزول واضح من 5 لـ 3 بيبان', world((n) => (n <= 4 ? 5 : n <= 9 ? 4 : 3)) >= kids - 1, world((n) => (n <= 4 ? 5 : n <= 9 ? 4 : 3))); }
+
 console.log(bad.length ? `❌ ${bad.length} فشل و${ok} نجح\n` + bad.map((x) => '  - ' + x).join('\n') : `✅ ${ok} اختبار نجحوا`); process.exit(bad.length ? 1 : 0);

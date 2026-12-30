@@ -1510,9 +1510,9 @@ function deskCarry() {
 // فوق في المتابعة: اللي مستني المنسق في صفحة المجموعات
 function planTodoBox() {
   if ((ME.views || []).indexOf('desk') === -1) return;
-  call('planTodo', [ME.code], function (r) { var el = $('capr'), a = []; if (!el) return; if (r.ask) a.push('💡 اقتراحات مجموعات: ' + r.ask); if (r.noCoach) a.push('👤 مجموعات من غير مربي: ' + r.noCoach); if (!a.length) return;
+  call('planTodo', [ME.code], function (r) { var el = $('capr'), a = []; if (!el) return; var nx = r.next; if (nx && nx.left) a.push('🗓️ «' + esc(nx.name) + '» بيبدأ ' + esc(nx.day) + '. اتسكّن فيه ' + (nx.all - nx.left) + ' من ' + nx.all + ' طفل'); if (r.ask) a.push('💡 اقتراحات مجموعات: ' + r.ask); if (r.noCoach) a.push('👤 مجموعات من غير مربي: ' + r.noCoach); if (!a.length) return;
     el.innerHTML = '<div class="panel" style="border:2px solid var(--l2)"><div class="row"><b>' + a.join('<br>') + '</b><button class="btn sm" type="button" style="flex:0 0 auto">افتح</button></div></div>';
-    el.querySelector('button').onclick = function (e) { e.stopPropagation(); if (r.term) DK.term = r.term; go('desk'); }; }, function () {});
+    el.querySelector('button').onclick = function (e) { e.stopPropagation(); if (r.term) DK.term = r.term; else if (nx) DK.term = nx.code; go('desk'); }; }, function () {});
 }
 function deskBind() {
   var d = DK.d, tq;
