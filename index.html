@@ -4085,10 +4085,10 @@ function certTplEdit(section) {
         '<div class="row"><div class="f"><label class="lb">التوقيع الشمال — الوظيفة:</label>' + inp('sig2.label', t.sig2.label) + '</div><div class="f"><label class="lb">الاسم:</label>' + inp('sig2.name', t.sig2.name) + '</div></div>' +
         '<div class="f"><label class="lb">السطر اللي في النص تحت:</label>' + inp('footer', t.footer) + '</div></div>';
       h += '<div class="panel"><div class="chips">' + ['mid', 'final', 'all'].map(function (k) { return '<button type="button" class="chip' + (k === kind ? ' on' : '') + '" data-pk="' + k + '">' + CERT_KIND_AR[k] + '</button>'; }).join('') + '</div>' +
-        '<h3>🎨 الشكل</h3><div class="sub">ده الأصلي للقسم كله. المنسق يقدر يختار شكل تاني لمجموعته من صفحتها.</div><div id="tp-dz"></div><div id="tp-pv" class="sub">بتترسم…</div><div class="row" style="margin-top:8px"><button class="btn" type="button" id="tp-save">حفظ ✅</button><button class="btn ghost" type="button" id="tp-reset">↩️ رجوع للأصلي</button></div></div>';
+        (t.design ? '<h3>🎨 الشكل</h3><div class="sub">ده الأصلي للقسم كله. المنسق يقدر يختار شكل تاني لمجموعته من صفحتها.</div><div id="tp-dz"></div>' : '') + '<div id="tp-pv" class="sub">بتترسم…</div><div class="row" style="margin-top:8px"><button class="btn" type="button" id="tp-save">حفظ ✅</button><button class="btn ghost" type="button" id="tp-reset">↩️ رجوع للأصلي</button></div></div>';
       main(h); strip(); preview();
     };
-    var strip = function () { $('tp-dz').innerHTML = certPickHTML(kind, certDesignOf(sample, kind)); certThumbs($('tp-dz'), sample, stu, kind); };   // v7.5
+    var strip = function () { if (!$('tp-dz')) return; $('tp-dz').innerHTML = certPickHTML(kind, certDesignOf(sample, kind)); certThumbs($('tp-dz'), sample, stu, kind); };   // v7.5
     var preview = function () { clearTimeout(timer); timer = setTimeout(function () {
       certDraw(sample, stu, kind).then(function (cv) { if ($('tp-pv')) $('tp-pv').innerHTML = '<img src="' + cv.toDataURL('image/jpeg', 0.8) + '" style="width:100%;border:1px solid var(--ln);border-radius:8px" alt="معاينة">'; }); }, 250); };
     var setPath = function (path, v) { var p = path.split('.'), o = t; for (var i = 0; i < p.length - 1; i++) o = o[p[i]]; o[p[p.length - 1]] = v; };
@@ -4130,14 +4130,14 @@ function certClass(cls) {
         '<button class="btn" type="button" data-zip="1"' + (ready ? '' : ' disabled') + '>⬇️ كل شهادات ' + CERT_KINDS[kind].short + ' (' + ready + ' ملف في ZIP)</button>' +
         '<button class="btn sec" type="button" data-mail="1" style="margin-top:6px"' + (ready ? '' : ' disabled') + '>📧 تجهيز الإرسال (' + d.students.filter(function (s) { return certHas(s, kind) && s.pemail; }).length + ' من ' + ready + ' ليهم إيميل)</button>' +
         (kind !== 'all' ? '<button class="btn ghost" type="button" data-guide="1" style="margin-top:6px"' + (d.sources[kind] ? '' : ' disabled') + '>📘 «كيف قيّمنا؟» — ورقة عامة لأولياء الأمور (PDF)</button><div class="sub" style="margin-top:2px">ورقة واحدة للمجموعة كلها: بنود التقييم ومعنى كل مستوى ودرجات القرآن والتقديرات — بتتعمل من التقييم نفسه، وبتتحط تلقائي في ملف الإرسال.</div>' : '') + '</div>';
-      h += '<div class="panel" id="cert-dz"><h3>🎨 شكل شهادة ' + CERT_KINDS[kind].short + '</h3><div class="sub">اضغط على شكل تشوفه كبير، وبعدين اعتمده. الدرجات نفسها، الشكل بس اللي بيتغيّر.</div>' + certPickHTML(kind, certDesignOf(d, kind)) + '<div id="cert-dp"></div></div>';   // v7.5
+      if (d.tpl.design) h += '<div class="panel" id="cert-dz"><h3>🎨 شكل شهادة ' + CERT_KINDS[kind].short + '</h3><div class="sub">اضغط على شكل تشوفه كبير، وبعدين اعتمده. الدرجات نفسها، الشكل بس اللي بيتغيّر.</div>' + certPickHTML(kind, certDesignOf(d, kind)) + '<div id="cert-dp"></div></div>';   // v7.5
       h += '<div class="panel"><div class="tw"><table><thead><tr><th style="text-align:right">الطالب</th><th>القرآن</th><th>المنهج</th><th>العام</th>' + fs.map(function (f) { return '<th>' + esc(f.label) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         d.students.map(function (s, i) { var g = s[kind], okk = certHas(s, kind);
           return '<tr><td style="text-align:right;white-space:normal">' + esc(s.name) + '<div style="margin-top:4px">' + (okk ? '<button class="btn sm ghost" type="button" data-pv="' + i + '" style="width:auto;padding:3px 8px">👁️</button> <button class="btn sm" type="button" data-dl="' + i + '" style="width:auto;padding:3px 8px">⬇️ PDF</button>' : '<small style="color:var(--m)">' + (g && g.none ? 'غاب — مالوش شهادة لحد ما يمتحن' : 'لسه') + '</small>') + '</div></td><td>' + esc(g.quran || '—') + '</td><td>' + esc(g.content || '—') + '</td><td><b>' + esc(g.overall || '—') + '</b></td>' +
             fs.map(function (f) { return '<td><input type="text" data-xv="' + esc(s.code) + '|' + esc(f.key) + '" value="' + esc(val(s, f.key)) + '" list="cert-gr" style="min-width:60px;padding:6px"></td>'; }).join('') + '</tr>'; }).join('') +
         '</tbody></table></div>' + (fs.length ? '<datalist id="cert-gr"><option value="A"><option value="B"><option value="C"><option value="D"></datalist><button class="btn sec" type="button" id="xv-save" style="margin-top:8px">💾 حفظ الخانات (' + fs.map(function (f) { return f.label; }).join('، ') + ')</button>' : '') +
         '</div><div id="cert-pv"></div>';
-      main(h); certThumbs($('cert-dz'), d, model(), kind);
+      main(h); if ($('cert-dz')) certThumbs($('cert-dz'), d, model(), kind);   // tpl.design = السيرفر v7.5 أو أحدث
     };
     draw();
     var mm = $('main'), dirty = {};
