@@ -1,4 +1,4 @@
-// v7.1: تابات وأعمدة جديدة — علشان النسخة الليلية (mirrorToSheet) تنسخها من Supabase للشيت
+// v7.1 + v7.4: تابات وأعمدة جديدة — علشان النسخة الليلية (mirrorToSheet) تنسخها من Supabase للشيت
 T.split = { name: 'ضم_وتقسيم_الحلقات', cols: [['id', 'الرقم'], ['time', 'وقت التسجيل'], ['by', 'كود اللي وزّع'], ['byName', 'اللي وزّع'], ['term', 'الترم'], ['cls', 'المجموعة'], ['session', 'الحلقة'],
             ['into', 'اتضمت على مجموعة'], ['coach', 'كود المربي'], ['coachName', 'المربي'], ['kids', 'أكواد الأطفال'], ['reason', 'السبب'], ['status', 'الحالة'],
             ['doneAt', 'اتسجلت'], ['present', 'حاضر'], ['absent', 'غايب']] };
@@ -8,3 +8,9 @@ T.kpiX = { name: 'بنود_KPI_إضافية', cols: [['id', 'الرقم'], ['tim
 T.kpiS = { name: 'درجات_KPI_إضافية', cols: [['time', 'الوقت'], ['by', 'كود اللي سجّل'], ['byName', 'اللي سجّل'], ['item', 'رقم البند'], ['term', 'الترم'], ['point', 'الميعاد'], ['date', 'تاريخ الميعاد'], ['coach', 'كود المربي'], ['coachName', 'المربي'], ['v', 'الدرجة'], ['note', 'ملاحظة']] };
 if (!T.terms.cols.some(function (c) { return c[0] === 'hours'; })) T.terms.cols.push(['hours', 'مدة الحلقة (ساعات)']);
 if (!T.meet.cols.some(function (c) { return c[0] === 'hours'; })) T.meet.cols.push(['hours', 'المدة (ساعات)']);
+// v7.4
+T.slots = { name: 'خطة_المجموعات', cols: [['id', 'الرقم'], ['time', 'وقت الإضافة'], ['by', 'كود اللي ضاف'], ['byName', 'اللي ضاف'], ['term', 'الترم'], ['branch', 'الفرع'], ['level', 'المستوى'],
+            ['day', 'اليوم'], ['slot', 'الميعاد'], ['gender', 'بنين / بنات / مختلط'], ['capacity', 'السعة'], ['kids', 'عدد المهتمين'], ['note', 'ملاحظة'], ['from', 'جه من'], ['status', 'الحالة'],
+            ['cls', 'المجموعة اللي اتفتحت'], ['decidedBy', 'اللي قرر'], ['decidedAt', 'وقت القرار'], ['reason', 'سبب الرفض']] };
+if (!T.classes.cols.some(function (c) { return c[0] === 'slot'; })) T.classes.cols.push(['slot', 'الميعاد']);
+if (!T.criteria.cols.some(function (c) { return c[0] === 'active'; })) T.criteria.cols.push(['active', 'نشط']);

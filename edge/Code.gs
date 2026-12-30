@@ -29,7 +29,7 @@ var T = {
               // v5.23: ساعة القرآن المشتركة (أعمدة في الآخر)
               ['quranSlot', 'ساعة القرآن'], ['quranTeach', 'المربي بيدرّس في ساعة القرآن'], ['quranTo', 'تحويل القرآن (المستوى: المجموعة)'],
               // v6.5: الفرونت ديسك بيقترح المربي والمنسق بيوافق
-              ['proposedCoach', 'المربي المقترح (مستني موافقة المنسق)'], ['capacity', 'السعة'], ['gender', 'بنين / بنات / مختلط'], ['waGroup', 'لينك جروب الواتساب']] },
+              ['proposedCoach', 'المربي المقترح (مستني موافقة المنسق)'], ['capacity', 'السعة'], ['gender', 'بنين / بنات / مختلط'], ['waGroup', 'لينك جروب الواتساب'], ['slot', 'الميعاد']] },   // v7.4
   students: { name: 'الطلاب', cols: [['code', 'كود الطالب'], ['name', 'اسم الطالب'], ['section', 'كود القسم'], ['branch', 'كود الفرع'],
               ['birth', 'تاريخ الميلاد (أو السنة)'], ['notes', 'ملاحظات'], ['gender', 'النوع (ولد / بنت)'], ['pemail', 'إيميل ولي الأمر'],   // v5.28 / v5.29
               ['phone', 'موبايل ولي الأمر'], ['phone2', 'موبايل تاني'], ['mother', 'اسم الأم'], ['source', 'جه منين']] },   // v6.5: الفرونت ديسك
@@ -39,7 +39,7 @@ var T = {
   quranLevels: { name: 'مستويات_القرآن', cols: [['section', 'كود القسم'], ['name', 'المستوى'], ['type', 'النوع'], ['portion', 'المقرر']] },
   criteria: { name: 'المعايير', cols: [['band', 'الشريحة'], ['group', 'المجموعة'], ['key', 'كود المعيار'], ['name', 'المعيار'], ['framework', 'الإطار'],
               ['d1', 'وصف 1'], ['d2', 'وصف 2'], ['d3', 'وصف 3'], ['d4', 'وصف 4'], ['d5', 'وصف 5'],
-              ['d0', 'وصف 0 (لو السلّم بيبدأ من صفر)']] },   // v6.4
+              ['d0', 'وصف 0 (لو السلّم بيبدأ من صفر)'], ['active', 'نشط']] },   // v6.4 / v7.4
   ageBands: { name: 'خصائص_السن', cols: [['band', 'الشريحة'], ['from', 'من سن'], ['to', 'إلى سن'], ['cognitive', 'معرفيًا'],
               ['social', 'اجتماعيًا ووجدانيًا'], ['measure', 'طريقة القياس']] },
   projects: { name: 'المشاريع', cols: [['name', 'اسم المشروع'], ['term', 'كود الترم'], ['cls', 'المجموعة (فاضي = كل مجموعات الترم)'], ['due', 'موعد التسليم'], ['status', 'الحالة']] },
@@ -609,6 +609,13 @@ function cancelledSet_(term, clsName) {
 function classLogRows_(term, clsName) {
   return rows_(T.classLog).filter(function (r) { return r.term === term.code && r.cls === clsName; });
 }
+// v7.4: الحلقة فيها أطفال متسجلين؟ من غيرهم (مجموعة اتفتحت للترم الجاي، أو أطفالها اتنقلوا كلهم) الحلقة ما بتتحسبش ناقصة على حد
+function hasKids_(term, clsName, n) {
+  var en = rows_(T.enroll), k = term.code + '|' + clsName;
+  if (!en.spans) { en.spans = {}; en.forEach(function (e) { var out = e.status === WITHDRAWN || e.status === MOVED; if (!out && e.status !== ENROLLED && e.status !== PENDING) return;
+    (en.spans[e.term + '|' + e.cls] = en.spans[e.term + '|' + e.cls] || []).push([num_(e.from) || 1, out && num_(e.until) !== null ? Number(e.until) : Infinity]); }); }
+  return (en.spans[k] || []).some(function (s) { return s[0] <= n && n < s[1]; });
+}
 function sessionList_(term, clsName) {
   var cancelled = cancelledSet_(term, clsName), done = {};
   classLogRows_(term, clsName).forEach(function (r) { done[Number(r.session)] = r; });
@@ -617,12 +624,14 @@ function sessionList_(term, clsName) {
     var w = weekOf_(term, n);
     out.push({ n: n, week: w, status: done[n] ? 'done' : (cancelled[n] ? 'cancelled' : (w < term.startWeek ? 'before' : (w <= nowWeek ? 'open' : 'future'))),
                reason: cancelled[n] || '', mid: w === term.mid, final: w === term.final, support: term.supportWeeks.indexOf(w) !== -1, family: term.familyWeeks.indexOf(w) !== -1 });
+    if (out[out.length - 1].status === 'open' && !hasKids_(term, clsName, n)) { out[out.length - 1].status = 'before'; out[out.length - 1].none = true; }   // v7.4
     if (term.days > 1) out[out.length - 1].part = partOf_(term, n);   // v6.4
   }
   return out;
 }
 function defaultSession_(list) {
   for (var i = 0; i < list.length; i++) if (list[i].status === 'open') return list[i].n;
+  if (!list.some(function (s) { return s.status === 'done'; })) { var none = list.filter(function (s) { return s.none; }).pop(); if (none) return none.n; }   // v7.4: لسه مفيش أطفال
   for (var j = 0; j < list.length; j++) if (list[j].status === 'future') return list[j].n;
   return list.length ? list[list.length - 1].n : 1;
 }
@@ -678,8 +687,8 @@ function studentBand_(studentCode, c, term) {
 }
 function bandOf_(c) { return bandForAge_(typicalAge_(c)); }
 // v5.23: sec = كود القسم. لو تاب المعايير فيه صفوف شريحتها = كود القسم (زي teens)، دي بتبقى معايير المحتوى للقسم ده
-function criteriaFor_(band, sec) {
-  var all = rows_(T.criteria), rs = all.filter(function (r) { return r.band === band; });
+function criteriaFor_(band, sec, old) {   // old = والمتوقفة كمان (للحلقات القديمة)
+  var all = rows_(T.criteria).filter(function (r) { return old || r.active !== 'لا'; }), rs = all.filter(function (r) { return r.band === band; });
   // v6.4: صفوف شريحتها = كود القسم بتغطي القسم كله (ممكن كمان معايير القرآن بسلّمها)
   var own = sec ? all.filter(function (r) { return r.band === sec && CRITERIA_KEYS.indexOf(r.key) !== -1; }) : [];
   var ownC = own.filter(function (r) { return QURAN_KEYS_.indexOf(r.key) === -1; });
@@ -763,7 +772,7 @@ function coachClassList_(u) {
 function classCard_(c) {
   var p = programOf_(c.program), term = currentTerm_(c.program);
   return { name: c.name, branch: c.branch, program: p.name, section: p.section, level: c.level,
-           term: term ? term.name : '', hasTerm: !!term };
+           term: term ? term.name : '', hasTerm: !!term, soon: soonTerm_(c, term) };
 }
 
 function login(code) {
@@ -829,6 +838,7 @@ function getSession(code, clsName, n, asSubstitute) {
   res.asmts = sessionAsmts_(term, c, n);   // v5.17
   res.absReasons = optionsPack_().absence || [];   // v6.4
   res.examOn = examOn_(c);   // v6.7.1
+  res.focus = s.status === 'done' ? null : focusKeys_(res.criteria, s.week); if (s.status !== 'done') res.critCount = critCount_(term, c.name, res.criteria);   // v7.4
   var sdl = schedDate_(term, c, n);   // v6.4: آخر ميعاد لتسجيل الحلقة «في ميعادها»
   if (sdl && s.status === 'open') { var dl = new Date(sdl.getTime() + (24 + Number(config_('onTimeHours'))) * 36e5); res.deadline = { at: Utilities.formatDate(dl, tz_(), 'yyyy-MM-dd HH:mm'), passed: new Date() > dl }; }
   res.branches = rows_(T.branches).map(function (x) { return { code: x.code, name: x.name }; });
@@ -932,7 +942,7 @@ function saveSession(code, clsName, n, data, asSubstitute) {
     var s = sessionList_(term, c.name)[n - 1];
     if (s.status === 'done') throw new Error('الحلقة دي اتسجلت قبل كده — تقدر تشوفها من «تقييماتي السابقة»');
     if (s.status === 'cancelled') throw new Error('الحلقة دي ملغية');
-    if (s.status === 'before') throw new Error('الحلقة دي قبل ما نبدأ نستخدم السيستم — مش محتاجة تتسجل');
+    if (s.status === 'before') throw new Error(s.none ? 'مفيش أطفال متسجلين في الحلقة دي' : 'الحلقة دي قبل ما نبدأ نستخدم السيستم — مش محتاجة تتسجل');
     var date = parseDate_(data.date) || today_();
     if (date > today_()) throw new Error('تاريخ الحلقة لسه مجاش');
     if (term.start && date < startOfDay_(term.start)) throw new Error('تاريخ الحلقة قبل بداية الترم');
@@ -1408,7 +1418,7 @@ function criteriaUsed_(crit, band, evs, strict) {
   var have = {}, base = crit;
   if (strict && evs.length) { var b2 = crit.filter(function (c) { return c.group === 'قرآن' || used(c.key); }); if (b2.length > QURAN_KEYS_.length) base = b2; }
   base.forEach(function (c) { have[c.key] = true; });
-  var extra = criteriaFor_(band).concat(criteriaFor_(band, 'teens')).filter(function (c) {
+  var secs = rows_(T.sections).map(function (s) { return s.code; }), extra = secs.reduce(function (a, s) { return a.concat(criteriaFor_(band, s, true)); }, criteriaFor_(band, '', true)).filter(function (c) {
     if (have[c.key] || !used(c.key)) return false; have[c.key] = true; return true; });
   return base.concat(extra);
 }
@@ -3032,7 +3042,7 @@ function monthlyReport(code, month) {
     sessions: { total: logs.length, onTime: logs.filter(function (r) { return r.timing === 'في ميعاده'; }).length,
                 late: logs.filter(function (r) { return r.timing !== 'في ميعاده'; }).length, substitute: logs.filter(function (r) { return r.mode === 'بديل'; }).length },
     attendance: evs.length ? Math.round(present / evs.length * 100) : null, evals: evs.length, criteria: crit,
-    criteriaNames: criteriaFor_('B').concat(criteriaFor_('D', 'teens').filter(function (c) { return c.group !== 'قرآن'; })).filter(function (c) { return crit[c.key] !== null; }).map(function (c) { return [c.key, c.name]; }),
+    criteriaNames: (function () { var seen = {}; return rows_(T.sections).reduce(function (a, s) { return a.concat(criteriaFor_('D', s.code, true)); }, []).concat(criteriaFor_('B')).filter(function (c) { if (seen[c.key] || crit[c.key] === null || crit[c.key] === undefined) return false; seen[c.key] = true; return true; }).map(function (c) { return [c.key, c.name, c.max]; }); })(),   // v7.4
     visits: rows_(T.visits).filter(function (v) { return clsOk[v.cls] && inM(v.time); }).length,
     behaviorNotes: evs.filter(function (r) { return r.behavior; }).length,
     exams: rows_(T.exams).filter(function (r) { return clsOk[r.cls] && inM(r.time); }).length,
@@ -3122,8 +3132,8 @@ function opsViews_(u) {
   if (isQuranRole_(u)) v.push('quran');
   if (KIND_ORDER.some(function (k) { return canViewKind_(u, k) && !(KINDS[k].coachOwn && coachOnly_(u)); })) v.push('acad');
   if (canQuality_(u)) v.push('quality');
-  if (deskOn_() && canDeskView_(u)) v.push('desk');   // v6.5
-  v.push('board');
+  if (deskTab_(u)) v.push('desk');   // v6.5 / v7.4: والمنسق (من غير فلوس)
+  if (u.roles.some(function (x) { return x !== ROLES.desk && x !== ROLES.hr; })) v.push('board');   // v7.4: مالوش لازمة عند الفرونت ديسك والـ HR
   return v;
 }
 
@@ -5667,7 +5677,7 @@ function renameStudent(code, clsName, studentCode, name) {
   return { status: 'ok' };
 }
 function canManageClasses_(u) { return isAdmin_(u) || has_(u, [R_.gm, R_.bm]) || (has_(u, [R_.coord]) && !!Number(cfg_('coordClasses'))); }   // v6.5.2: المنسق كمان لو الإعداد شغال
-var CLASS_EDIT = ['branch', 'program', 'level', 'coach', 'assistant', 'day', 'quranSlot', 'quranTeach', 'quranTo'];
+var CLASS_EDIT = ['branch', 'program', 'level', 'coach', 'assistant', 'day', 'slot', 'quranSlot', 'quranTeach', 'quranTo'];
 function classAdmin(code) {
   var u = need_(code);
   if (!canManageClasses_(u)) throw new Error('إدارة المجموعات للأدمن والمديرين والمنسق (لو مسموحله)');
@@ -5719,8 +5729,7 @@ function saveClass(code, data, isNew) {
       if (!old) throw new Error('المجموعة مش موجودة');
       if (!inScope_(u, old)) throw new Error('المجموعة دي مش ضمن صلاحياتك');
       if (row.program !== old.program && rows_(T.enroll).some(function (e) { return e.cls === name; })) throw new Error('فيه طلاب متسجلين — مينفعش تغيّر البرنامج');
-      if (row.coach && row.coach !== norm_(old.coach) && norm_(old.proposedCoach)) setCell_(T.classes, old._r, 'proposedCoach', '');   // v6.5.2: المربي اتحدد خلاص
-      CLASS_EDIT.forEach(function (k) { if (norm_(old[k]) !== row[k]) { audit_(u.name, 'المجموعات', name, k, norm_(old[k]), row[k]); setCell_(T.classes, old._r, k, row[k]); } });
+      CLASS_EDIT.forEach(function (k) { if (k === 'slot' && data.slot === undefined) return; if (norm_(old[k]) !== row[k]) { audit_(u.name, 'المجموعات', name, k, norm_(old[k]), row[k]); setCell_(T.classes, old._r, k, row[k]); } });
     }
     return { status: 'ok' };
   } finally { lock.releaseLock(); }
@@ -6289,17 +6298,19 @@ var FEE_LABEL = { FP: 'دفع كامل', PP: 'دفع جزئي', NP: 'ما دفع
 function payView_(p) { return { no: p.no, time: norm_(p.time), byName: p.byName, kind: p.kind, amount: num_(p.amount), method: p.method, date: norm_(p.date), zoho: p.zoho, note: p.note, term: p.term }; }
 
 function deskHome(code, termCode) {
-  var u = needDesk_(code, false), terms = deskTerms_();
+  var u = needDeskTab_(code, false), money = canDeskView_(u), terms = deskTerms_().filter(function (x) { return deskScope_(u, '', x.program); });
   var t = terms.filter(function (x) { return x.code === norm_(termCode); })[0] || terms.filter(function (x) { return x.status === 'حالي'; })[0] || terms[0];
-  var users = usersByCode_(), out = { terms: terms, term: t ? t.code : '', canEdit: has_(u, DESK_EDIT), options: optionsPack_(DESK_OPTIONS), branches: rows_(T.branches).filter(function (b) { return deskBranchOk_(u, b.code); }).map(function (b) { return { code: b.code, name: b.name }; }) };
-  if (!t) { out.classes = []; out.owing = []; out.today = []; return out; }
-  var term = termByCode_(t.code);
+  var users = usersByCode_(), out = { terms: terms, term: t ? t.code : '', canEdit: has_(u, DESK_EDIT) || canPlan_(u), money: money, options: optionsPack_(DESK_OPTIONS), branches: rows_(T.branches).filter(function (b) { return deskBranchOk_(u, b.code); }).map(function (b) { return { code: b.code, name: b.name }; }) };
+  if (!money) out.options = { source: out.options.source };
+  if (!t) { out.classes = []; out.owing = []; out.today = []; out.slots = []; return out; }
+  var term = termByCode_(t.code), on = classesIn_(term);
   var enr = rows_(T.enroll).filter(function (e) { return e.term === t.code && (e.status === ENROLLED || e.status === PENDING); });
   out.classes = rows_(T.classes).filter(function (c) { return c.program === t.program && deskBranchOk_(u, c.branch); }).map(function (c) {
-    return { name: c.name, branch: c.branch, level: c.level, day: c.day, gender: c.gender || '', capacity: num_(c.capacity), wa: c.waGroup || '',
-             coach: users[c.coach] ? users[c.coach].name : '', proposed: c.proposedCoach ? (users[c.proposedCoach] || {}).name || c.proposedCoach : '',
+    return { name: c.name, branch: c.branch, level: c.level, day: c.day, slot: norm_(c.slot), gender: c.gender || '', capacity: num_(c.capacity), wa: c.waGroup || '',
+             coach: users[c.coach] ? users[c.coach].name : '', on: !!on[c.name],
              count: enr.filter(function (e) { return e.cls === c.name; }).length };
   });
+  if (money) {
   var fees = {}; rows_(T.fees).forEach(function (f) { if (f.term === t.code) fees[f.student] = f; });
   var pays = {}; rows_(T.pays).forEach(function (p) { if (p.term === t.code) (pays[p.student] = pays[p.student] || []).push(p); });
   var tot = { net: 0, paid: 0, students: 0, byStatus: { FP: 0, PP: 0, NP: 0, FR: 0 } };
@@ -6315,14 +6326,14 @@ function deskHome(code, termCode) {
   out.totals = tot;
   var td = norm_(today_());
   out.today = rows_(T.pays).filter(function (p) { return norm_(p.date) === td && deskBranchOk_(u, p.branch); }).map(payView_);
+  }
   out.days = classDayOptions_(); out.twoParts = term.days > 1;
-  out.pendingCoach = out.classes.filter(function (c) { return c.proposed && !c.coach; }).length;
-  out.coaches = activeCoaches_().map(function (x) { return { code: x.code, name: x.name, branch: x.branch }; });
-  out.levels = rows_(T.levels).filter(function (l) { return l.section === programOf_(t.program).section; }).map(function (l) { return l.name; });
+  if (money) out.noFees = !Object.keys(fees).length && !Object.keys(pays).length;   // لسه مفيش اشتراكات في الترم ده
+  out.levels = termLevels_(term); Object.assign(out, planPack_(u, term));   // v7.4
   return out;
 }
 function deskSearch(code, q) {
-  var u = needDesk_(code, false); q = norm_(q);
+  var u = needDeskTab_(code, false); q = norm_(q);
   if (q.length < 2) return [];
   var k = nameKey_(q);   // v7.2: مفيش أرقام تليفونات في السيستم، فالبحث بالاسم أو الكود
   return rows_(T.students).filter(function (s) {
@@ -6334,7 +6345,7 @@ function deskSearch(code, q) {
   });
 }
 function deskStudent(code, studentCode, termCode) {
-  var u = needDesk_(code, false), s = find_(T.students, function (x) { return x.code === norm_(studentCode); });
+  var u = needDeskTab_(code, false), money = canDeskView_(u), s = find_(T.students, function (x) { return x.code === norm_(studentCode); });
   if (!s) throw new Error('الطالب مش موجود');
   var term = termByCode_(norm_(termCode));
   var mo = monthsAt_(s.birth, term && term.start ? term.start : new Date());
@@ -6346,14 +6357,16 @@ function deskStudent(code, studentCode, termCode) {
   // الإخوات (v7.2): نفس اسم الأب والجد (الاسم من غير أول كلمة)، مش بالموبايل
   var dad = function (n) { var w = nameKey_(n).split(' ').filter(String); return w.length > 2 ? w.slice(1).join(' ') : ''; }, dk = dad(s.name), sib = [];
   if (dk) rows_(T.students).forEach(function (x) { if (x.code !== s.code && dad(x.name) === dk) sib.push({ code: x.code, name: x.name }); });
-  return { code: s.code, name: s.name, birth: norm_(s.birth), gender: s.gender || '', mother: s.mother || '', source: s.source || '',
+  if (!money) return { code: s.code, name: s.name, birth: norm_(s.birth), gender: s.gender || '', mother: s.mother || '', source: s.source || '', pemail: s.pemail || '', branch: s.branch, months: mo, level: levelForMonths_(mo), siblings: sib,   // v7.4: المنسق من غير فلوس
+           term: term ? term.code : '', cls: e ? e.cls : '', enrollStatus: e ? e.status : '', journey: studentJourney_(s.code), canEdit: canPlan_(u), money: false };
+  return { money: true, canPay: has_(u, DESK_EDIT), code: s.code, name: s.name, birth: norm_(s.birth), gender: s.gender || '', mother: s.mother || '', source: s.source || '',
            pemail: s.pemail || '', branch: s.branch, months: mo, level: levelForMonths_(mo), siblings: sib,
            term: term ? term.code : '', cls: e ? e.cls : '', enrollStatus: e ? e.status : '', suggestedPrice: sugg,
            fee: feeView_(f, ps.filter(function (p) { return term && p.term === term.code; }), term), hasFee: !!f,
-           pays: ps.map(payView_).reverse(), journey: studentJourney_(s.code), canEdit: has_(u, DESK_EDIT) };
+           pays: ps.map(payView_).reverse(), journey: studentJourney_(s.code), canEdit: has_(u, DESK_EDIT) || canPlan_(u) };
 }
 function deskSaveStudent(code, data) {
-  var u = needDesk_(code, true); data = data || {};
+  var u = needDeskTab_(code, true); data = data || {};
   var name = norm_(data.name).replace(/\s+/g, ' ');
   if (name.length < 3) throw new Error('اكتب اسم الطالب كامل');
   var birth = norm_(data.birth);
@@ -6384,11 +6397,11 @@ function deskSaveStudent(code, data) {
   } finally { lock.releaseLock(); }
 }
 function deskEnroll(code, studentCode, termCode, clsName, from) {
-  var u = needDesk_(code, true), s = find_(T.students, function (x) { return x.code === norm_(studentCode); });
+  var u = needDeskTab_(code, true), s = find_(T.students, function (x) { return x.code === norm_(studentCode); });
   if (!s) throw new Error('الطالب مش موجود');
   var term = termByCode_(norm_(termCode)); if (!term) throw new Error('اختار الترم');
   var c = classByName_(clsName); if (!c || c.program !== term.program) throw new Error('اختار مجموعة من برنامج الترم ده');
-  if (!deskBranchOk_(u, c.branch)) throw new Error('المجموعة دي مش ضمن فرعك');
+  if (!deskScope_(u, c.branch, c.program)) throw new Error('المجموعة دي مش ضمن فرعك');
   from = num_(from) || 1; if (from < 1 || from > term.sessions) throw new Error('من حلقة: 1 لـ ' + term.sessions);
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
@@ -6399,7 +6412,7 @@ function deskEnroll(code, studentCode, termCode, clsName, from) {
     var cap = num_(c.capacity), n = rows_(T.enroll).filter(function (e) { return e.term === term.code && e.cls === c.name && (e.status === ENROLLED || e.status === PENDING); }).length;
     if (cap && n >= cap) throw new Error('المجموعة كاملة (' + cap + ')');
     s.branch = c.branch; s.section = classSection_(c); update_(T.students, s);
-    append_(T.enroll, [{ term: term.code, cls: c.name, student: s.code, studentName: s.name, quran: '', from: from, status: ENROLLED, by: u.name + ' (فرونت ديسك)' }]);
+    append_(T.enroll, [{ term: term.code, cls: c.name, student: s.code, studentName: s.name, quran: '', from: from, status: ENROLLED, by: deskBy_(u) }]);
     audit_(u.name, 'تسجيل_الترم', s.code, 'تسكين', '', s.name + ' — ' + c.name);
     return { status: 'ok' };
   } finally { lock.releaseLock(); }
@@ -6455,53 +6468,8 @@ function deskReceipt(code, no) {
   return { pay: payView_(p), student: p.studentName, code: p.student, term: t ? t.name : p.term, program: t ? programOf_(t.program).name : '', cls: e ? e.cls : '',
            branch: (find_(T.branches, function (b) { return b.code === p.branch; }) || {}).name || p.branch, fee: v, app: APP_NAME };
 }
-function deskClassSave(code, data) {
-  var u = needDesk_(code, true); data = data || {};
-  var name = norm_(data.name); if (name.length < 2) throw new Error('اكتب اسم المجموعة');
-  var term = termByCode_(norm_(data.term)); if (!term) throw new Error('اختار الترم');
-  var branch = norm_(data.branch); if (!find_(T.branches, function (b) { return b.code === branch; }) || !deskBranchOk_(u, branch)) throw new Error('اختار الفرع');
-  var pc = norm_(data.proposedCoach);
-  if (pc && !find_(T.users, function (x) { return x.code === pc && list_(x.roles).indexOf(ROLES.coach) !== -1; })) throw new Error('اختار المربي المقترح');
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
-  try {
-    CACHE_ = {};
-    var old = classByName_(name);
-    if (old && !data.isEdit) throw new Error('الاسم ده مستخدم لمجموعة تانية');
-    var row = old || { name: name, coach: '', assistant: '' };
-    row.branch = branch; row.program = term.program; row.level = norm_(data.level); row.day = norm_(data.day);
-    row.capacity = num_(data.capacity) || ''; row.gender = norm_(data.gender); row.waGroup = norm_(data.waGroup).slice(0, 200);
-    if (pc && pc !== row.coach) row.proposedCoach = pc;
-    if (old) update_(T.classes, row); else append_(T.classes, [row]);
-    audit_(u.name, 'المجموعات', name, old ? 'تعديل' : 'إنشاء', '', pc ? 'مربي مقترح: ' + pc : '');
-    return { status: 'ok' };
-  } finally { lock.releaseLock(); }
-}
-// المنسق: المجموعات اللي مستنية موافقته على المربي
-function coachApprovals(code) {
-  var u = need_(code);
-  if (!has_(u, [ROLES.coord, ROLES.academic, ROLES.admin, ROLES.bm, ROLES.gm])) return [];
-  var users = usersByCode_();
-  return rows_(T.classes).filter(function (c) { return norm_(c.proposedCoach) && inScope_(u, c); }).map(function (c) {
-    return { cls: c.name, branch: c.branch, level: c.level, day: c.day, proposed: c.proposedCoach, proposedName: (users[c.proposedCoach] || {}).name || c.proposedCoach,
-             current: c.coach ? (users[c.coach] || {}).name || c.coach : '' }; });
-}
-function approveCoach(code, clsName, decision, otherCoach) {
-  var u = need_(code), c = classByName_(clsName);
-  if (!c) throw new Error('المجموعة مش موجودة');
-  if (!has_(u, [ROLES.coord, ROLES.academic, ROLES.admin]) || !inScope_(u, c)) throw new Error('الموافقة للمنسق');
-  if (!norm_(c.proposedCoach)) throw new Error('مفيش مربي مستني موافقة');
-  var to = decision === 'ok' ? c.proposedCoach : decision === 'other' ? norm_(otherCoach) : '';
-  if (decision === 'other' && !find_(T.users, function (x) { return x.code === to && list_(x.roles).indexOf(ROLES.coach) !== -1; })) throw new Error('اختار المربي');
-  var old = c.coach;
-  if (to) c.coach = to;
-  audit_(u.name, 'المجموعات', c.name, 'موافقة المربي', c.proposedCoach, to ? to : 'اترفض');
-  c.proposedCoach = '';
-  update_(T.classes, c);
-  return { status: 'ok', coach: c.coach, was: old };
-}
 API_FUNCS.deskHome = deskHome; API_FUNCS.deskSearch = deskSearch; API_FUNCS.deskStudent = deskStudent; API_FUNCS.deskSaveStudent = deskSaveStudent;
 API_FUNCS.deskEnroll = deskEnroll; API_FUNCS.deskFee = deskFee; API_FUNCS.deskPay = deskPay; API_FUNCS.deskReceipt = deskReceipt;
-API_FUNCS.deskClassSave = deskClassSave; API_FUNCS.coachApprovals = coachApprovals; API_FUNCS.approveCoach = approveCoach;
 
 // v6.5.3: للأدمن: المجموعات اللي اتعملت أو اتغيّر مربيها آخر 7 أيام (غير اللي هو عملها بنفسه) — إشعار مش موافقة
 function classNews(code) {
@@ -7310,6 +7278,220 @@ function kpiMarkAll(code, item, termCode, point) {
   } finally { lock.releaseLock(); }
 }
 API_FUNCS.kpiMarkAll = kpiMarkAll;
+
+// ======================================================================
+//   v7.4: 🏫 فتح المجموعات والتسكين — شغل مشترك بين الفرونت ديسك والمنسق
+//   - المنسق بيحدد «متاح يتفتح»: المستوى واليوم والميعاد والفرع. الفرونت ديسك بيفتح منه على طول.
+//   - الفرونت ديسك يقترح مجموعة مش في المتاح. المنسق يوافق (فبتتفتح) أو يرفض بسبب.
+//   - المربي بيحدده المنسق بس. الاتنين بيسجّلوا الأطفال ويسكّنوهم. الفلوس للفرونت ديسك والإدارة بس.
+// ======================================================================
+T.slots = { name: 'خطة_المجموعات', cols: [['id', 'الرقم'], ['time', 'وقت الإضافة'], ['by', 'كود اللي ضاف'], ['byName', 'اللي ضاف'], ['term', 'الترم'], ['branch', 'الفرع'], ['level', 'المستوى'],
+            ['day', 'اليوم'], ['slot', 'الميعاد'], ['gender', 'بنين / بنات / مختلط'], ['capacity', 'السعة'], ['kids', 'عدد المهتمين'], ['note', 'ملاحظة'], ['from', 'جه من'], ['status', 'الحالة'],
+            ['cls', 'المجموعة اللي اتفتحت'], ['decidedBy', 'اللي قرر'], ['decidedAt', 'وقت القرار'], ['reason', 'سبب الرفض']] };
+var SL_OPEN_ = 'متاحة', SL_ASK_ = 'مقترحة', SL_DONE_ = 'اتفتحت', SL_NO_ = 'مرفوضة', SL_OFF_ = 'ملغية', SL_PLAN_ = 'المنسق', SL_DESK_ = 'الفرونت ديسك';
+function canPlan_(u) { return canAssignSub_(u) && !isQualityOnly_(u); }
+function deskTab_(u) { return deskOn_() && (canDeskView_(u) || canPlan_(u)); }
+function needDeskTab_(code, edit) {   // الجزء المشترك (من غير فلوس)
+  var u = need_(code);
+  if (!deskOn_()) throw new Error('الفرونت ديسك مش شغال');
+  if (!(edit ? has_(u, DESK_EDIT) || canPlan_(u) : deskTab_(u))) throw new Error('ده للفرونت ديسك والمنسق');
+  return u;
+}
+function deskScope_(u, branch, program) { var p = programOf_(program); return deskBranchOk_(u, branch) && (isAdmin_(u) || !u.section.length || !p || u.section.indexOf(p.section) !== -1); }
+function deskBy_(u) { return u.name + (canPlan_(u) ? '' : ' (فرونت ديسك)'); }
+function termLevels_(term) { var s = programOf_(term.program).section; return rows_(T.levels).filter(function (l) { return l.section === s; }).map(function (l) { return l.name; }); }
+function liveTerm_(code) { var t = termByCode_(norm_(code)); if (!t || (t.status !== 'حالي' && t.status !== 'قادم')) throw new Error('اختار ترم حالي أو قادم'); return t; }
+function cleanName_(s) { return norm_(s).replace(/:/g, '.').replace(/[|,،;؛~]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80); }
+// اسم مقترح للمجموعة: تينز «T1_السبت_بنات07»، ودار «أول – السبت 9.00 – أكتوبر»
+function suggestName_(r, taken) {
+  var term = termByCode_(r.term), sec = programOf_(term.program).section, have = {}; rows_(T.classes).forEach(function (c) { have[c.name] = true; }); Object.keys(taken || {}).forEach(function (k) { have[k] = true; });
+  if (sec === 'teens') {
+    var y = 'T' + (termLevels_(term).indexOf(r.level) + 1 || 1), g = norm_(r.gender) && r.gender !== 'مختلط' ? r.gender : 'مختلط', mx = 0;
+    Object.keys(have).forEach(function (n) { var m = n.match(/^(T\d+)_.*_([^_\d]+)(\d+)$/); if (m && m[1] === y && m[2] === g) mx = Math.max(mx, Number(m[3])); });
+    return y + '_' + cleanName_(String(r.day).replace(/\s*\+\s*/g, ' و')) + '_' + g + ('0' + (mx + 1)).slice(-2);
+  }
+  var b = find_(T.branches, function (x) { return x.code === r.branch; }), base = cleanName_(r.level + ' – ' + String(r.day).replace(/\s*\+\s*/g, ' و') + (norm_(r.slot) ? ' ' + r.slot : '') + (norm_(r.gender) && r.gender !== 'مختلط' ? ' ' + r.gender : '') + ' – ' + (b ? b.name : r.branch));
+  if (!have[base]) return base; for (var i = 2; ; i++) if (!have[base + ' ' + i]) return base + ' ' + i;
+}
+function shareDay_(a, b) { var x = classDays_({ day: a }), y = classDays_({ day: b }); return x.some(function (d) { return y.indexOf(d) !== -1; }); }
+function slotKey_(s) { return norm_(s).replace(/\s+/g, ''); }
+// المجموعات الشغالة في الترم: فيها أطفال متسجلين، أو اتفتحت له من الخطة (المجموعة ممكن تفضل من ترم لترم)
+function classesIn_(term) {
+  var on = {}; rows_(T.enroll).forEach(function (e) { if (e.term === term.code && (e.status === ENROLLED || e.status === PENDING)) on[e.cls] = true; });
+  rows_(T.slots).forEach(function (r) { if (r.term === term.code && r.status === SL_DONE_) on[r.cls] = true; }); return on;
+}
+// مجموعة للترم الجاي ولسه مالهاش أطفال في الترم الحالي (بتظهر للمربي بميعادها)
+function soonTerm_(c, term) {
+  if (term && classesIn_(term)[c.name]) return '';
+  var t = rows_(T.terms).filter(function (x) { return x.status === 'قادم' && x.program === c.program; }).map(termInfo_).filter(function (x) { return classesIn_(x)[c.name]; })[0]; return t ? t.name : '';
+}
+// مجموعة تانية لنفس المربي في نفس اليوم والميعاد (لو ميعاد أي واحدة فاضي = ممكن يتعارضوا)
+function coachClash_(coach, c, on) {
+  return coachClasses_(coach).filter(function (x) { return x.name !== c.name && on[x.name] && shareDay_(x.day, c.day) && (!slotKey_(x.slot) || !slotKey_(c.slot) || slotKey_(x.slot) === slotKey_(c.slot)); })[0] || null;
+}
+function needCoachUser_(k) { k = norm_(k); var x = find_(T.users, function (y) { return y.code === k && y.active !== 'لا' && list_(y.roles).indexOf(ROLES.coach) !== -1; }); if (!x) throw new Error('اختار المربي'); return x; }
+function slotCheck_(u, d) {
+  var term = liveTerm_(d.term), branch = norm_(d.branch), day = norm_(d.day), lv = norm_(d.level), g = norm_(d.gender), cap = num_(d.capacity), kids = num_(d.kids);
+  if (!find_(T.branches, function (b) { return b.code === branch; }) || !deskScope_(u, branch, term.program)) throw new Error('اختار الفرع');
+  if (termLevels_(term).indexOf(lv) === -1) throw new Error('اختار المستوى');
+  if (classDayOptions_().indexOf(day) === -1 || (day.indexOf('+') !== -1) !== (term.days > 1)) throw new Error(term.days > 1 ? 'اختار يومين الحلقة' : 'اختار اليوم');
+  if (g && ['بنين', 'بنات', 'مختلط'].indexOf(g) === -1) throw new Error('اختار بنين أو بنات أو مختلط');
+  if (cap !== null && !(cap >= 1 && cap <= 60)) throw new Error('السعة من 1 لـ 60');
+  return { term: term.code, branch: branch, level: lv, day: day, slot: norm_(d.slot).slice(0, 30), gender: g, capacity: cap === null ? '' : cap, kids: kids > 0 ? kids : '', note: norm_(d.note).slice(0, 200) };
+}
+function slotSave(code, d) {   // المنسق: «متاحة» (ممكن كذا مجموعة مرة واحدة) • الفرونت ديسك: «مقترحة»
+  var u = needDeskTab_(code, true), plan = canPlan_(u), o = slotCheck_(u, d || {}), n = plan ? num_(d.count) || 1 : 1; if (!(n >= 1 && n <= 10)) throw new Error('العدد من 1 لـ 10');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    CACHE_ = {};
+    if (!plan) {
+      var same = rows_(T.slots).filter(function (r) { return r.term === o.term && r.branch === o.branch && r.level === o.level && r.day === o.day && slotKey_(r.slot) === slotKey_(o.slot) && (!r.gender || !o.gender || r.gender === o.gender); });
+      if (same.some(function (r) { return r.status === SL_OPEN_; })) throw new Error('المجموعة دي متاحة خلاص. افتحها من «متاح يتفتح»');
+      if (same.some(function (r) { return r.status === SL_ASK_; })) throw new Error('فيه اقتراح زيه مستني المنسق');
+    }
+    var k = Number(nextRowId_(T.slots, 'M').slice(1)), rows = [];
+    for (var i = 0; i < n; i++) rows.push(Object.assign({ id: 'M' + (k + i), time: new Date(), by: u.code, byName: u.name, from: plan ? SL_PLAN_ : SL_DESK_, status: plan ? SL_OPEN_ : SL_ASK_, cls: '', decidedBy: '', decidedAt: '', reason: '' }, o));
+    append_(T.slots, rows);
+    audit_(u.name, T.slots.name, rows[0].id, plan ? 'متاح يتفتح' : 'اقتراح', '', o.level + ' • ' + o.day + (o.slot ? ' ' + o.slot : '') + ' • ' + o.branch + (n > 1 ? ' × ' + n : ''));
+    return { status: 'ok', id: rows[0].id, count: n, asked: !plan };
+  } finally { lock.releaseLock(); }
+}
+function slotRow_(id) { var r = find_(T.slots, function (x) { return x.id === norm_(id); }); if (!r) throw new Error('مش موجودة — حدّث الصفحة'); return r; }
+function slotGate_(u, r) { var t = liveTerm_(r.term); if (!deskScope_(u, r.branch, t.program)) throw new Error('المجموعة دي مش ضمن صلاحياتك'); return t; }
+// فتح مجموعة من «متاح يتفتح»، أو موافقة المنسق على اقتراح. المربي من المنسق بس (وممكن يتحدد بعدين).
+function slotOpen(code, id, d) {
+  var u = needDeskTab_(code, true), plan = canPlan_(u); d = d || {};
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    CACHE_ = {};
+    var r = slotRow_(id), term = slotGate_(u, r);
+    if (r.status === SL_ASK_ && !plan) throw new Error('الاقتراح مستني موافقة المنسق');
+    if (r.status !== SL_OPEN_ && r.status !== SL_ASK_) throw new Error(r.status === SL_DONE_ ? 'اتفتحت خلاص: ' + r.cls : 'ما بقتش متاحة');
+    var name = cleanName_(d.name) || suggestName_(r); if (name.length < 2) throw new Error('اكتب اسم المجموعة'); if (classByName_(name)) throw new Error('الاسم ده مستخدم لمجموعة تانية');
+    var row = { name: name, branch: r.branch, program: term.program, level: r.level, coach: '', assistant: '', day: r.day, slot: r.slot, capacity: r.capacity, gender: r.gender, waGroup: norm_(d.wa).slice(0, 200) };
+    if (plan && norm_(d.coach)) { row.coach = needCoachUser_(d.coach).code; var cl = coachClash_(row.coach, row, classesIn_(term)); if (cl && !d.force) return { warn: 'المربي عنده ' + cl.name + ' في نفس اليوم' + (slotKey_(cl.slot) && slotKey_(row.slot) ? ' والميعاد' : '') }; }
+    append_(T.classes, [row]);
+    var asked = r.status === SL_ASK_; r.status = SL_DONE_; r.cls = name; r.decidedBy = u.name; r.decidedAt = new Date(); update_(T.slots, r);
+    audit_(u.name, 'المجموعات', name, 'إنشاء', '', (asked ? 'موافقة على اقتراح ' + r.byName : 'من المتاح') + ' (' + r.id + ')');
+    return { status: 'ok', cls: name, coach: !!row.coach };
+  } finally { lock.releaseLock(); }
+}
+function slotReject(code, id, reason) {
+  var u = needDeskTab_(code, true); if (!canPlan_(u)) throw new Error('الرفض للمنسق'); reason = norm_(reason).slice(0, 200); if (reason.length < 3) throw new Error('اكتب سبب الرفض للفرونت ديسك');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { CACHE_ = {}; var r = slotRow_(id); slotGate_(u, r); if (r.status !== SL_ASK_) throw new Error('الاقتراح ده اتقرر فيه خلاص');
+    r.status = SL_NO_; r.reason = reason; r.decidedBy = u.name; r.decidedAt = new Date(); update_(T.slots, r); audit_(u.name, T.slots.name, r.id, 'رفض', r.level + ' • ' + r.day, reason); return { status: 'ok' };
+  } finally { lock.releaseLock(); }
+}
+function slotCancel(code, id) {   // المنسق يلغي المتاح • صاحب الاقتراح يسحبه
+  var u = needDeskTab_(code, true), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { CACHE_ = {}; var r = slotRow_(id); slotGate_(u, r);
+    if (r.status === SL_OPEN_ ? !canPlan_(u) : !(r.status === SL_ASK_ && (canPlan_(u) || r.by === u.code))) throw new Error(r.status === SL_OPEN_ ? 'المتاح بيلغيه المنسق' : 'ما ينفعش تتلغي');
+    r.status = SL_OFF_; r.decidedBy = u.name; r.decidedAt = new Date(); update_(T.slots, r); audit_(u.name, T.slots.name, r.id, 'إلغاء', r.level + ' • ' + r.day, ''); return { status: 'ok' };
+  } finally { lock.releaseLock(); }
+}
+function classAssign(code, termCode, clsName, coach, force) {
+  var u = needDeskTab_(code, true); if (!canPlan_(u)) throw new Error('المربي بيحدده المنسق');
+  var x = needCoachUser_(coach), term = liveTerm_(termCode), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { CACHE_ = {}; var c = classByName_(clsName); if (!c) throw new Error('المجموعة مش موجودة'); if (!inScope_(u, c)) throw new Error('المجموعة دي مش ضمن صلاحياتك');
+    if (x.code === norm_(c.assistant)) throw new Error('ده المربي المساعد في نفس المجموعة'); if (x.code === norm_(c.coach)) return { status: 'ok', same: true };
+    var cl = coachClash_(x.code, c, classesIn_(term)); if (cl && !force) return { warn: x.name + ' عنده ' + cl.name + ' في نفس اليوم' + (slotKey_(cl.slot) && slotKey_(c.slot) ? ' والميعاد' : '') };
+    audit_(u.name, 'المجموعات', c.name, 'coach', norm_(c.coach), x.code); setCell_(T.classes, c._r, 'coach', x.code);
+    return { status: 'ok' };
+  } finally { lock.releaseLock(); }
+}
+// تعديل مجموعة: السعة وبنين/بنات ولينك الواتساب للاتنين. المستوى واليوم والميعاد للمنسق.
+function deskClassSave(code, d) {
+  var u = needDeskTab_(code, true), lock = LockService.getScriptLock(); lock.waitLock(20000); d = d || {};
+  try { CACHE_ = {}; var c = classByName_(d.name); if (!c) throw new Error('المجموعة مش موجودة'); if (!deskScope_(u, c.branch, c.program)) throw new Error('المجموعة دي مش ضمن صلاحياتك');
+    var cap = num_(d.capacity), next = { capacity: cap === null ? '' : cap, gender: norm_(d.gender), waGroup: norm_(d.waGroup).slice(0, 200) };
+    if (cap !== null && !(cap >= 1 && cap <= 60)) throw new Error('السعة من 1 لـ 60');
+    if (canPlan_(u)) { next.level = norm_(d.level); next.day = norm_(d.day); next.slot = norm_(d.slot).slice(0, 30); if (!next.level || !next.day) throw new Error('اختار المستوى واليوم'); }
+    Object.keys(next).forEach(function (k) { if (norm_(c[k]) === norm_(next[k])) return; audit_(u.name, 'المجموعات', c.name, k, norm_(c[k]), norm_(next[k])); setCell_(T.classes, c._r, k, next[k]); });
+    return { status: 'ok' };
+  } finally { lock.releaseLock(); }
+}
+function classDrop(code, clsName) {   // مجموعة اتفتحت بالغلط: لو مفيهاش ولا طفل ولا حلقة
+  var u = needDeskTab_(code, true), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { CACHE_ = {}; var c = classByName_(clsName); if (!c) throw new Error('المجموعة مش موجودة'); if (!deskScope_(u, c.branch, c.program)) throw new Error('المجموعة دي مش ضمن صلاحياتك');
+    var r = rows_(T.slots).filter(function (x) { return x.cls === c.name && x.status === SL_DONE_; }).pop();
+    if (!canPlan_(u) && (!r || norm_(c.coach))) throw new Error('المجموعة دي بيمسحها المنسق');
+    if (rows_(T.enroll).some(function (e) { return e.cls === c.name; })) throw new Error('فيها أطفال متسجلين، فمش هينفع تتمسح');
+    if (rows_(T.classLog).some(function (l) { return l.cls === c.name; })) throw new Error('فيها حلقات متسجلة، فمش هينفع تتمسح');
+    delRows_(T.classes, [c._r]); if (r) { r.status = r.from === SL_PLAN_ ? SL_OPEN_ : SL_OFF_; r.cls = ''; update_(T.slots, r); }
+    audit_(u.name, 'المجموعات', c.name, 'مسح', c.level + ' • ' + c.day, ''); return { status: 'ok', back: !!r && r.status === SL_OPEN_ };
+  } finally { lock.releaseLock(); }
+}
+// الخطة: المتاح، والاقتراحات، والمجموعات اللي من غير مربي، والمربيين ومجموعاتهم (للمنسق)
+function planPack_(u, term) {
+  var plan = canPlan_(u), users = usersByCode_(), taken = {}, since = addDays_(today_(), -21), bn = {}; rows_(T.branches).forEach(function (b) { bn[b.code] = b.name; });
+  var slots = rows_(T.slots).filter(function (r) { return r.term === term.code && deskScope_(u, r.branch, term.program) && (r.status === SL_OPEN_ || r.status === SL_ASK_ || (r.status === SL_NO_ && inRange_(r.decidedAt, since, null))); }).map(function (r) {
+    var o = { id: r.id, status: r.status, branch: r.branch, branchName: bn[r.branch] || r.branch, level: r.level, day: r.day, slot: norm_(r.slot), gender: norm_(r.gender), capacity: num_(r.capacity), kids: num_(r.kids), note: norm_(r.note), by: r.byName, mine: r.by === u.code, reason: norm_(r.reason), decidedBy: r.decidedBy };
+    if (r.status !== SL_NO_) { o.name = suggestName_(r, taken); taken[o.name] = true; } return o; });
+  var out = { plan: plan, slots: slots };
+  if (plan) { var on = classesIn_(term);
+    out.team = activeCoaches_().map(function (x) { return { code: x.code, name: x.name, branch: x.branch, groups: coachClasses_(x.code).filter(function (c) { return on[c.name]; }).map(function (c) { return { cls: c.name, day: c.day, slot: norm_(c.slot) }; }) }; }); }
+  return out;
+}
+// عدد اللي مستني المنسق — بيظهر فوق في المتابعة
+function planTodo(code) {
+  var u = need_(code); if (!deskOn_() || !canPlan_(u)) return { ask: 0, noCoach: 0 };
+  var live = {}, prog = {}; rows_(T.terms).forEach(function (t) { if (t.status === 'حالي' || t.status === 'قادم') { live[t.code] = t.program; prog[t.program] = true; } });
+  var asks = rows_(T.slots).filter(function (r) { return r.status === SL_ASK_ && live[r.term] && deskScope_(u, r.branch, live[r.term]); });
+  return { ask: asks.length, term: asks.length ? asks[0].term : '',
+           noCoach: rows_(T.classes).filter(function (c) { return !norm_(c.coach) && prog[c.program] && inScope_(u, c); }).length };
+}
+// أطفال مجموعة (اسم وكود بس)
+function deskRoster(code, termCode, clsName) {
+  var u = needDeskTab_(code, false), c = classByName_(clsName), term = termByCode_(norm_(termCode)); if (!c || !term) throw new Error('المجموعة مش موجودة'); if (!deskScope_(u, c.branch, c.program)) throw new Error('المجموعة دي مش ضمن صلاحياتك');
+  return { name: c.name, kids: rosterAll_(term, c.name).map(function (k) { return { code: k.code, name: k.name }; }) };
+}
+// ↩️ أطفال الترم اللي قبله اللي لسه ما اتسكّنوش في الترم ده
+function prevTerm_(term) {
+  var ts = rows_(T.terms).filter(function (t) { return t.program === term.program && t.code !== term.code; }).map(termInfo_).filter(function (t) { return t.start && (!term.start || t.start < term.start); });
+  return ts.sort(function (a, b) { return b.start - a.start; })[0] || null;
+}
+function carryList(code, termCode) {
+  var u = needDeskTab_(code, false), term = liveTerm_(termCode), prev = prevTerm_(term); if (!prev) return { prev: '', groups: [] };
+  var now = {}, g = {}; rows_(T.enroll).forEach(function (e) { if (e.term === term.code && (e.status === ENROLLED || e.status === PENDING)) now[e.student] = true; });
+  rows_(T.enroll).forEach(function (e) { if (e.term !== prev.code || (e.status !== ENROLLED && e.status !== PENDING) || now[e.student]) return; var c = classByName_(e.cls); if (!c || !deskScope_(u, c.branch, c.program)) return;
+    (g[e.cls] = g[e.cls] || []).push({ code: e.student, name: e.studentName }); });
+  return { prev: prev.name, groups: Object.keys(g).sort().map(function (k) { return { cls: k, kids: g[k] }; }) };
+}
+function carrySave(code, termCode, clsName, kids) {
+  var u = needDeskTab_(code, true), term = liveTerm_(termCode), prev = prevTerm_(term), c = classByName_(clsName); if (!prev) throw new Error('مفيش ترم قبله');
+  if (!c || c.program !== term.program || !deskScope_(u, c.branch, c.program)) throw new Error('اختار المجموعة');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    CACHE_ = {};
+    var want = {}, busy = {}, here = 0, rows = []; (kids || []).forEach(function (k) { want[norm_(k)] = true; });
+    rows_(T.enroll).forEach(function (e) { if (e.term === term.code && (e.status === ENROLLED || e.status === PENDING)) { busy[e.student] = true; if (e.cls === c.name) here++; } });
+    rows_(T.enroll).forEach(function (e) { if (e.term !== prev.code || !want[e.student] || busy[e.student] || (e.status !== ENROLLED && e.status !== PENDING)) return; busy[e.student] = true;
+      rows.push({ term: term.code, cls: c.name, student: e.student, studentName: e.studentName, quran: norm_(e.quran), from: 1, status: ENROLLED, by: deskBy_(u) }); });
+    if (!rows.length) throw new Error('اختار طفل واحد على الأقل');
+    var cap = num_(c.capacity); if (cap && here + rows.length > cap) throw new Error('المجموعة سعتها ' + cap + ' وفيها ' + here + '. اخترت ' + rows.length);
+    append_(T.enroll, rows); audit_(u.name, 'تسجيل_الترم', c.name, 'تسكين', '', rows.length + ' من ' + prev.name);
+    return { status: 'ok', count: rows.length };
+  } finally { lock.releaseLock(); }
+}
+API_FUNCS.slotSave = slotSave; API_FUNCS.slotOpen = slotOpen; API_FUNCS.slotReject = slotReject; API_FUNCS.slotCancel = slotCancel; API_FUNCS.classAssign = classAssign; API_FUNCS.classDrop = classDrop;
+API_FUNCS.planTodo = planTodo; API_FUNCS.deskClassSave = deskClassSave; API_FUNCS.deskRoster = deskRoster; API_FUNCS.carryList = carryList; API_FUNCS.carrySave = carrySave;
+
+// ======================================================================
+//   v7.4: 🎯 معايير المحتوى generic — نفس المعايير كل حلقة، والمربي بيبص على أهداف الحلقة في الخطة ويقيّم عليها
+//   - critFocus: كام معيار في الحلقة (السيستم بيرشّحهم بالدور كل أسبوع، والمربي يقدر يبدّل)
+// ======================================================================
+OPS_CONFIG.push(['critFocus', 0, 'كام معيار محتوى المربي يقيّمه في الحلقة (السيستم بيختارهم بالدور كل أسبوع). 0 = كلهم']);
+// كل معيار محتوى اتقيّم في كام حلقة للمجموعة دي في الترم (علشان المربي يوازن)
+function critCount_(term, clsName, crit) {
+  var out = {}, seen = {}, ks = crit.filter(function (c) { return c.na; }).map(function (c) { out[c.key] = 0; return c.key; });
+  if (ks.length) rows_(T.evals).forEach(function (r) { if (r.term !== term.code || r.cls !== clsName) return; ks.forEach(function (k) { var id = k + '|' + r.session; if (!seen[id] && num_(r[k]) !== null) { seen[id] = true; out[k]++; } }); });
+  return out;
+}
+function focusKeys_(crit, week) {
+  var n = Number(cfg_('critFocus')) || 0, ks = crit.filter(function (c) { return c.na; }).map(function (c) { return c.key; }), out = []; if (n < 1 || ks.length <= n) return null;
+  for (var i = 0; i < n; i++) out.push(ks[((week - 1) * n + i) % ks.length]); return out;
+}
 
 // ======================================================================
 //   v7.1: 🔒 كود المستخدم الداخلي ممكن يكون هو كود دخوله، فما بيخرجش من السيرفر لحد غير الأدمن.
