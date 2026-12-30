@@ -430,6 +430,7 @@ function mirrorToSheet() {
     try {
       var n = t.cols.length, data = sbReadTab_(t), sh = ss.getSheetByName(t.name);
       if (!sh) { if (!data.length) return; sh = ss.insertSheet(t.name); }
+      if (sh.getMaxColumns() < n) sh.insertColumnsAfter(sh.getMaxColumns(), n - sh.getMaxColumns());   // v7.7: أعمدة جديدة أكتر من عرض التاب
       var hdr = sh.getRange(1, 1, 1, n).getValues()[0];
       if (hdr.some(function (h) { return h === '' || h === null; })) sh.getRange(1, 1, 1, n).setValues([t.cols.map(function (c, i) { return hdr[i] || c[1]; })]);
       var maxR = 1; data.forEach(function (r) { if (r[n] > maxR) maxR = r[n]; });

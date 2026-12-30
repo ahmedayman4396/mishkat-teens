@@ -16,3 +16,5 @@ if (!T.classes.cols.some(function (c) { return c[0] === 'slot'; })) T.classes.co
 if (!T.criteria.cols.some(function (c) { return c[0] === 'active'; })) T.criteria.cols.push(['active', 'نشط']);
 // v7.7
 if (!T.programs.cols.some(function (c) { return c[0] === 'parts'; })) T.programs.cols.push(['parts', 'الحلقة على أجزاء (نعم / لا)']);
+// أعمدة اختبارات دار (v6.7) اللي كانت ناقصة من النسخة الليلية
+[['topics', 'مواضيع الأسئلة'], ['t1', 'تجويد س1'], ['t2', 'تجويد س2'], ['t3', 'تجويد س3']].forEach(function (x) { if (!T.exams.cols.some(function (c) { return c[0] === x[0]; })) T.exams.cols.push(x); });
