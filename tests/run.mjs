@@ -1,5 +1,5 @@
 // كل الاختبارات: node tests/run.mjs   (بيانات وهمية بالكامل، ومفيش اتصال بالنت ولا بقاعدة البيانات)
-import { build, R } from './world.mjs'; import { load, call } from './lib.mjs';
+import { build, R } from './world.mjs'; import { load, call } from './lib.mjs'; import { buildDar, RD } from './world-dar.mjs'; import * as S from './scenes.mjs';
 const app = load(process.argv[2]); let ok = 0; const bad = [];
 const is = (name, cond, more) => { if (cond) ok++; else bad.push(name + (more !== undefined ? '  ← ' + JSON.stringify(more).slice(0, 220) : '')); };
 const copy = (x) => JSON.parse(JSON.stringify(x));
@@ -53,5 +53,46 @@ for (const [who, fn, ...a] of [['coach', 'saveSession', A.name, 13, {}, false], 
 { const t = go(copy(shut), DAY.closed, 'coord', 'planTodo').next; is('تذكير التسكين: عدد أطفال فرع المنسق بس', t && t.code === 'T27-1' && t.all === 16 && t.left === 16, t); is('التذكير بيختفي بعد ما الترم يبدأ', !go(copy(shut), DAY.in2, 'coord', 'planTodo').next); is('التذكير آخر شهر قبل البداية بس', !go(copy(base), '2026-11-20T20:00:00+02:00', 'coord', 'planTodo').next);
   const world = (f) => { const b = copy(base); b['سجل_التقييمات'].forEach((e) => { const o = e[1]; if (o.cls === A.name && o.att === 'حاضر') { o.hifz = f(o.session); o.tajweed = o.maani = 4; ['x1', 'qlink', 'ask', 'reflect', 'act'].forEach((k) => { o[k] = 'NA'; }); } }); return go(b, DAY.open, 'coord', 'progress').groups.find((g) => g.cls === A.name).needs.filter((k) => k.why.some((w) => /الحفظ بينزل/.test(w))).length; };
   is('مستوى ثابت (بيطلع وينزل درجة) مش «بينزل»', world((n) => 3 + n % 2) === 0); const kids = A.ks.length; is('نزول واضح من 5 لـ 3 بيبان', world((n) => (n <= 4 ? 5 : n <= 9 ? 4 : 3)) >= kids - 1, world((n) => (n <= 4 ? 5 : n <= 9 ? 4 : 3))); }
+
+// ---------- 7) البرامج والترمات: الأسابيع والحلقات والساعات إجباري (v7.7) ----------
+{ const b = copy(shut), P = S.RAMADAN, NOW = '2027-01-25T12:00:00+02:00', go2 = (n, w, f, ...a) => go(b, n, w, f, ...a);
+  for (const [k, re] of [['weeks', /الأسابيع/], ['days', /حلقة في الأسبوع/], ['hours', /بالساعات/], ['name', /اسم/], ['section', /القسم/]]) is(`برنامج من غير ${k} مرفوض`, re.test(go2(NOW, 'admin', 'adminSaveProgram', { ...P, [k]: '' }).ERR || ''));
+  for (const [k, v] of [['weeks', 0], ['weeks', 1.5], ['days', 8], ['hours', 0], ['hours', 13]]) is(`برنامج ${k}=${v} مرفوض`, !!go2(NOW, 'admin', 'adminSaveProgram', { ...P, [k]: v }).ERR);
+  for (const r of ROLES.filter((x) => x !== 'admin')) is(`برنامج جديد: ${r} ما ينفعش`, !!go2(NOW, r, 'adminSaveProgram', P).ERR && !!go2(NOW, r, 'adminDropProgram', 'teens-main').ERR);
+  const T2 = { program: 'teens-main', name: 'الترم الثالث', start: '2027-05-01', weeks: 10, days: 1, hours: 3 };
+  for (const k of ['weeks', 'days', 'hours']) is(`ترم من غير ${k} مرفوض`, !!go2(NOW, 'admin', 'adminSaveTerm', { ...T2, [k]: '' }).ERR);
+  is('كود الترم بيتعمل لوحده', go2(NOW, 'admin', 'adminSaveTerm', T2).code === 'T27-2'); is('الترم المتسجل عليه حلقات: حلقات الأسبوع ما بتتغيّرش', /ما بيتغيّرش/.test(go2(DAY.closed, 'admin', 'adminSaveTerm', { ...term(b, 'T26-1'), start: '2026-09-17', isEdit: true, days: 2, hours: 3 }).ERR || ''));
+  is('والأسابيع ما بتقلّش عن المتسجل', /متسجلة خلاص/.test(go2(DAY.closed, 'admin', 'adminSaveTerm', { ...term(b, 'T26-1'), start: '2026-09-17', isEdit: true, weeks: 5, mid: 3, final: 5, supportWeeks: '', hours: 3 }).ERR || ''));
+  const x = go2(NOW, 'admin', 'adminSaveProgram', { ...P, name: 'برنامج بالغلط' }); is('برنامج بالغلط بيتمسح بترمه', !go2(NOW, 'admin', 'adminDropProgram', x.code).ERR && !b['الترمات'].some((e) => e[1].program === x.code)); is('برنامج عليه شغل ما بيتمسحش', !!go2(NOW, 'admin', 'adminDropProgram', 'teens-main').ERR); }
+
+// ---------- 8) برنامج رمضان جنب الترم الأساسي، في الفرعين ----------
+{ const b = copy(base), t = S.term2(app, b, cls), r = S.ramadan(app, b, cls), at = (d) => `2027-${d}T21:00:00+02:00`; const RM = 'S27-1';
+  is('الترم والبرنامج اتعملوا', r.term === RM && r.oct === 'رمضان_T1_بنات01' && r.tg === 'رمضان_T1_بنات02', r);
+  is('عدد الأيام لازم يساوي حلقات الأسبوع', /3 أيام/.test(S.openClass(app, b, at('01-25'), 'coord', { term: RM, branch: 'OCT', day: 'السبت', slot: '8:00', gender: 'بنات' }).ERR || ''));
+  is('يوم متكرر مرفوض', !!S.openClass(app, b, at('01-25'), 'coord', { term: RM, branch: 'OCT', day: 'السبت + السبت + الأحد', slot: '8:00', gender: 'بنات' }).ERR);
+  const w = S.openClass(app, copy(b), at('01-25'), 'coord', { term: RM, branch: 'OCT', day: 'الاتنين + السبت + الأربع', slot: '5:00', gender: 'بنات' }, 'coach'); is('بيحذّر لو المربي عنده مجموعة في الترم الأساسي نفس الميعاد', /عنده/.test(w.warn || ''), w);
+  const cl = go(b, at('01-25'), 'coord', 'carryList', RM); is('أطفال رمضان من الترم الأساسي، والعلامات فاضية', cl.pick === true && /الثاني/.test(cl.prev) && cl.groups.length === 1 && cl.groups[0].kids.length === 3, cl);
+  const n0 = go(b, at('01-25'), 'coord', 'planTodo').next; is('تذكير البرنامج الصغير بعدد مجموعاته وأطفاله', n0 && n0.small && n0.groups === 1 && n0.kids === 5, n0);
+  const L = go(b, at('02-13'), 'coach', 'login'); is('المربي شايف المجموعتين', L.classes.length === 2 && L.term.now === 'الترم الثاني 2026/2027', L.classes);
+  const g = go(b, at('02-13'), 'coach', 'getSession', r.oct, null, false); is('12 حلقة بأرقامها ومن غير أجزاء', g.sessions.length === 12 && !g.sessions.some((s) => s.part) && g.sessions[3].week === 2 && g.term.hours === 2, g.term);
+  is('رصد حلقات رمضان والأساسي', [['02-08', 1], ['02-10', 2], ['02-13', 3]].every(([d, n]) => S.record(app, b, at(d), 'coach', r.oct, n).timing === 'في ميعاده') && S.record(app, b, at('02-13'), 'coach', t.oct, 5).status === 'ok');
+  is('التجمع بيسجّل مجموعته', S.record(app, b, at('02-09'), cls[1].coach, r.tg, 1).timing === 'في ميعاده');
+  const hrs = go(b, '2027-02-14T12:00:00+02:00', 'hr', 'coachSessions', '2027-02-08', '2027-02-14').list, me = hrs.find((c) => c.name === 'هدى سالم'); is('الساعات: 3 حلقات رمضان × 2 + حلقة أساسية × 3 = 9', me.main === 4 && me.hS === 9 && me.missing === 0, me);
+  const kid = cls[0].ks[1], a = go(b, at('02-14'), 'coord', 'studentReport', kid), c = go(b, at('02-14'), 'coord', 'studentReport', kid, r.oct); is('تقرير الطفل: الأساسي أولًا، ومن صفحة رمضان أرقام رمضان', /الثاني/.test(a.term) && a.total === 1 && c.term === 'برنامج رمضان 2027' && c.total === 3 && a.journey.length === 3, [a.term, c.term]);
+  is('منسق أكتوبر ما بيشوفش مجموعة رمضان التجمع', !go(b, at('02-14'), 'coord', 'followDashboard', 0).classes.some((x) => x.name === r.tg) && go(b, at('02-14'), 'coordTG', 'followDashboard', 0).classes.some((x) => x.name === r.tg));
+  is('الشهادات: رمضان من غير امتحان ما بيظهرش', !go(b, at('02-14'), 'coord', 'certClasses').some((x) => x.name === r.oct)); is('الـ KPIs بفترة الترم الأساسي', go(b, at('02-14'), 'coord', 'coachKpis', '').months[0] === '2027-01');
+  is('إلغاء حلقة رمضان ما بيلمسش الأساسي', !go(b, at('02-14'), 'coord', 'cancelSession', r.oct, 5, 'تجربة', false).ERR && go(b, at('02-17'), 'coach', 'getSession', t.oct, 5, false).session.status === 'done');
+  is('14 مارس: لسه شغال', go(b, at('03-14'), 'coach', 'login').classes.length === 2); const e = go(b, at('03-15'), 'coach', 'login'); is('15 مارس: اتقفل لوحده والأساسي مكمّل', e.classes.length === 1 && e.classes[0].name === t.oct && e.term.old.some((o) => o.code === RM), e.classes);
+  is('بعد القفل بيتفتح من «الترمات اللي فاتت»', go(b, at('03-20'), 'coord', 'followDashboard', 0, { __vt: RM }).classes.map((x) => x.name).join() === r.oct && !go(b, at('03-20'), 'coach', 'getSession', r.oct, 1, false, { __vt: RM }).ERR); is('والتسجيل فيه مرفوض', /اتقفل/.test(go(b, at('03-20'), 'coach', 'saveSession', r.oct, 6, {}, false).ERR || ''));
+  for (const who of ROLES) for (const [fn, ...x] of [['followDashboard', 0], ['progress'], ['deskHome', RM], ['classAdmin'], ['adminTerms'], ['certClasses'], ['coachKpis', ''], ['qualityBoard'], ['planTodo'], ['coachSessions', '2027-02-01', '2027-02-28'], ['monthlyReport', '2027-02'], ['asmtHome']]) { const d = go(b, at('02-14'), who, fn, ...x), j = JSON.stringify(d); is(`رمضان: ${fn} لـ ${who} سليمة`, !(d && d.ERR && /[A-Za-z]{5,}/.test(d.ERR)) && (who === 'admin' || !codes.some((k) => k !== R[who] && j.includes(k))), d && d.ERR); } }
+
+// ---------- 9) دار والأونلاين ----------
+{ const b = buildDar(), dc = b.__cls; delete b.__cls; const G = (n, w, f, ...a) => go(b, n, RD[w], f, ...a), on = dc[2].name;
+  const g = G('2027-01-16T21:00:00+02:00', 'coachONL', 'getSession', on, 3, false); is('الأونلاين: حلقة على جزئين', g.session.week === 2 && g.session.part === 1 && g.term.hours === 1.75, g.session);
+  const od = go(b, '2027-01-16T21:00:00+02:00', RD.coordONL, 'deskHome', 'O27-1'); is('الأونلاين: أيامه أزواج', od.nums.parts && od.twoParts && od.days.includes('السبت + الخميس'), od.nums);
+  is('الأونلاين: مجموعة بيوم واحد مرفوضة', /يومين/.test(G('2027-01-16T21:00:00+02:00', 'coordONL', 'slotSave', { term: 'O27-1', branch: 'ONL', level: 'أول', day: 'السبت', count: 1 }).ERR || '')); is('الأونلاين: كروت المتابعة برقم الجزء', G('2027-01-16T21:00:00+02:00', 'coordONL', 'followDashboard', 0).classes[0].sessions.map((s) => s.week + '.' + s.part).join() === '2.1,2.2');
+  const p = G('2027-01-20T12:00:00+02:00', 'admin', 'adminSaveProgram', { name: 'برنامج رمضان', section: 'dar', type: 'صغير', weeks: 4, days: 2, hours: 1.5, start: '2027-02-08' }), cl = G('2027-01-20T12:00:00+02:00', 'admin', 'carryList', p.term); is('رمضان دار: أطفاله من الأساسي والأونلاين', cl.groups.length === 3 && /ترم الأونلاين/.test(cl.prev), cl.prev);
+  const s = G('2027-01-20T12:00:00+02:00', 'coord', 'slotSave', { term: p.term, branch: 'OCT', level: 'أول', day: 'الأحد + التلات', slot: '4:00', gender: 'مختلط', count: 1 }), o = G('2027-01-20T12:00:00+02:00', 'coord', 'slotOpen', s.id, {}); is('اسم مجموعة رمضان دار', o.cls === 'رمضان – أول 4.00 – أكتوبر' || /^رمضان – أول/.test(o.cls || ''), o);
+  is('رمضان دار من غير ميد وفاينال: ما بيظهرش في الاختبارات', !(G('2027-02-10T12:00:00+02:00', 'coord', 'asmtHome').exams || []).some((x) => x.cls === o.cls)); }
 
 console.log(bad.length ? `❌ ${bad.length} فشل و${ok} نجح\n` + bad.map((x) => '  - ' + x).join('\n') : `✅ ${ok} اختبار نجحوا`); process.exit(bad.length ? 1 : 0);

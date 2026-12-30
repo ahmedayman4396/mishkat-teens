@@ -93,6 +93,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{padding:6px 4px
 .sticky{position:sticky;bottom:10px;z-index:5}
 .back{background:rgba(255,255,255,.95);border:none;color:var(--c);font-family:inherit;font-size:13.5px;cursor:pointer;padding:6px 12px;margin-bottom:8px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .chk{display:flex;flex-wrap:wrap;gap:6px}.chk label{border:2px solid var(--ln);border-radius:20px;padding:5px 10px;font-size:13px;cursor:pointer}.chk input{display:none}
+.prg{border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin:10px 0}.prg>.row b{color:var(--c)}.prg .ur:last-of-type{border-bottom:none}
 .chk label.on{background:var(--c);color:#fff;border-color:var(--c)}
 input.bad{border-color:var(--bad)!important;background:#fdecea!important}
 .cdz{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x proximity}.cdz button{flex:0 0 210px;scroll-snap-align:start;border:2px solid var(--ln);border-radius:14px;background:#fff;padding:8px;text-align:right;font-family:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:3px;align-items:flex-start}.cdz button.on{border-color:var(--c);background:#f3faff}.cdz .th{width:100%;aspect-ratio:1754/1240;background:#eef1f5;border-radius:8px;overflow:hidden;display:block}.cdz img{width:100%;display:block}.cdz small{color:var(--m);font-size:12px}
@@ -185,7 +186,7 @@ document.addEventListener('click', function (e) { if (e.target.closest('[data-go
 // النسخة دي بتتمسح عند الخروج، وبعد 12 ساعة، وبعد أي حفظ/تعديل (علشان ما تشوفش حاجة قديمة بعد ما عدّلت).
 var SWR = { login: 1, followDashboard: 1, asmtHome: 1, certClasses: 1, quranHome: 1, progress: 1, coordBoard: 1, qualityBoard: 1, casesHome: 1, meetHome: 1, myTodo: 1, followClass: 1, myWarns: 1, myMeetings: 1, myQuranEvals: 1, classSubs: 1, classWarns: 1 };
 var SWR_TTL = 12 * 3600 * 1000, SWR_PFX = SITE === 'dar' ? 'mkd_c|' : SITE === 'online' ? 'mko_c|' : 'mk_c|', NAV = 0, TIMES = {};
-var WRITE_RE = /^(desk(Save|Enroll|Fee|Pay|Class)|slot(Save|Open|Reject|Cancel)|class(Assign|Drop)|carrySave|mergeStudents|apolDetails|subEvalSave|cfgSave|coachSurveySave|parentSurveySave|save|set|add|cancel|correct|ack|assign|move|rename|request|update|adminSave|adminSet|asmtSave|asmtScore|asmtSetStatus|caseSave|caseFollow|caseClose|caseMgmt|certDateSave|certTplSave|certValsSave|certDesignSave|meetSave|qformSave|qualityNote|parentEmailsBulk|followSetTask|asmtMinZero|correctEval|split(Save|Cancel)|session(Delete|Restore)|kpi(Weights|ItemSave|Mark)|holiday(Save|Undo))/;
+var WRITE_RE = /^(desk(Save|Enroll|Fee|Pay|Class)|slot(Save|Open|Reject|Cancel)|class(Assign|Drop)|carrySave|mergeStudents|apolDetails|subEvalSave|cfgSave|coachSurveySave|parentSurveySave|save|set|add|cancel|correct|ack|assign|move|rename|request|update|adminSave|adminSet|adminDrop|asmtSave|asmtScore|asmtSetStatus|caseSave|caseFollow|caseClose|caseMgmt|certDateSave|certTplSave|certValsSave|certDesignSave|meetSave|qformSave|qualityNote|parentEmailsBulk|followSetTask|asmtMinZero|correctEval|split(Save|Cancel)|session(Delete|Restore)|kpi(Weights|ItemSave|Mark)|holiday(Save|Undo))/;
 document.addEventListener('input', function () { NAV++; }, true);
 document.addEventListener('click', function (e) { if (!e.target.closest('#swr-bar')) NAV++; }, true);
 function swrKey(fn, args) { return SWR_PFX + fn + '|' + JSON.stringify(args); }
@@ -324,12 +325,29 @@ function extraHTML() {
       return '<div class="cls ok" data-cls="' + esc(c.name) + '" data-sub="1" data-n="' + c.session + '"><h4>' + esc(c.name) + ' — حلقة ' + c.session + '</h4><div class="m">' + esc(c.program) + ' • ' + esc(c.branchName || c.branch || '') +
         ' • حدده ' + esc(c.by) + (c.reason ? ' • ' + esc(c.reason) : '') + '</div></div>'; }).join('') + '</div>' : '');
 }
+// v7.7: أرقام الترم بالكلام، واختيار أيام المجموعة بعدد حلقات الأسبوع
+function wksN(n) { return n === 1 ? 'أسبوع' : n === 2 ? 'أسبوعين' : n + (n > 10 ? ' أسبوع' : ' أسابيع'); }
+function daysN(n) { return n === 2 ? 'يومين' : n + ' أيام'; }
+function perWk(n, parts) { return parts ? 'حلقة في الأسبوع على ' + daysN(n) : n === 1 ? 'حلقة في الأسبوع' : n === 2 ? 'حلقتين في الأسبوع' : n + ' حلقات في الأسبوع'; }
+function hrsN(h) { return ({ 0.5: 'نص ساعة', 1: 'ساعة', 1.5: 'ساعة ونص', 2: 'ساعتين', 2.5: 'ساعتين ونص' })[h] || h + (h >= 3 && h <= 10 && h % 1 === 0 ? ' ساعات' : ' ساعة'); }
+function numsTxt(t) { return wksN(t.weeks) + ' • ' + perWk(t.days, t.parts) + ' • ' + (t.hours ? (t.parts ? 'كل يوم ' : 'الحلقة ') + hrsN(t.hours) : 'مدة الحلقة مش متحددة'); }
+function progIcon(name, small) { return /رمضان/.test(name) ? '🌙' : /صيف/.test(name) ? '☀️' : /شتو|شتا|وينتر/.test(name) ? '❄️' : small ? '⭐' : '📘'; }
+var DAYS7 = ['السبت', 'الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة'], DAYS2 = ['السبت + الخميس', 'الأحد + التلات', 'الاتنين + الأربع'];
+function dayCtl(n, parts, cur, attr, ph) {   // يوم واحد أو يومين الأونلاين = قايمة. كذا حلقة في الأسبوع = يعلّم على الأيام
+  cur = cur || ''; n = n || 1;
+  if (n === 1 || parts) { var l = n === 1 ? DAYS7 : DAYS2; return '<select ' + attr + '>' + opts((cur && l.indexOf(cur) === -1 ? [cur] : []).concat(l), cur, ph || (n === 1 ? 'اليوم' : 'يومين الحلقة')) + '</select>'; }
+  var on = cur.split(/\s*\+\s*/);
+  return '<div data-dayc="' + n + '"><input type="hidden" ' + attr + ' value="' + esc(cur) + '"><div class="sub" style="margin:0 0 5px">اختار ' + daysN(n) + ' في الأسبوع:</div><div class="chk">' + DAYS7.map(function (d) { return '<label data-day="' + d + '"' + (on.indexOf(d) !== -1 ? ' class="on"' : '') + '>' + d + '</label>'; }).join('') + '</div></div>';
+}
+document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-day]'); if (!b) return; e.stopPropagation();
+  var c = b.closest('[data-dayc]'), n = Number(c.dataset.dayc); if (!b.classList.contains('on') && c.querySelectorAll('.on').length >= n) { toast('اختار ' + daysN(n) + ' بس. شيل يوم الأول'); return; }
+  b.classList.toggle('on'); c.querySelector('input').value = [].map.call(c.querySelectorAll('.on'), function (x) { return x.dataset.day; }).join(' + '); }, true);
 function kidsN(n) { return n === 1 ? 'طفل واحد' : n === 2 ? 'طفلين' : n + (n > 10 ? ' طفل' : ' أطفال'); }
 function coachHome() {
   var cs = TV ? (TV.mine || []).map(function (n) { return { name: n, program: '', level: '', term: TV.name, hasTerm: true }; }) : ME.classes, shut = termShut();
   var drs = drList(), now = cs.filter(function (c) { return !c.past; }), old = cs.filter(function (c) { return c.past; }), nx = ME.term && ME.term.next;
   var card = function (c) {
-    return '<div class="cls ok" data-cls="' + esc(c.name) + '"><h4>' + esc(c.name) + '</h4><div class="m">' + [esc(c.program), esc(c.level || ''), (c.mates || []).length ? '👥 معاك: <b>' + esc(c.mates.join('، ')) + '</b>' : '',
+    return '<div class="cls ok" data-cls="' + esc(c.name) + '"><h4>' + esc(c.name) + '</h4><div class="m">' + [String(c.soon || c.term || '').indexOf(c.program) === 0 ? '' : esc(c.program), esc(c.level || ''), (c.mates || []).length ? '👥 معاك: <b>' + esc(c.mates.join('، ')) + '</b>' : '',
       c.past ? '🔒 ' + esc(c.past) : c.soon ? '<span class="pill c">' + esc(c.soon) + '</span>' : c.hasTerm ? esc(c.term) : '<span class="pill wait">مفيش ترم حالي</span>'].filter(Boolean).join(' • ') + '</div></div>'; };
   main((shut ? '' : drBox()) + '<div id="extra">' + extraHTML() + '</div><div class="panel"><h3>📋 مجموعاتي' + (shut && !TV && nx ? ' في «' + esc(nx.name) + '»' : '') + '</h3>' +
     (now.length ? now.map(card).join('') : '<div class="empty">' + (old.length || !TV && ME.term && (ME.term.old || []).some(function (x) { return (x.mine || []).length; }) ? 'لسه مفيش مجموعات ليك في ' + (ME.term && ME.term.now ? '«' + esc(ME.term.now) + '»' : 'الترم الجديد') + '. المنسق بيحددها.' : 'مفيش مجموعات مسجلة باسمك.') + '</div>') +
@@ -414,7 +432,7 @@ function renderSession() {
   var r = ST.s, s = r.session;
   var head = '<button class="back" type="button" data-act="home">→ رجوع لمجموعاتي</button>' +
     '<div class="panel"><div class="row"><div><h3 style="margin:0">' + esc(r.cls) + (r.mode !== 'أساسي' ? ' <span class="pill wait">' + esc(r.mode) + '</span>' : '') + '</h3>' +
-    '<div class="sub" style="margin:2px 0 0">' + esc(r.program) + ' • ' + esc(r.level || '') + ' • ' + esc(r.term.name) + '</div></div>' +
+    '<div class="sub" style="margin:2px 0 0">' + (r.term.name.indexOf(r.program) === 0 ? '' : esc(r.program) + ' • ') + esc(r.level || '') + ' • ' + esc(r.term.name) + (r.term.hours ? ' • ⏱️ ' + hrsN(r.term.hours) : '') + '</div></div>' +
     '<button class="btn sm sec" type="button" data-act="history" style="flex:0 0 auto">🗂️ تقييماتي السابقة</button></div>' +
     '<div class="f" style="margin:10px 0 0"><select id="sess">' + r.sessions.map(function (x) { return '<option value="' + x.n + '"' + (x.n === s.n ? ' selected' : '') + (x.status === 'cancelled' || x.status === 'before' ? ' disabled' : '') + '>' + sessionLabel(x) + '</option>'; }).join('') + '</select></div></div>';
   var info = '';
@@ -791,7 +809,8 @@ function followHome(off) {
       '<button class="btn sec" type="button" data-xla="1">⬇️ Excel (كل مجموعاتي)</button>' + (ME.canClasses && !TV ? '<button class="btn sec" type="button" data-cman="1">🏫 المجموعات</button>' + (termShut() ? '' : '<button class="btn sec" type="button" data-hol="1">🏖️ إجازة (إلغاء حلقات)</button><button class="btn sec" type="button" data-nud="1">💬 رسايل المربيين باللي ناقص</button>') : '') +
       '<button class="btn sec" type="button" data-ses="1">🧮 حلقات وساعات كل مربي</button><button class="btn sec" type="button" data-ogst="1">🏢 طلاب من فروع تانية</button><button class="btn sec" type="button" data-svr="1">🗳️ الاستبيانات</button></div></div>';
     h += '<div id="capr"></div>' + (off === 0 ? '<div id="absw"></div><div id="slog"></div>' : '') + '<div class="panel" style="padding:8px 12px">' + TIMING_LEGEND + '</div>';
-    h += list.length ? list.map(classCardHTML).join('') : '<div class="panel empty">' + (!TV && ME.term && ME.term.now && (ME.term.old || []).length ? 'لسه مفيش مجموعات في «' + esc(ME.term.now) + '». المجموعات بتتفتح والأطفال بيتسكّنوا من «🛎️ التسجيل والمجموعات».' : 'مفيش مجموعات ضمن صلاحياتك.') + '</div>';
+    var pgs = []; list.forEach(function (c) { if (pgs.indexOf(c.program) === -1) pgs.push(c.program); });   // v7.7
+    h += list.length ? pgs.map(function (p) { var l = list.filter(function (c) { return c.program === p; }); return (pgs.length > 1 ? '<h3 style="margin:14px 4px 8px">' + progIcon(p) + ' ' + esc(p) + ' (' + l.length + ')</h3>' : '') + l.map(classCardHTML).join(''); }).join('') : '<div class="panel empty">' + (!TV && ME.term && ME.term.now && (ME.term.old || []).length ? 'لسه مفيش مجموعات في «' + esc(ME.term.now) + '». المجموعات بتتفتح والأطفال بيتسكّنوا من «🛎️ التسجيل والمجموعات».' : 'مفيش مجموعات ضمن صلاحياتك.') + '</div>';
     main(h); if (!TV) planTodoBox(); if (!termShut()) absenceBox(); subLogBox();
     $('main').onclick = function (e) { if (e.target.closest('[data-myev]')) { coordDetailView(ME.userCode); return; }
       if (e.target.closest('[data-ses]')) { sessionsView(null, function () { followHome(0); }); return; }
@@ -907,7 +926,7 @@ function excelExport(cls, btn) {
 function classesAdmin(sel) {
   loading();
   call('classAdmin', [ME.code], function (d) {
-    var progFor = function (br) { var on = function (p) { return /online/i.test(p.code); }, l = d.programs.filter(function (p) { return br === 'ONL' ? on(p) : !on(p); }); return ((l[0] || d.programs[0]) || {}).code || ''; };   // v7.1: فرع الأونلاين = برنامج الأونلاين
+    var progFor = function (br) { var on = function (p) { return /online/i.test(p.code); }, l = d.programs.filter(function (p) { return !p.small && (br === 'ONL' ? on(p) : !on(p)); }); return ((l[0] || d.programs[0]) || {}).code || ''; };   // v7.1: فرع الأونلاين = برنامج الأونلاين
     var cur = sel === '' ? { name: '', branch: (d.branches[0] || {}).code || '', program: progFor((d.branches[0] || {}).code), level: '', coach: '', assistant: '', day: '', slot: '', quranSlot: '', quranTeach: '', quranTo: '' } : (d.classes.filter(function (c) { return c.name === sel; })[0] || null);
     var progOf = function (code) { return d.programs.filter(function (p) { return p.code === code; })[0] || { levels: [], quranLevels: [] }; };
     var co = d.coaches.map(function (c) { return { v: c.code, l: c.name }; });
@@ -918,7 +937,7 @@ function classesAdmin(sel) {
         (cur.name ? '' : '<div class="f"><label class="lb">اسم المجموعة:</label><input type="text" id="cg-name" placeholder="زي: T1_السبت_بنات03"></div>') +
         '<div class="row"><div class="f"><label class="lb">الفرع:</label><select id="cg-branch">' + opts(d.branches.map(function (b) { return { v: b.code, l: b.name }; }), cur.branch) + '</select></div>' +
         '<div class="f"><label class="lb">البرنامج:</label><select id="cg-program">' + opts(d.programs.map(function (q) { return { v: q.code, l: q.name }; }), cur.program) + '</select></div></div>' +
-        '<div class="row"><div class="f"><label class="lb">المستوى:</label><select id="cg-level">' + opts(p.levels, cur.level, '—') + '</select></div><div class="f"><label class="lb">يوم الحلقة:</label><select id="cg-day">' + opts(d.days, cur.day, '—') + '</select></div><div class="f"><label class="lb">الميعاد:</label><input type="text" id="cg-slot" maxlength="30" placeholder="زي 9:00" value="' + esc(cur.slot) + '"></div></div>' +
+        '<div class="row"><div class="f"><label class="lb">المستوى:</label><select id="cg-level">' + opts(p.levels, cur.level, '—') + '</select></div><div class="f"><label class="lb">الميعاد:</label><input type="text" id="cg-slot" maxlength="30" placeholder="زي 9:00" value="' + esc(cur.slot) + '"></div></div><div class="f"><label class="lb">يوم الحلقة:</label><div id="cg-dayb">' + dayCtl(p.nDays, p.parts, cur.day, 'id="cg-day"', '—') + '</div></div>' +
         '<div class="row"><div class="f"><label class="lb">المربي:</label><select id="cg-coach">' + opts(co, cur.coach, '—') + '</select></div><div class="f"><label class="lb">المربي المساعد:</label><select id="cg-assistant">' + opts(co, cur.assistant, '—') + '</select></div></div>' +
         '<h3 style="margin-top:8px">📖 ساعة القرآن (اختياري)</h3><div class="row"><div class="f"><label class="lb">اسم الساعة (نفس الاسم للمجموعات اللي بتتبادل):</label><input type="text" id="cg-quranSlot" value="' + esc(cur.quranSlot) + '" placeholder="زي: أولاد – الجمعة"></div>' +
         '<div class="f"><label class="lb">المربي بيدرّس:</label><select id="cg-quranTeach">' + opts(p.quranLevels, cur.quranTeach, '—') + '</select></div></div>' +
@@ -933,7 +952,7 @@ function classesAdmin(sel) {
     main(h);
     var m = $('main');
     m.onchange = function (e) { if (e.target.id === 'cg-branch' && !cur.name) { $('cg-program').value = progFor(e.target.value); e = { target: $('cg-program') }; }
-      if (e.target.id === 'cg-program') { var p2 = progOf(e.target.value); $('cg-level').innerHTML = opts(p2.levels, '', '—'); $('cg-quranTeach').innerHTML = opts(p2.quranLevels, '', '—'); } };
+      if (e.target.id === 'cg-program') { var p2 = progOf(e.target.value); $('cg-level').innerHTML = opts(p2.levels, '', '—'); $('cg-quranTeach').innerHTML = opts(p2.quranLevels, '', '—'); $('cg-dayb').innerHTML = dayCtl(p2.nDays, p2.parts, '', 'id="cg-day"', '—'); } };
     m.onclick = function (e) {
       if (e.target.closest('[data-b]')) { followHome(FW || 0); return; }
       if (e.target.closest('[data-cn]')) { classesAdmin(''); return; }
@@ -950,7 +969,7 @@ var TIMING_LEGEND = '<div class="sub" style="margin:6px 0 0">ألوان الحل
 // v5.31: لو edit = {n, k} الخانة بتبقى زرار (المنسق / الإدارة بيسجّلوا بدل المربي)
 // v5.33: حالة المهمة: فاضي = لسه المنسق ما راجعش • تم • لم يتم (= ما اتبعتش)
 function sN(s) { return s.part ? s.week + '.' + s.part : s.n; }   // v6.4: رقم الحلقة (أسبوع.جزء للحلقة اللي على جزئين)
-function taskTxt(v) { return v === 'تم' ? '✓ اتبعت' : v === 'لم يتم' ? '✗ ما اتبعتش' : v === 'مش مطلوب' ? '— مش مطلوب في الجزء ده' : '⏳ لسه ما اتراجعش'; }
+function taskTxt(v) { return v === 'تم' ? '✓ اتبعت' : v === 'لم يتم' ? '✗ ما اتبعتش' : v === 'مش مطلوب' ? '— مش مطلوب في الحلقة دي' : '⏳ لسه ما اتراجعش'; }
 function taskCls(v) { return v === 'تم' || v === 'مش مطلوب' ? 'ok' : v === 'لم يتم' ? 'no' : 'wait'; }
 function taskCell(x, edit) {
   var who = x && x.at ? '<br><small style="color:var(--m)">' + (x.sup ? 'سجّلها ' + esc(x.by) + ' ' : 'اتأكدت ') + esc(x.at) + '</small>' : '';
@@ -984,7 +1003,7 @@ function followClass(cls) {
   call('followClass', [ME.code, cls], function (d) {
     ST.fc = d; var ro = ME.qualityOnly || d.closed;   // v7.6: الترم المقفول للعرض، وبيانات الطفل بس بتتعدل (للشهادة)
     var done = d.sessions.filter(function (s) { return s.status === 'done'; });
-    var h = '<button class="back" type="button" data-a="back">→ رجوع للوحة</button><div class="panel"><h3>' + esc(d.cls) + '</h3><div class="sub">' + esc(d.level || '') + ' • ' + esc(d.term) + ' • 👤 ' + esc(d.coaches.join(' • ')) + '</div>' +
+    var h = '<button class="back" type="button" data-a="back">→ رجوع للوحة</button><div class="panel"><h3>' + esc(d.cls) + '</h3><div class="sub">' + esc(d.level || '') + ' • ' + esc(d.term) + ' • 👤 ' + esc(d.coaches.join(' • ')) + (d.nums ? '<br>🗓️ ' + (d.day ? esc(d.day) + (d.slot ? ' ' + esc(d.slot) : '') + ' • ' : '') + numsTxt(d.nums) : '') + '</div>' +
       (ro ? '<div class="sub">' + (d.closed ? '🔒 الترم مقفول. الاسم والميلاد والنوع وإيميل ولي الأمر بس اللي بيتعدلوا.' : '👁️ مشاهدة بس (الجودة)') + '</div>' : '<div class="row"><button class="btn sm" type="button" data-a="visit">🏫 زيارة صفية جديدة</button><button class="btn sm sec" type="button" data-a="cancel">🚫 إلغاء حلقة</button></div>') + '</div>';
     if (d.examSummary && d.examSummary.on) { var es = d.examSummary;   // v5.17: من «📝 التقييمات» — v6.7.1: دار من هنا
       h += '<div class="panel"><h3>📝 الميد والفاينال</h3><div class="line"><span class="k">اتسجل</span>' + Object.keys(es.exams).map(function (k) { var x = es.exams[k];
@@ -1026,7 +1045,7 @@ function followClass(cls) {
       if (a === 'back') followHome(FW);
       else if (a === 'confirm' || a === 'reject') call('setEnrollment', [ME.code, cls, b.dataset.c, a], function () { Sound.play('ok'); followClass(cls); });
       else if (a === 'withdraw') { var n = prompt('انسحب من أنهي حلقة؟ (رقم الحلقة)'); if (n) call('setEnrollment', [ME.code, cls, b.dataset.c, 'withdraw', n], function () { toast('اتسجل الانسحاب'); followClass(cls); }); }
-      else if (a === 'report') report(b.dataset.c);
+      else if (a === 'report') report(b.dataset.c, cls);
       else if (a === 'xl') excelExport(cls, b);
       else if (false && a === 'tset') { var tn = (ME.tasks.filter(function (t) { return t[0] === b.dataset.k; })[0] || [])[1], to = b.dataset.v === 'تم' ? 'لم يتم' : 'تم';   // v5.31
         if (!confirm('ح' + b.dataset.n + ' — ' + tn + ': تتسجل «' + to + '» باسمك؟')) return;
@@ -1388,10 +1407,10 @@ function deskHome(term, y, then) {   // y = نرجع لنفس المكان بع�
   call('deskHome', [ME.code, term || DK.term], function (d) {
     DK.d = d; DK.term = d.term;
     var h = '<div class="panel"><h3>🛎️ التسجيل والمجموعات</h3><select id="dk-term">' +
-      opts(d.terms.map(function (x) { return { v: x.code, l: x.name + ' — ' + x.programName + (x.status === 'قادم' ? ' (قادم)' : '') }; }), d.term) + '</select>' +
+      opts(d.terms.map(function (x) { return { v: x.code, l: x.name + ' — ' + x.programName + (x.status === 'قادم' ? ' (قادم)' : '') }; }), d.term) + '</select>' + (d.nums ? '<div class="sub" style="margin:6px 0 0">🗓️ ' + numsTxt(d.nums) + (d.nums.from ? '<br>من ' + esc(d.nums.from) + ' لـ ' + esc(d.nums.to) : '') + '</div>' : '') +
       '<div class="row" style="margin-top:8px"><input type="text" id="dk-q" placeholder="🔎 دوّر باسم الطالب أو الكود">' + (d.canEdit ? '<button class="btn sm" type="button" data-dk="new" style="flex:0 0 auto">➕ طالب جديد</button>' : '') + '</div><div id="dk-res"></div></div><div id="dk-box"></div>';
-    h += d.term ? deskTodoHTML(d) + deskOpenHTML(d) + deskGroupsHTML(d) + (d.canEdit ? '<div class="panel"><div class="row"><h3 style="margin:0">↩️ أطفال الترم اللي فات</h3><button class="btn sm sec" type="button" data-dk="carry" style="flex:0 0 auto">سكّنهم</button></div><div id="dk-carry"></div></div>' : '') + (d.money ? deskMoneyHTML(d) : '')
-      : '<div class="panel empty">مفيش ترم حالي أو قادم. الأدمن بيضيفه من ⚙️ الأدمن ← الترمات.</div>';
+    h += d.term ? deskTodoHTML(d) + deskOpenHTML(d) + deskGroupsHTML(d) + (d.canEdit ? '<div class="panel"><div class="row"><h3 style="margin:0">' + (d.nums && d.nums.small ? '👥 اختار من أطفال الترم الأساسي' : '↩️ أطفال الترم اللي فات') + '</h3><button class="btn sm sec" type="button" data-dk="carry" style="flex:0 0 auto">' + (d.nums && d.nums.small ? 'اختار' : 'سكّنهم') + '</button></div><div id="dk-carry"></div></div>' : '') + (d.money ? deskMoneyHTML(d) : '')
+      : '<div class="panel empty">مفيش ترم حالي أو قادم. الأدمن بيضيفه من ⚙️ الأدمن ← 📅 البرامج والترمات.</div>';
     main(h); deskBind(); if (y) window.scrollTo(0, y); if (then) then();
   });
 }
@@ -1470,11 +1489,11 @@ function deskOpenForm(s) {
   $('so-go').onclick = function (e) { e.stopPropagation(); var b = this; busy(b, '⏳');
     askWarn(function (force, ok) { call('slotOpen', [ME.code, s.id, { name: $('so-name').value, wa: $('so-wa').value, coach: d.plan ? $('so-co').value : '', force: force }], function (r) { busy(b); if (ok(r)) deskDone('اتفتحت: ' + r.cls)(); }, function (e2) { busy(b); failed(e2); }); }); };
 }
-function dayOpts(d, cur) { return opts((cur && d.days.indexOf(cur) === -1 ? [cur] : []).concat(d.days.filter(function (x) { return (x.indexOf('+') !== -1) === !!d.twoParts; })), cur || '', d.twoParts ? 'يومين الحلقة' : 'اليوم'); }
+function deskDay(d, cur, attr) { return dayCtl(d.nums ? d.nums.days : 1, d.nums && d.nums.parts, cur, attr); }
 function deskSlotForm() {
   var d = DK.d, el = $('dk-slot'); if (el.innerHTML) { el.innerHTML = ''; return; }
-  el.innerHTML = '<div class="info" style="margin-top:8px"><b>' + (d.plan ? 'مجموعة ينفع تتفتح' : 'اقتراح للمنسق') + '</b><div class="row"><div class="f"><select data-f="level">' + opts(d.levels, '', 'المستوى') + '</select></div><div class="f"><select data-f="day">' + dayOpts(d) + '</select></div></div>' +
-    '<div class="row"><div class="f"><input type="text" data-f="slot" maxlength="30" placeholder="الميعاد — زي 9:00"></div><div class="f"><select data-f="branch">' + opts(d.branches.map(function (b) { return { v: b.code, l: b.name }; }), d.branches.length === 1 ? d.branches[0].code : '', 'الفرع') + '</select></div></div>' +
+  el.innerHTML = '<div class="info" style="margin-top:8px"><b>' + (d.plan ? 'مجموعة ينفع تتفتح' : 'اقتراح للمنسق') + '</b><div class="row"><div class="f"><select data-f="level">' + opts(d.levels, '', 'المستوى') + '</select></div><div class="f"><input type="text" data-f="slot" maxlength="30" placeholder="الميعاد — زي 9:00"></div></div><div class="f">' + deskDay(d, '', 'data-f="day"') + '</div>' +
+    '<div class="row"><div class="f"><select data-f="branch">' + opts(d.branches.map(function (b) { return { v: b.code, l: b.name }; }), d.branches.length === 1 ? d.branches[0].code : '', 'الفرع') + '</select></div></div>' +
     '<div class="row"><div class="f"><select data-f="gender">' + opts(['بنين', 'بنات', 'مختلط'], '', 'بنين/بنات') + '</select></div><div class="f"><input type="number" data-f="capacity" min="1" max="60" placeholder="السعة"></div>' +
     '<div class="f"><input type="number" data-f="' + (d.plan ? 'count' : 'kids') + '" min="1" placeholder="' + (d.plan ? 'كام مجموعة (1)' : 'كام طفل مهتم') + '"></div></div><div class="f"><input type="text" data-f="note" maxlength="200" placeholder="ملاحظة (اختياري)"></div>' +
     '<button class="btn sm" type="button" id="sl-go">' + (d.plan ? 'أتيحها ✅' : 'ابعت للمنسق') + '</button></div>';
@@ -1483,7 +1502,7 @@ function deskSlotForm() {
 }
 function deskClassForm(c) {
   var d = DK.d, el = document.querySelector('[data-form="' + CSS.escape(c.name) + '"]'); if (el.innerHTML) { el.innerHTML = ''; return; }
-  el.innerHTML = '<div class="info"><div id="cf-kids" class="sub">⏳</div>' + (d.canEdit ? (d.plan ? '<div class="f"><select id="cf-lv">' + opts(d.levels, c.level || '', 'المستوى') + '</select></div><div class="row"><div class="f"><select id="cf-day">' + dayOpts(d, c.day) + '</select></div><div class="f"><input type="text" id="cf-slot" maxlength="30" placeholder="الميعاد" value="' + esc(c.slot) + '"></div></div>' +
+  el.innerHTML = '<div class="info"><div id="cf-kids" class="sub">⏳</div>' + (d.canEdit ? (d.plan ? '<div class="f"><select id="cf-lv">' + opts(d.levels, c.level || '', 'المستوى') + '</select></div><div class="f">' + deskDay(d, c.day, 'id="cf-day"') + '</div><div class="f"><input type="text" id="cf-slot" maxlength="30" placeholder="الميعاد" value="' + esc(c.slot) + '"></div>' +
       '<div class="row"><div class="f"><select data-co>' + coachOpts(d, c.day, c.branch).replace('اختار المربي', c.coach ? 'غيّر المربي (' + esc(c.coach) + ')' : 'اختار المربي') + '</select></div><button class="btn sm sec" type="button" id="cf-co" style="flex:0 0 auto">حدّده</button></div>' : '') +
     '<div class="row"><div class="f"><select id="cf-g">' + opts(['بنين', 'بنات', 'مختلط'], c.gender || '', 'بنين/بنات') + '</select></div><div class="f"><input type="number" id="cf-cap" min="1" max="60" placeholder="السعة" value="' + (c.capacity || '') + '"></div></div>' +
     '<div class="f"><input type="text" id="cf-wa" placeholder="لينك جروب الواتساب" value="' + esc(c.wa || '') + '"></div><div class="row"><button class="btn sm" type="button" id="cf-save">حفظ</button>' + (c.count || (!d.plan && c.coach) ? '' : '<button class="btn sm sec" type="button" id="cf-del">🗑️ امسح المجموعة</button>') + '</div>' : '') + '</div>';
@@ -1499,8 +1518,8 @@ function deskCarry() {
   var d = DK.d, el = $('dk-carry'); el.innerHTML = '<div class="sub">⏳</div>';
   call('carryList', [ME.code, DK.term], function (r) {
     if (!r.groups.length) { el.innerHTML = '<div class="empty">' + (r.prev ? 'كل أطفال ' + esc(r.prev) + ' متسكّنين 👏' : 'مفيش ترم قبله على السيستم.') + '</div>'; return; }
-    el.innerHTML = '<div class="sub">من ' + esc(r.prev) + '. اللي مش مكمّل شيل علامته.</div>' + r.groups.map(function (g, i) {
-      return '<details class="st" data-cg="' + i + '"><summary><b>' + esc(g.cls) + '</b> <span class="pill c">' + kidsN(g.kids.length) + '</span></summary>' + g.kids.map(function (k) { return '<label class="ur" style="justify-content:flex-start"><input type="checkbox" checked value="' + esc(k.code) + '" style="width:auto"> ' + esc(k.name) + '</label>'; }).join('') +
+    el.innerHTML = '<div class="sub">من ' + esc(r.prev) + '. ' + (r.pick ? 'علّم على اللي هيشترك. بيفضل في مجموعته الأساسية كمان.' : 'اللي مش مكمّل شيل علامته.') + '</div>' + r.groups.map(function (g, i) {
+      return '<details class="st" data-cg="' + i + '"><summary><b>' + esc(g.cls) + '</b> <span class="pill c">' + kidsN(g.kids.length) + '</span></summary>' + g.kids.map(function (k) { return '<label class="ur" style="justify-content:flex-start"><input type="checkbox"' + (r.pick ? '' : ' checked') + ' value="' + esc(k.code) + '" style="width:auto"> ' + esc(k.name) + '</label>'; }).join('') +
         '<div class="row" style="margin-top:6px"><div class="f" style="margin:0"><select>' + opts(d.classes.map(function (c) { return { v: c.name, l: c.name + ' (' + (c.capacity ? c.count + ' من ' + c.capacity : kidsN(c.count)) + ')' }; }), '', 'هيروحوا مجموعة') + '</select></div><button class="btn sm" type="button" data-cgo="1" style="flex:0 0 auto">سكّن ✅</button></div></details>'; }).join('');
     el.onclick = function (e) { var b = e.target.closest('[data-cgo]'); if (!b) return; e.stopPropagation(); var box = b.closest('[data-cg]'), cls = box.querySelector('select').value; if (!cls) { toast('اختار المجموعة'); return; }
       var ks = [].map.call(box.querySelectorAll('input:checked'), function (x) { return x.value; }); busy(b, '⏳');
@@ -1510,7 +1529,7 @@ function deskCarry() {
 // فوق في المتابعة: اللي مستني المنسق في صفحة المجموعات
 function planTodoBox() {
   if ((ME.views || []).indexOf('desk') === -1) return;
-  call('planTodo', [ME.code], function (r) { var el = $('capr'), a = []; if (!el) return; var nx = r.next; if (nx && nx.left) a.push('🗓️ «' + esc(nx.name) + '» بيبدأ ' + esc(nx.day) + '. اتسكّن فيه ' + (nx.all - nx.left) + ' من ' + nx.all + ' طفل'); if (r.ask) a.push('💡 اقتراحات مجموعات: ' + r.ask); if (r.noCoach) a.push('👤 مجموعات من غير مربي: ' + r.noCoach); if (!a.length) return;
+  call('planTodo', [ME.code], function (r) { var el = $('capr'), a = []; if (!el) return; var nx = r.next; if (nx && nx.small && !(nx.groups && nx.kids)) a.push(progIcon(nx.name, true) + ' «' + esc(nx.name) + '» بيبدأ ' + esc(nx.day) + '. ' + (nx.groups ? 'اتفتح له مجموعات ولسه مفيهاش أطفال' : 'لسه ما اتفتحلوش مجموعات')); if (nx && nx.left) a.push('🗓️ «' + esc(nx.name) + '» بيبدأ ' + esc(nx.day) + '. اتسكّن فيه ' + (nx.all - nx.left) + ' من ' + nx.all + ' طفل'); if (r.ask) a.push('💡 اقتراحات مجموعات: ' + r.ask); if (r.noCoach) a.push('👤 مجموعات من غير مربي: ' + r.noCoach); if (!a.length) return;
     el.innerHTML = '<div class="panel" style="border:2px solid var(--l2)"><div class="row"><b>' + a.join('<br>') + '</b><button class="btn sm" type="button" style="flex:0 0 auto">افتح</button></div></div>';
     el.querySelector('button').onclick = function (e) { e.stopPropagation(); if (r.term) DK.term = r.term; else if (nx) DK.term = nx.code; go('desk'); }; }, function () {});
 }
@@ -1823,9 +1842,9 @@ function visitView(v) {
   if (ST.vmeta) go(ST.vmeta); else call('visitMeta', [ME.code], go);
 }
 
-function report(code) {
+function report(code, cls) {
   $('fbox').innerHTML = '<div class="panel loading">جاري التحميل…</div>';
-  call('studentReport', [ME.code, code], function (r) {
+  call('studentReport', [ME.code, code, cls || ''], function (r) {
     var bars = r.criteria.map(function (c) { var v = r.averages[c.key], g = r.growth[c.key];
       return '<div class="bar"><span class="nm">' + esc(c.name) + '</span><div class="tr"><div class="fl" style="width:' + (v ? Math.min(100, v / (c.max || 5) * 100) : 0) + '%"></div></div><span class="vl">' + (v == null ? '—' : v + ' <small style="color:var(--m)">من ' + (c.max || 5) + '</small>') +
         (g != null ? ' <small style="color:' + (g > 0 ? 'var(--l5)' : g < 0 ? 'var(--l1)' : 'var(--m)') + '">' + (g > 0 ? '▲' : g < 0 ? '▼' : '•') + Math.abs(g) + '</small>' : '') + '</span></div>'; }).join('');
@@ -3107,37 +3126,75 @@ function monthlyView(month) {
 }
 
 // ======================================================================
-//                           الترمات (الأدمن)
+//   v7.7: 📅 البرامج والترمات (الأدمن) — كل ترم أو برنامج ليه عدد أسابيع وحلقات في الأسبوع ومدة حلقة
 // ======================================================================
 function termsPanel() {
   var box = $('terms-box'); if (!box) return;
   call('adminTerms', [ME.code], function (d) {
-    ST.terms = d;
-    box.innerHTML = '<div class="panel"><div class="row"><h3 style="margin:0">🗓️ الترمات</h3><button class="btn sm" type="button" data-tn="1" style="flex:0 0 auto">➕ ترم جديد</button></div>' +
-      d.terms.map(function (t) { return '<div class="ur"><span><b>' + esc(t.name) + '</b> <small style="color:var(--m)">' + esc(t.code) + ' • ' + esc((d.programs.filter(function (p) { return p.code === t.program; })[0] || {}).name || t.program) +
-        ' • من ' + esc(t.start) + ' • ' + t.weeks + ' أسبوع × ' + t.days + ' • ميد أ' + (t.mid || '—') + ' • فاينال أ' + (t.final || '—') + (t.hours ? ' • الحلقة ' + t.hours + ' ساعة' : '') + '</small></span><span style="white-space:nowrap"><span class="pill ' + (t.status === 'حالي' ? 'ok' : '') + '">' + esc(t.status) + '</span> ' +
-        '<button class="btn ghost" type="button" data-te="' + esc(t.code) + '">تعديل</button></span></div>'; }).join('') + '<div id="tform"></div></div>';
-    box.onclick = function (e) { var a = e.target.closest('[data-te]'); if (a) termForm(d.terms.filter(function (t) { return t.code === a.dataset.te; })[0]); if (e.target.closest('[data-tn]')) termForm(null); };
+    ST.terms = d; var many = d.sections.length > 1;
+    var trow = function (t) { var off = t.status === 'مقفول';
+      return '<div class="ur"><span><b>' + esc(t.name) + '</b> <span class="pill ' + (t.status === 'حالي' ? 'ok' : off ? '' : 'c') + '">' + esc(t.status) + '</span><br><small>' + numsTxt(t) + '</small><br><small style="color:var(--m)">' +
+        [t.from ? 'من ' + esc(t.from) + ' لـ ' + esc(t.to) : '', t.mid ? 'ميد أسبوع ' + t.mid : '', t.final ? 'فاينال أسبوع ' + t.final : '', t.kids ? kidsN(t.kids) : ''].filter(Boolean).join(' • ') + '</small>' +
+        ((t.miss || []).length ? '<br><span class="pill no">ناقص: ' + esc(t.miss.join('، ')) + '</span>' : '') + (t.over ? '<br><span class="pill wait">أسابيعه خلصت. اقفله لما الدرجات تكمل</span>' : '') +
+        ((t.odd || []).length ? '<br><small style="color:var(--warn)">⚠️ مجموعات أيامها مش ' + (t.days === 1 ? 'يوم واحد' : daysN(t.days)) + ': ' + esc(t.odd.join('، ')) + '</small>' : '') + '</span>' +
+        '<button class="btn ghost" type="button" data-te="' + esc(t.code) + '" style="flex:0 0 auto">تعديل</button></div>'; };
+    var card = function (p) {
+      var ts = d.terms.filter(function (t) { return t.program === p.code; }), on = ts.filter(function (t) { return t.status !== 'مقفول'; }).sort(function (a, b) { return (b.status === 'حالي') - (a.status === 'حالي'); }), off = ts.filter(function (t) { return t.status === 'مقفول'; }).reverse();
+      return '<div class="prg"><div class="row"><span><b>' + progIcon(p.name, p.small) + ' ' + esc(p.name) + '</b>' + (many ? ' <small style="color:var(--m)">' + esc(p.sectionName) + '</small>' : '') + '</span><button class="btn ghost" type="button" data-pe="' + esc(p.code) + '" style="flex:0 0 auto">✏️ الاسم</button></div>' +
+        on.map(trow).join('') + (on.length ? '' : '<div class="sub" style="margin:4px 0">مفيش ترم شغال ولا جاي.</div>') +
+        (off.length ? '<details><summary class="sub" style="cursor:pointer;margin:6px 0">اللي فات (' + off.length + ')</summary>' + off.map(trow).join('') + '</details>' : '') +
+        '<div data-tf="' + esc(p.code) + '"></div><button class="btn sm sec" type="button" data-tn="' + esc(p.code) + '" style="margin-top:6px">➕ ' + (p.small ? 'مرة جديدة' : 'ترم جديد') + '</button></div>'; };
+    var live = function (p) { return d.terms.some(function (t) { return t.program === p.code && t.status !== 'مقفول'; }); }, A = d.programs.filter(live), B = d.programs.filter(function (p) { return !live(p); });
+    box.innerHTML = '<div class="panel"><div class="row"><h3 style="margin:0">📅 البرامج والترمات</h3><button class="btn sm" type="button" data-pn="1" style="flex:0 0 auto">➕ برنامج جديد</button></div>' +
+      '<div class="sub" style="margin:6px 0 0">كل ترم أو برنامج (رمضان، شتوي، صيفي) لازم يتحددله: كام أسبوع، كام حلقة في الأسبوع، والحلقة كام ساعة.</div><div id="pform"></div>' + A.map(card).join('') +
+      (B.length ? '<details' + (A.length ? '' : ' open') + '><summary class="sub" style="cursor:pointer;margin:8px 0">برامج مالهاش ترم شغال ولا جاي (' + B.length + ')</summary>' + B.map(card).join('') + '</details>' : '') + '</div>';
+    box.onclick = function (e) { var a = e.target.closest('[data-te]'), n = e.target.closest('[data-tn]'), p = e.target.closest('[data-pe]'), by = function (l, c) { return l.filter(function (x) { return x.code === c; })[0]; };
+      if (a) { var t = by(d.terms, a.dataset.te); termForm(t, by(d.programs, t.program)); } else if (n) termForm(null, by(d.programs, n.dataset.tn)); else if (p) programForm(by(d.programs, p.dataset.pe)); else if (e.target.closest('[data-pn]')) programForm(null); };
   });
 }
-function termForm(t) {
-  var d = ST.terms, x = t || { code: '', program: '', name: '', start: '', weeks: 12, days: 1, mid: '', final: '', supportWeeks: '', familyWeeks: '', status: 'قادم' };
-  var inp = function (k, l, type, extra) { return '<div class="f"><label class="lb">' + l + ':</label><input type="' + (type || 'text') + '" id="t-' + k + '" value="' + esc(x[k] == null ? '' : x[k]) + '"' + (extra || '') + '></div>'; };
-  $('tform').innerHTML = '<div class="panel" style="box-shadow:none;border:1px solid var(--ln)"><h3>' + (t ? 'تعديل ' + esc(t.name) : 'ترم جديد') + '</h3>' +
-    '<div class="row">' + inp('code', 'كود الترم (إنجليزي)', 'text', t ? ' disabled' : '') + '<div class="f"><label class="lb">البرنامج:</label><select id="t-program">' + opts(d.programs.map(function (p) { return { v: p.code, l: p.name }; }), x.program, '— اختار —') + '</select></div></div>' +
-    inp('name', 'اسم الترم') + '<div class="row">' + inp('start', 'تاريخ البداية', 'date') + inp('weeks', 'عدد الأسابيع', 'number') + inp('days', 'حلقات في الأسبوع', 'number') + inp('hours', 'مدة الحلقة (ساعات)', 'number', ' step="0.25" min="0" placeholder="' + (d.stdHours ? 'فاضي = ' + d.stdHours + ' في الأسبوع' : 'زي 3.5') + '"') + '</div>' +
-    '<div class="row">' + inp('mid', 'أسبوع الميد', 'number') + inp('final', 'أسبوع الفاينال', 'number') + '</div>' +
-    '<div class="row">' + inp('supportWeeks', 'أسابيع دعم الحفظ (زي 4, 8)') + inp('familyWeeks', 'أسابيع نشاط الأسرة') + '</div>' +
-    inp('startWeek', 'أول أسبوع على السيستم (للترم اللي بدأ قبل السيستم)', 'number') +
-    '<div class="f"><label class="lb">الحالة:</label><select id="t-status">' + opts(['حالي', 'قادم', 'مقفول'], x.status) + '</select></div>' +
-    '<div class="sub">الترم «القادم» بيفتح لوحده أول يوم فيه، واللي قبله بيتقفل لوحده. «مقفول» = مفيش تسجيل، والنتايج والشهادات بتفضل بتفتح. ممكن ترجّعه «حالي» لحد ما اللي بعده يبدأ.</div><div class="row"><button class="btn" type="button" id="t-save">حفظ ✅</button><button class="btn sec" type="button" id="t-cancel">إلغاء</button></div></div>';
-  $('t-cancel').onclick = function () { $('tform').innerHTML = ''; };
-  $('t-save').onclick = function () {
-    var data = { isEdit: !!t }; ['code', 'program', 'name', 'start', 'weeks', 'days', 'mid', 'final', 'supportWeeks', 'familyWeeks', 'status', 'startWeek', 'hours'].forEach(function (k) { data[k] = $('t-' + k).value.trim(); });
+function termInp(k, l, v, type, extra) { return '<div class="f"><label class="lb" for="t-' + k + '">' + l + ':</label><input type="' + (type || 'text') + '" id="t-' + k + '" value="' + esc(v == null ? '' : v) + '"' + (extra || '') + '></div>'; }
+// الأرقام التلاتة + تاريخ البداية، وتحتهم الحساب على طول
+function termNums(x) { return '<div class="row" style="align-items:flex-end">' + termInp('weeks', 'كام أسبوع', x.weeks, 'number', ' min="1" max="52" inputmode="numeric"') + termInp('days', 'كام حلقة في الأسبوع', x.days, 'number', ' min="1" max="7" inputmode="numeric"') + termInp('hours', 'الحلقة كام ساعة', x.hours, 'number', ' step="0.25" min="0.25" max="12" inputmode="decimal"') + '</div>' + termInp('start', 'بيبدأ يوم', x.start, 'date') + '<div class="info" id="t-sum" style="margin:0 0 10px"></div>'; }
+function termSum(parts) {
+  var v = function (k) { return Number(($('t-' + k) || {}).value) || 0; }, w = v('weeks'), n = v('days'), h = v('hours'), p = typeof parts === 'function' ? parts() : parts, s = $('t-start').value.split('-'), e = null; if (!$('t-sum')) return;
+  if (s.length === 3 && w) { e = new Date(+s[0], +s[1] - 1, +s[2] + w * 7 - 1); e = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'][e.getDay()] + ' ' + e.getDate() + '/' + (e.getMonth() + 1) + '/' + e.getFullYear(); }
+  $('t-sum').innerHTML = w && n && h ? '<b>كل مجموعة:</b> ' + sessN(p ? w : w * n) + '، ' + hrsN(Math.round(w * n * h * 100) / 100) + ' في ' + wksN(w) + '.' + (e ? ' آخر يوم: ' + e + '.' : ' تاريخ البداية ممكن يتحدد بعدين.') : 'اكتب التلات أرقام: الأسابيع، والحلقات، والساعات.';
+}
+function termForm(t, p) {
+  var d = ST.terms, last = d.terms.filter(function (x) { return x.program === p.code; }).pop() || {}, y = new Date().getFullYear();
+  var x = t || { name: p.small ? p.name + (/\d{4}/.test(p.name) ? '' : ' ' + y) : '', weeks: last.weeks || '', days: last.days || '', hours: last.hours || d.stdHours || '', start: '', mid: '', final: '', supportWeeks: '', familyWeeks: '', status: 'قادم' }, f = document.querySelector('[data-tf="' + CSS.escape(p.code) + '"]');
+  [].forEach.call(document.querySelectorAll('[data-tf],#pform'), function (z) { z.innerHTML = ''; });
+  var ex = '<div class="row">' + termInp('mid', 'أسبوع الميد', x.mid, 'number') + termInp('final', 'أسبوع الفاينال', x.final, 'number') + '</div>';
+  f.innerHTML = '<div class="info" style="margin-top:8px"><b>' + (t ? 'تعديل ' + esc(t.name) : p.small ? 'مرة جديدة من ' + esc(p.name) : 'ترم جديد في ' + esc(p.name)) + '</b><div style="height:8px"></div>' +
+    termInp('name', p.small ? 'الاسم' : 'اسم الترم', x.name, 'text', ' placeholder="زي: الترم الثالث ' + y + '"') + termNums(x) + (p.small ? '' : ex) +
+    (t ? '<div class="f"><label class="lb" for="t-status">الحالة:</label><select id="t-status">' + opts(['حالي', 'قادم', 'مقفول'], x.status) + '</select></div><div class="sub">' + (p.small ? 'بيبدأ لوحده أول يوم فيه، وبيتقفل لوحده بعد آخر أسبوع بـ 7 أيام. محتاجين وقت زيادة؟ زوّد الأسابيع.' : 'الترم «القادم» بيبدأ لوحده أول يوم فيه، واللي قبله بيتقفل لوحده. «مقفول» = مفيش تسجيل، والنتايج والشهادات بتفضل بتفتح. ممكن ترجّعه «حالي» لحد ما اللي بعده يبدأ.') + '</div>' : '') +
+    '<details><summary>إعدادات تانية</summary><div style="height:8px"></div>' + (p.small ? ex : '') + '<div class="row">' + termInp('supportWeeks', 'أسابيع دعم الحفظ (زي 4, 8)', x.supportWeeks) + termInp('familyWeeks', 'أسابيع نشاط الأسرة', x.familyWeeks) + '</div>' + termInp('startWeek', 'أول أسبوع على السيستم (لو بدأ قبل السيستم)', x.startWeek, 'number') + (t ? '<div class="sub">كود الترم: ' + esc(t.code) + ' • كود البرنامج: ' + esc(p.code) + '</div>' : '') + '</details>' +
+    '<div class="row" style="margin-top:10px"><button class="btn" type="button" id="t-save">حفظ ✅</button><button class="btn sec" type="button" id="t-cancel">إلغاء</button></div></div>';
+  f.oninput = function () { termSum(p.parts); }; termSum(p.parts); f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('t-cancel').onclick = function (e) { e.stopPropagation(); f.innerHTML = ''; };
+  $('t-save').onclick = function (e) { e.stopPropagation();
+    var data = { isEdit: !!t, code: t ? t.code : '', program: p.code, status: t ? $('t-status').value : 'قادم' }; ['name', 'start', 'weeks', 'days', 'hours', 'mid', 'final', 'supportWeeks', 'familyWeeks', 'startWeek'].forEach(function (k) { data[k] = $('t-' + k).value.trim(); });
     if (t && t.status !== 'مقفول' && data.status === 'مقفول' && !confirm('تقفل «' + t.name + '»؟ المربيين مش هيقدروا يسجّلوا فيه حلقات ولا درجات. النتايج والشهادات بتفضل بتفتح.')) return;   // v7.6
-    var b = this; busy(b, '⏳'); call('adminSaveTerm', [ME.code, data], function () { busy(b); Sound.play('ok'); toast('اتحفظ ✅'); termsPanel(); }, function (e) { busy(b); failed(e); });
+    var b = this; busy(b, '⏳'); call('adminSaveTerm', [ME.code, data], function () { busy(b); Sound.play('ok'); toast('اتحفظ ✅'); termsPanel(); }, function (er) { busy(b); failed(er); });
   };
-  $('tform').scrollIntoView({ behavior: 'smooth' });
+}
+function programForm(p) {
+  var d = ST.terms, f = p ? document.querySelector('[data-tf="' + CSS.escape(p.code) + '"]') : $('pform'), small = p ? p.small : true;
+  [].forEach.call(document.querySelectorAll('[data-tf],#pform'), function (z) { z.innerHTML = ''; });
+  f.innerHTML = '<div class="info" style="margin-top:10px"><b>' + (p ? 'تعديل ' + esc(p.name) : 'برنامج جديد') + '</b><div style="height:8px"></div>' + termInp('name', 'اسم البرنامج', p ? p.name : '', 'text', ' maxlength="80" placeholder="زي: برنامج رمضان"') +
+    (p || d.sections.length < 2 ? '' : '<div class="f"><label class="lb" for="t-section">القسم:</label><select id="t-section">' + opts(d.sections.map(function (s) { return { v: s.code, l: s.name }; }), d.sections[0].code) + '</select></div>') +
+    '<div class="f"><label class="lb">النوع:</label><div class="chk" id="t-type">' + [['صغير', 'برنامج صغير (رمضان، شتوي، صيفي)'], ['أساسي', 'برنامج أساسي بترمات']].map(function (x) { return '<label data-ty="' + x[0] + '"' + ((x[0] === 'صغير') === small ? ' class="on"' : '') + '>' + x[1] + '</label>'; }).join('') + '</div></div>' +
+    (p ? '' : termNums({ weeks: '', days: '', hours: '', start: '' }) + '<label class="absk hidden" id="t-partsb"><input type="checkbox" id="t-parts"> دي حلقة واحدة متقسمة على الأيام دي (زي الأونلاين)</label>') +
+    '<div class="sub">البرنامج الصغير بيمشي جنب الترم الأساسي: الطفل والمربي ممكن يبقوا في الاتنين، وبيتقفل لوحده بعد آخر أسبوع بـ 7 أيام.</div>' +
+    '<div class="row"><button class="btn" type="button" id="t-save">حفظ ✅</button><button class="btn sec" type="button" id="t-cancel">إلغاء</button>' + (p ? '<button class="btn sm sec" type="button" id="t-drop" style="flex:0 0 auto">🗑️</button>' : '') + '</div></div>';
+  var upd = function () { if (p) return; $('t-partsb').classList.toggle('hidden', !(Number($('t-days').value) > 1)); termSum(function () { return $('t-parts').checked && Number($('t-days').value) > 1; }); };
+  f.oninput = upd; upd(); f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('t-type').onclick = function (e) { var b = e.target.closest('[data-ty]'); if (!b) return; [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); }); };
+  $('t-cancel').onclick = function (e) { e.stopPropagation(); f.innerHTML = ''; };
+  if (p) $('t-drop').onclick = function (e) { e.stopPropagation(); if (!confirm('تمسح «' + p.name + '»؟ بيتمسح لو مفيهوش مجموعات ولا أطفال ولا حلقات.')) return; var b = this; busy(b, '⏳'); call('adminDropProgram', [ME.code, p.code], function () { Sound.play('ok'); toast('اتمسح'); termsPanel(); }, function (er) { busy(b); failed(er); }); };
+  $('t-save').onclick = function (e) { e.stopPropagation(); var data = { code: p ? p.code : '', name: $('t-name').value, type: document.querySelector('#t-type .on').dataset.ty, section: $('t-section') ? $('t-section').value : p ? p.section : d.sections[0].code };
+    if (!p) { ['weeks', 'days', 'hours', 'start'].forEach(function (k) { data[k] = $('t-' + k).value.trim(); }); data.parts = $('t-parts').checked; }
+    var b = this; busy(b, '⏳'); call('adminSaveProgram', [ME.code, data], function () { busy(b); Sound.play('ok'); toast('اتحفظ ✅'); termsPanel(); }, function (er) { busy(b); failed(er); }); };
 }
 
 // ======================================================================

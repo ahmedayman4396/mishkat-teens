@@ -11,6 +11,9 @@ for (const u of users) { const k = String(u.pin || u.code), staff = /أدمن|م
   calls.push(['monthlyReport', [k, '2026-11']], ['meetHome', [k, 'all']], ['coordBoard', [k, '2026-09-01', '2026-12-30']], ['coachSessions', [k, '2026-11-01', '2026-12-31']], ['exportData', [k, '']], ['surveyResults', [k, 'coach']], ['deskHome', [k, 'T27-1']]);
   for (const c of cls) { const mine = c.coach === u.code || c.assistant === u.code; if (!staff && !mine) continue; for (const f of ['followClass', 'classStudents', 'certData', 'visitHistory', 'classWarns', 'classSubs', 'quranClass']) calls.push([f, [k, c.name]]); for (const s of [6, 7, 9, 12, 13]) { calls.push(['followSession', [k, c.name, s]]); if (mine) calls.push(['getSession', [k, c.name, s, false]]); } for (const a of asm) calls.push(['asmtGet', [k, a, c.name]]); }
   if (staff) for (const s of kids) calls.push(['studentReport', [k, s]]); }
-const go = (app, c) => { try { return JSON.stringify(call(app, D, c[0], c[1], now).d); } catch (e) { return 'ERR ' + e.message; } }; let same = 0; const dif = {};
-for (const c of calls) { const x = go(X, c), y = go(Y, c); if (x === y) same++; else (dif[c[0]] = dif[c[0]] || []).push([x.slice(0, 90), y.slice(0, 90)]); }
-console.log(`شاشات ${calls.length} • متطابق ${same} • مختلف ${calls.length - same}`); for (const f in dif) console.log('  ', f, dif[f].length, '| مثال:', dif[f][0].join('  ←→  '));
+const go = (app, c) => { try { return JSON.stringify(call(app, D, c[0], c[1], now).d); } catch (e) { return 'ERR ' + e.message; } };
+// خانة زيادة في الجديد = عادي. خانة قديمة اتغيّرت أو اختفت = مختلف (وبيتكتب مكانها)
+const diff = (x, y, at = '') => { if (x === y) return ''; if (!x || !y || typeof x !== 'object' || typeof y !== 'object' || Array.isArray(x) !== Array.isArray(y) || Array.isArray(x) && x.length !== y.length) return `${at}: ${JSON.stringify(x) ?? 'مفيش'} ← ${JSON.stringify(y) ?? 'مفيش'}`; for (const k of Object.keys(x)) { const d = diff(x[k], y[k], at + '.' + k); if (d) return d; } return ''; };
+let same = 0, more = 0; const dif = {};
+for (const c of calls) { const x = go(X, c), y = go(Y, c); if (x === y) { same++; continue; } const d = x.startsWith('ERR') || y.startsWith('ERR') ? `${x.slice(0, 90)} ← ${y.slice(0, 90)}` : diff(JSON.parse(x), JSON.parse(y)); if (!d) more++; else (dif[c[0]] = dif[c[0]] || []).push(d.slice(0, 200)); }
+console.log(`شاشات ${calls.length} • متطابق ${same} • فيه خانات زيادة بس ${more} • مختلف ${calls.length - same - more}`); for (const f in dif) console.log('  ', f, dif[f].length, '| مثال:', dif[f][0]);

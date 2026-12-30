@@ -14,3 +14,5 @@ T.slots = { name: 'خطة_المجموعات', cols: [['id', 'الرقم'], ['ti
             ['cls', 'المجموعة اللي اتفتحت'], ['decidedBy', 'اللي قرر'], ['decidedAt', 'وقت القرار'], ['reason', 'سبب الرفض']] };
 if (!T.classes.cols.some(function (c) { return c[0] === 'slot'; })) T.classes.cols.push(['slot', 'الميعاد']);
 if (!T.criteria.cols.some(function (c) { return c[0] === 'active'; })) T.criteria.cols.push(['active', 'نشط']);
+// v7.7
+if (!T.programs.cols.some(function (c) { return c[0] === 'parts'; })) T.programs.cols.push(['parts', 'الحلقة على أجزاء (نعم / لا)']);

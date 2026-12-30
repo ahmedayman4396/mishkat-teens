@@ -257,7 +257,7 @@
       </div>
       <div class="card">
         <div class="bar" style="justify-content:space-between;margin-bottom:10px">
-          <h3 class="sec">الترمات</h3>
+          <h3 class="sec">الترمات والبرامج</h3>
           <button class="pri" onclick="editTerm()">+ ترم جديد</button>
         </div>
         <div class="scroll"><table id="tTable">
@@ -346,13 +346,13 @@
   <div class="card">
     <h3 style="margin-top:0" id="tmTitle">ترم</h3>
     <div class="grid2">
-      <label>اسم الترم<input id="tmTerm" placeholder="مثلاً D26-2" style="direction:ltr"></label>
+      <label>اسم الترم أو البرنامج<input id="tmTerm" placeholder="مثلاً T27-1 أو رمضان 2027"></label>
       <label>القسم<select id="tmDept"></select></label>
       <label>تاريخ البداية<input type="date" id="tmStart"></label>
       <label>عدد الأسابيع<input type="number" id="tmWeeks" min="1" max="30" value="14"></label>
-      <label>مدة الحلقة (ساعات)<input type="number" id="tmHours" min="0" step="0.5"></label>
+      <label>مدة الحلقة (ساعات)<input type="number" id="tmHours" min="0.25" step="0.25"></label>
     </div>
-    <div class="muted" style="margin-top:6px">تاريخ البداية بيخلّي الأسبوع يتحسب لوحده، ومدة الحلقة بتملى ساعات كل حلقة لوحدها.</div>
+    <div class="muted" style="margin-top:6px">تاريخ البداية بيخلّي الأسبوع يتحسب لوحده، ومدة الحلقة بتملى ساعات كل حلقة لوحدها. برنامج رمضان أو الصيفي بيتضاف هنا زي أي ترم، بأسابيعه ومدة حلقته.</div>
     <div class="bar" style="justify-content:flex-end;margin-top:14px">
       <button class="ghost" onclick="$('termModal').classList.add('hide')">إلغاء</button>
       <button class="pri" onclick="saveTerm()">حفظ</button>
@@ -1033,6 +1033,10 @@ async function refreshAll(){
 }
 async function saveTerm(){
   const p = {term:$('tmTerm').value.trim(), dept:$('tmDept').value, start:$('tmStart').value, weeks:$('tmWeeks').value, hours:$('tmHours').value, orig: editingTerm ? editingTerm.term : ''};
+  // v7.7: كل ترم أو برنامج (رمضان، شتوي، صيفي) لازم يبقى ليه أسابيع ومدة حلقة
+  if(!p.term) return toast('اكتب اسم الترم أو البرنامج', true);
+  if(!(Number(p.weeks) >= 1 && Number(p.weeks) <= 30)) return toast('اكتب عدد الأسابيع (من 1 لـ 30)', true);
+  if(!(Number(p.hours) > 0)) return toast('اكتب مدة الحلقة بالساعات (زي 2 أو 3.5)', true);
   if(editingTerm && p.term !== editingTerm.term && !confirm('اسم الترم هيتغيّر في كل الحلقات والمقرأة المتسجلة عليه. تكمّل؟')) return;
   try{
     await call('saveTerm', p);
