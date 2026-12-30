@@ -4012,13 +4012,23 @@ function meetView_(m, rows) {
            present: mine.filter(function (r) { return r.att === MEET_ATT[0]; }).length, total: mine.length };
 }
 
-function meetHome(code) {
+function meetHome(code, key) {
   var u = need_(code);
   if (!canSeeMeet_(u)) throw new Error('الصفحة دي للمنسق والإدارة');
   var coaches = meetCoaches_(u), okCoach = {};
   coaches.forEach(function (c) { okCoach[c.code] = 1; });
   var att = rows_(T.meetAtt), kinds = meetKinds_();
   var meetings = rows_(T.meet).filter(function (m) { return scopeOk_(u, m); });
+  var per = null, periods = [];   // v7.0: التدريب والمقرأة قبل الترم بيتحسبوا على الترم الجاي
+  if (key !== undefined) {
+    var progs = meetPrograms_(u), now = today_(), many = progs.length > 1;
+    progs.forEach(function (p) { meetPeriods_(p).forEach(function (x) { periods.push(x); }); });
+    periods.forEach(function (x) { x.n = meetings.filter(function (m) { return inPeriod_(m.date, x); }).length; x.now = inRange_(now, x.from, x.to); });
+    periods = periods.filter(function (x) { return x.n || x.now || x.next; });
+    if (key !== 'all') per = periods.filter(function (x) { return x.key === key; })[0] || periods.filter(function (x) { return x.now; })[0] || null;
+    if (per) meetings = meetings.filter(function (m) { return inPeriod_(m.date, per); });
+    periods = periods.map(function (x) { var pr = programOf_(x.program); return { key: x.key, name: x.name + (many && pr ? ' — ' + pr.name : ''), n: x.n, now: x.now, from: x.from ? norm_(x.from) : '', to: x.to ? norm_(x.to) : '', start: x.start ? norm_(x.start) : '' }; });
+  }
   var seenMeet = {}; meetings.forEach(function (m) { seenMeet[m.id] = 1; });
   // ملخص لكل مربي: حضر كام من كام في كل نوع
   var sum = {};
@@ -4031,9 +4041,11 @@ function meetHome(code) {
   });
   var list = meetings.map(function (m) { return meetView_(m, att); })
     .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; }).slice(0, 80);
-  return { canEdit: canEditMeet_(u), canKpi: canEvalCoach_(u), kinds: kinds, att: MEET_ATT, other: MEET_OTHER, coaches: coaches, modes: MEET_MODES,
+  var res = { canEdit: canEditMeet_(u), canKpi: canEvalCoach_(u), kinds: kinds, att: MEET_ATT, other: MEET_OTHER, coaches: coaches, modes: MEET_MODES,
            branches: meetBranches_(u), allBranches: !u.branch.length,
            summary: Object.keys(sum).map(function (k) { return sum[k]; }), meetings: list, today: norm_(today_()) };
+  if (key !== undefined) { res.periods = periods; res.period = per ? per.key : 'all'; }
+  return res;
 }
 
 function meetGet(code, id) {
@@ -5875,7 +5887,7 @@ var KPI_DEFS = [['log', 'تسجيل الحلقات وتقييمها في الم�
 // v5.44: المجموعة اللي فيها مربي أساسي ومساعد = فريق واحد: بنود المجموعة (الحلقات، التقييمات، المهام، حضور الطلاب، الزيارات)
 // بتتحسب للمجموعة كلها وتتحط للاتنين بنفس الرقم، مهما مين فيهم اللي سجّل. البنود الشخصية (الاجتماعات، تقييم المنسق، الإنذارات) لكل واحد لوحده.
 // حلقات «بديل»: بتتحسب للمربي البديل اللي سجّلها، مش لفريق المجموعة.
-function coachKpi_(coachCode, from, to) {
+function coachKpi_(coachCode, from, to, mp) {   // mp = فترة اجتماعات الترم (v7.0)
   var cls = coachClasses_(coachCode).filter(function (c) { return currentTerm_(c.program); }), names = {}, k = {}, info = {};
   cls.forEach(function (c) { names[c.name] = c; });
   var users = {}; rows_(T.users).forEach(function (x) { users[x.code] = x.name; });
@@ -5918,7 +5930,7 @@ function coachKpi_(coachCode, from, to) {
     TASKS.forEach(function (tk) { var v = norm_(lg[tk[0]]); if (!v || v === NA_TASK) return; tN++; if (v === DONE) tDone++; });
     pres += Number(lg.present) || 0; abs += Number(lg.absent) || 0; });
   k.tasks = pct(tDone, tN); info.tasks = tN ? tDone + ' من ' + tN + ' اتبعت' : '';
-  var m = coachMetrics_(coachCode, from, to);
+  var m = mp ? coachMetrics_(coachCode, mp.from, mp.to) : coachMetrics_(coachCode, from, to);   // من هنا بنستخدم الاجتماعات بس
   // 4) الاجتماعات: حضر ÷ (حضر + غاب) — المعتذر ما بيتحسبش
   k.meet = pct(m.meetYes, m.meetYes + m.meetNo); info.meet = (m.meetYes + m.meetNo + m.meetExcused) ? 'حضر ' + m.meetYes + '، غاب ' + m.meetNo + (m.meetExcused ? '، اعتذر ' + m.meetExcused : '') : '';
   // 5) الزيارات الصفية (متوسط من 5)
@@ -5963,7 +5975,8 @@ function coachKpis(code, period) {
   var from = null, to = null, mm = period.match(/^(\d{4})-(\d{2})$/);
   if (mm) { from = new Date(+mm[1], +mm[2] - 1, 1); to = new Date(+mm[1], +mm[2], 0); } else period = 'term';
   if (!mm && term && term.start) from = startOfDay_(term.start);
-  var list = meetCoaches_(u).map(function (c) { var x = coachKpi_(c.code, from, to); x.code = c.code; x.name = c.name; x.cls = c.cls; return x; });
+  var mp = period === 'term' && term && term.start ? meetPeriods_(term.program).filter(function (x) { return x.key === term.code; })[0] || null : null;   // v7.0
+  var list = meetCoaches_(u).map(function (c) { var x = coachKpi_(c.code, from, to, mp); x.code = c.code; x.name = c.name; x.cls = c.cls; return x; });
   list.sort(function (a, b) { return a.name < b.name ? -1 : 1; });
   return { period: period, months: months, defs: KPI_DEFS.map(function (d) { return { key: d[0], name: d[1], w: Number(config_('kpiW_' + d[0])) || 0 }; }),
            visitWeeks: config_('visitWeeks'), evalWeeks: config_('coachEvalWeeks'), penalty: Number(config_('kpiWarnPenalty')) || 0, apolPenalty: Number(config_('kpiApologyPenalty')) || 0, green: Number(config_('kpiGreen')) || 85, yellow: Number(config_('kpiYellow')) || 70, list: list };
@@ -6486,20 +6499,29 @@ function classNews(code) {
 API_FUNCS.classNews = classNews;
 
 // ======================================================================
-//   v6.9: 🔔 «غابوا مرتين ورا بعض» — عشان المنسق يبلّغ الفرونت ديسك
-//   - بيتحسب من الحلقات المتسجلة للطفل في الترم الحالي، من الآخر للأول، لحد آخر مرة حضر فيها.
+//   v7.0: 🔔 «غابوا مرتين ورا بعض» — المربي بيكلّم الأهل ويقفل الموضوع بنوت، والمنسق بيتابع
+//   - كل «فترة غياب» = غيابين أو أكتر ورا بعض من غير حضور بينهم، من الحلقات المتسجلة في الترم الحالي.
 //   - «غائب» بس بيتعدّ. «مستأذن» لا بيتعدّ ولا بيقطع العدّ. اللي عوّض في نفس الأسبوع = حضر.
-//   - لو حضر بعدها بيخرج من القايمة لوحده.
-//   - «بلّغت الفرونت ديسك» سطر في سجل_التعديلات (نفس فكرة «مهام الحلقة»)، والتراجع سطر تاني. آخر سطر هو اللي بيمشي.
+//   - الموضوع بيفضل مفتوح قدام المربي لحد ما يقفله بنوت، حتى لو الطفل رجع حضر.
+//   - بعد القفل: لو غاب مرتين كمان ورا بعض، بيتفتح تاني.
+//   - التبليغ والنوت والقفل سطور في سجل_التعديلات: key = الترم|الطالب، field = آخر حلقة غابها وقتها، from = النوع، to = النص.
 // ======================================================================
 var ABS_MIN_ = 2, ABS_WHAT_ = 'متابعة الغياب', ABS_ON_ = 'اتبلّغ الفرونت ديسك', ABS_OFF_ = 'اتلغى التبليغ';
+var ABS_NOTE_ = 'نوت', ABS_CLOSE_ = 'قفل: ', ABS_P_ = 'كلّم الأهل', ABS_D_ = 'بلّغ الفرونت ديسك', ABS_SEP_ = ' • ';
+var ABS_OPTIONS = [['absClose', 'هيرجع الحلقة الجاية'], ['absClose', 'هيعوّض مع مجموعة تانية'], ['absClose', 'غايب لفترة (سفر / مرض / امتحانات)'],
+  ['absClose', 'هيوقف أو هينسحب'], ['absClose', 'رجع وحضر'], ['absClose', 'أخرى']];
+function absOutcomes_() { return optionsPack_(ABS_OPTIONS).absClose || []; }
 function absKey_(termCode, studentCode) { return termCode + '|' + studentCode; }
-function absNotes_() {   // آخر تبليغ لكل طفل في كل ترم: { n: آخر حلقة غابها وقتها، count، by، at }
+function absEvents_() {
   var m = {};
   rows_(T.audit).forEach(function (a) {
     if (a.what !== ABS_WHAT_) return;
-    if (a.to === ABS_ON_) m[a.key] = { n: Number(String(a.field).replace(/\D/g, '')), count: Number(String(a.from).replace(/\D/g, '')) || 0, by: a.by, at: norm_(a.time).slice(0, 10) };
-    else delete m[a.key];
+    var parts = String(a.from).split(ABS_SEP_), e = { n: Number(String(a.field).replace(/\D/g, '')), by: a.by, at: norm_(a.time).slice(0, 10) };
+    if (parts[0] === ABS_NOTE_ || parts[0].indexOf(ABS_CLOSE_) === 0) {
+      e.type = parts[0] === ABS_NOTE_ ? 'note' : 'close'; e.text = norm_(a.to); e.parents = parts.indexOf(ABS_P_) > 0; e.desk = parts.indexOf(ABS_D_) > 0;
+      if (e.type === 'close') e.outcome = parts[0].slice(ABS_CLOSE_.length);
+    } else e.type = a.to === ABS_ON_ ? 'told' : 'off';
+    (m[a.key] = m[a.key] || []).push(e);
   });
   return m;
 }
@@ -6508,9 +6530,9 @@ function absDate_(term, r) {
   var c = classByName_(r.cls), d = c ? schedDate_(term, c, Number(r.session)) : null;
   return norm_(d || r.date).slice(0, 10);
 }
-// الغياب المتتالي لأطفال المجموعات دي دلوقتي
-function absStreaks_(classes) {
-  var users = usersByCode_(), byKid = {}, left = {}, out = [], notes = absNotes_(), now = today_();
+// كل فترات الغياب (مرتين أو أكتر ورا بعض) لأطفال المجموعات دي في الترم الحالي
+function absRuns_(classes) {
+  var users = usersByCode_(), byKid = {}, left = {}, out = [], events = absEvents_(), now = today_();
   rows_(T.enroll).forEach(function (e) { if (e.status === MOVED || e.status === WITHDRAWN) left[absKey_(e.term, e.student) + '|' + e.cls] = true; });   // مجموعته القديمة لو اتنقل
   rows_(T.evals).forEach(function (r) { var k = absKey_(r.term, r.student); (byKid[k] = byKid[k] || []).push(r); });
   classes.forEach(function (c) {
@@ -6521,44 +6543,71 @@ function absStreaks_(classes) {
       var key = absKey_(term.code, e.student), evs = byKid[key]; if (!evs || seen[key]) return;
       seen[key] = true;
       evs = evs.filter(function (r) { return r.cls === c.name || r.att === 'تعويضي' || left[key + '|' + r.cls]; });
-      var mk = makeupsOf_(evs), chain = [], count = 0;
       evs.sort(function (a, b) { return Number(a.session) - Number(b.session); });
-      for (var i = evs.length - 1; i >= 0; i--) {
-        var r = evs[i], away = r.att === 'غائب' && !isMadeUp_(r, mk);
-        if (!away && r.att !== 'مستأذن') break;
-        if (away) count++;
-        chain.unshift(r);
-      }
-      while (chain.length && chain[0].att === 'مستأذن') chain.shift();   // الاستئذان اللي قبل أول غياب مالوش لازمة
-      if (count < ABS_MIN_) return;
-      sess = sess || sessionList_(term, c.name);
-      var ns = chain.map(function (r) { return Number(r.session); }), first = ns[0];
-      var from = num_(e.from) || 1;
-      // حلقات ميعادها عدّى ولسه ما اتسجلتش من أول الغياب: ممكن يكون حضرها
-      var miss = sess.filter(function (s) {
-        if (s.status !== 'open' || s.n <= first || s.n < from) return false;
-        var d = schedDate_(term, c, s.n); return !d || startOfDay_(d) < now;
+      var mk = makeupsOf_(evs), runs = [], cur = null;
+      evs.forEach(function (r) {
+        var made = isMadeUp_(r, mk);
+        if (r.att === 'غائب' && !made) { cur = cur || { rows: [], absN: [] }; cur.rows.push(r); cur.absN.push(Number(r.session)); }
+        else if (r.att === 'مستأذن') { if (cur) cur.rows.push(r); }
+        else if (cur) { cur.back = r; cur.how = made || r.att === 'تعويضي' ? 'عوّض' : 'حضر'; runs.push(cur); cur = null; }
       });
-      var lab = function (n) { var s = sess[n - 1]; return s && s.part ? s.week + '.' + s.part : String(n); };
-      var absN = chain.filter(function (r) { return r.att === 'غائب'; }).map(function (r) { return Number(r.session); });
-      var nt = notes[key], told = nt && absN.indexOf(nt.n) !== -1 ? nt : null;
-      out.push({
-        code: e.student, name: e.studentName, cls: c.name, branch: c.branch, level: c.level, term: term.code, over: over, count: count, last: absN[absN.length - 1],
-        coaches: [c.coach, c.assistant].filter(String).map(function (x) { return users[x] ? users[x].name : x; }),
-        sessions: chain.map(function (r) { return { n: Number(r.session), lab: lab(Number(r.session)), date: absDate_(term, r), att: r.att, reason: norm_(r.absReason), cls: r.cls === c.name ? '' : r.cls }; }),
-        missing: miss.map(function (s) { return lab(s.n); }),
-        told: told ? { by: told.by, at: told.at, more: Math.max(0, absN.filter(function (n) { return n > told.n; }).length) } : null
+      if (cur) runs.push(cur);
+      runs = runs.filter(function (x) { return x.absN.length >= ABS_MIN_; });
+      if (!runs.length) return;
+      sess = sess || sessionList_(term, c.name);
+      var lab = function (n) { var s = sess[n - 1]; return s && s.part ? s.week + '.' + s.part : String(n); }, from = num_(e.from) || 1;
+      var evl = events[key] || [];
+      runs.forEach(function (x, i) {
+        var first = x.absN[0], next = runs[i + 1] ? runs[i + 1].absN[0] : Infinity, last = x.absN[x.absN.length - 1];
+        while (x.back && x.rows[x.rows.length - 1].att === 'مستأذن') x.rows.pop();
+        var mine = evl.filter(function (v) { return v.n >= first && v.n < next; }), closed = null, told = null;
+        mine.forEach(function (v) {
+          if (v.type === 'off') told = null; else if (v.type === 'told' || v.desk) told = v;
+          if (v.type === 'close') closed = v;
+        });
+        var after = function (v) { return x.absN.filter(function (n) { return n > v.n; }).length; };
+        var open = !closed || after(closed) >= ABS_MIN_, again = !!closed && open;
+        if (again && told && told.n <= closed.n) told = null;   // اتفتح تاني = محتاج تبليغ جديد
+        // حلقات ميعادها عدّى ولسه ما اتسجلتش من أول الغياب: ممكن يكون حضرها
+        var miss = x.back ? [] : sess.filter(function (s) {
+          if (s.status !== 'open' || s.n <= first || s.n < from) return false;
+          var d = schedDate_(term, c, s.n); return !d || startOfDay_(d) < now;
+        });
+        out.push({
+          code: e.student, name: e.studentName, cls: c.name, branch: c.branch, level: c.level, term: term.code, over: over, count: x.absN.length, first: first, last: last,
+          coaches: [c.coach, c.assistant].filter(String).map(function (k) { return users[k] ? users[k].name : k; }),
+          sessions: x.rows.map(function (r) { return { n: Number(r.session), lab: lab(Number(r.session)), date: absDate_(term, r), att: r.att, reason: norm_(r.absReason), cls: r.cls === c.name ? '' : r.cls }; }),
+          missing: miss.map(function (s) { return lab(s.n); }), current: !x.back,
+          back: x.back ? { lab: lab(Number(x.back.session)), date: absDate_(term, x.back), how: x.how } : null,
+          open: open, again: again, told: told ? { by: told.by, at: told.at, more: after(told) } : null,
+          closed: closed && !open ? { by: closed.by, at: closed.at, outcome: closed.outcome, text: closed.text } : null,
+          notes: mine.filter(function (v) { return v.text; }).map(function (v) { return { type: v.type, by: v.by, at: v.at, text: v.text, outcome: v.outcome || '', parents: v.parents, desk: v.desk }; })
+        });
       });
     });
   });
   return out;
 }
+function absSort_(list) { return list.sort(function (a, b) { return b.count - a.count || (a.cls < b.cls ? -1 : a.cls > b.cls ? 1 : 0) || (a.name < b.name ? -1 : 1); }); }
+// المنسق والإدارة
 function absenceWatch(code) {
   var u = need_(code);
   if (!has_(u, FOLLOW_ROLES)) throw new Error('الصفحة دي للمتابعة والإدارة');
-  var list = absStreaks_(followClasses_(u));
-  list.sort(function (a, b) { return b.count - a.count || (a.cls < b.cls ? -1 : a.cls > b.cls ? 1 : 0) || (a.name < b.name ? -1 : 1); });
-  return { list: list, min: ABS_MIN_, canEdit: !isQualityOnly_(u) };
+  var list = absRuns_(followClasses_(u)).filter(function (x) {
+    if (x.over) return x.current;
+    return x.open || x.current || daysSince_(parseDate_(x.closed.at)) <= 30;
+  });
+  return { list: absSort_(list), min: ABS_MIN_, canEdit: !isQualityOnly_(u), outcomes: absOutcomes_() };
+}
+// المربي: المواضيع المفتوحة في مجموعاته هو
+function absenceMine(code) {
+  var u = need_(code);
+  if (!has_(u, [ROLES.coach])) return { list: [], outcomes: [] };
+  return { list: absSort_(absRuns_(rows_(T.classes).filter(function (c) { return isClassCoach_(u, c); })).filter(function (x) { return x.open && !x.over; })), outcomes: absOutcomes_() };
+}
+function absFind_(c, studentCode, n) {   // فترة الغياب اللي فيها الحلقة n (أو آخر فترة)
+  var l = absRuns_([c]).filter(function (y) { return y.code === norm_(studentCode) && (n == null || y.first <= n); });
+  return l[l.length - 1] || null;
 }
 // on = true: «بلّغت الفرونت ديسك» • on = false: تراجع
 function setAbsenceTold(code, clsName, studentCode, on) {
@@ -6566,11 +6615,126 @@ function setAbsenceTold(code, clsName, studentCode, on) {
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     CACHE_ = {};
-    var x = absStreaks_([c]).filter(function (y) { return y.code === norm_(studentCode); })[0];
-    if (!x) throw new Error('الطفل ده ما بقاش في القايمة — حدّث الصفحة');
+    var x = absFind_(c, studentCode, null);
+    if (!x || !x.current) throw new Error('الطفل ده ما بقاش في القايمة — حدّث الصفحة');
     if (on ? x.told && !x.told.more : !x.told) return { status: 'ok', same: true };   // ضغطتين أو حد تاني سبق
     audit_(u.name, ABS_WHAT_, absKey_(x.term, x.code), 'ح' + x.last, on ? x.count + ' غياب' : '', on ? ABS_ON_ : ABS_OFF_);
     return { status: 'ok' };
   } finally { lock.releaseLock(); }
 }
-API_FUNCS.absenceWatch = absenceWatch; API_FUNCS.setAbsenceTold = setAbsenceTold;
+// نوت المربي (أو المنسق): data = { close, outcome, note, parents, desk }. من غير قفل الموضوع بيفضل مفتوح.
+function saveAbsenceNote(code, clsName, studentCode, n, data) {
+  var u = need_(code), c = classByName_(clsName);
+  if (!c || !isClassCoach_(u, c)) c = needFollowEdit_(u, clsName);
+  data = data || {};
+  var note = norm_(data.note).replace(/\s+/g, ' ').slice(0, 800), close = !!data.close, outcome = norm_(data.outcome);
+  if (note.length < 5) throw new Error('اكتب النوت: الأهل قالوا إيه؟');
+  if (close && absOutcomes_().indexOf(outcome) === -1) throw new Error('اختار الموضوع اتقفل على إيه');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    CACHE_ = {};
+    var x = absFind_(c, studentCode, num_(n));
+    if (!x) throw new Error('الموضوع ده ما بقاش موجود — حدّث الصفحة');
+    if (!x.open) return { status: 'ok', same: true };   // اتقفل خلاص
+    if (close && x.current && !data.parents) throw new Error('علّم إنك كلّمت الأهل الأول');
+    if (close && x.current && !data.desk && !x.told) throw new Error('علّم إنك بلّغت الفرونت ديسك الأول');
+    audit_(u.name, ABS_WHAT_, absKey_(x.term, x.code), 'ح' + x.last, [close ? ABS_CLOSE_ + outcome : ABS_NOTE_].concat(data.parents ? [ABS_P_] : [], data.desk ? [ABS_D_] : []).join(ABS_SEP_), note);
+    return { status: 'ok', closed: close };
+  } finally { lock.releaseLock(); }
+}
+API_FUNCS.absenceWatch = absenceWatch; API_FUNCS.absenceMine = absenceMine; API_FUNCS.setAbsenceTold = setAbsenceTold; API_FUNCS.saveAbsenceNote = saveAbsenceNote;
+
+// ======================================================================
+//   v7.0: 🧮 كل مربي اشتغل كام حلقة في فترة (شهر عادي أو شهر المرتبات 25–24)
+//   - الحلقة بتتحسب للي نزلها فعلًا: لو فيه بديل فهي للبديل، واللي اعتذر ما بتتحسبلوش («أونلاين بدل الحضور» = نزل).
+//   - مجموعة فيها أساسي ومساعد: بتتحسب للاتنين، إلا اللي اعتذر.
+//   - الأونلاين: كل جزء = حلقة. الملغية وأسابيع «قبل السيستم» مش محسوبة.
+//   - اليوم من جدول المجموعة. اللي ميعادها عدّى وما اتسجلتش بتظهر لوحدها ومش داخلة في العدد.
+// ======================================================================
+function coachSessions(code, from, to) {
+  var u = need_(code);
+  if (!canEvalCoach_(u)) throw new Error('الصفحة دي للمنسق والهيد والجودة والإدارة');
+  var f = parseDate_(norm_(from)), t = parseDate_(norm_(to));
+  if (!f || !t || t < f || (t - f) / 864e5 > 400) throw new Error('اختار فترة صح');
+  var users = usersByCode_(), now = today_(), cls = {}, terms = {}, mine = {}, box = {}, subs = {}, apol = {}, logs = {}, pairs = {}, ext = [];
+  var K = function (a, b, n) { return a + '|' + b + '|' + Number(n); };
+  rows_(T.classes).forEach(function (c) { cls[c.name] = c; });
+  meetCoaches_(u).forEach(function (c) { mine[c.code] = true; });
+  var termOf = function (k) { return terms.hasOwnProperty(k) ? terms[k] : (terms[k] = termByCode_(k)); };
+  rows_(T.subs).forEach(function (r) { if (r.status !== 'ملغي') subs[K(r.term, r.cls, r.session)] = r; });
+  rows_(T.apol).forEach(function (r) { if (r.status !== 'ملغي') { var k = K(r.term, r.cls, r.session); (apol[k] = apol[k] || []).push(r); } });
+  rows_(T.classLog).forEach(function (r) { logs[K(r.term, r.cls, r.session)] = r; pairs[r.term + '|' + r.cls] = true; });
+  rows_(T.enroll).forEach(function (r) { if (r.term && r.cls) pairs[r.term + '|' + r.cls] = true; });
+  var get = function (k, c) {
+    if (!k || (!mine[k] && !(c && inScope_(u, c)))) return null;
+    return box[k] = box[k] || { code: k, name: users[k] ? users[k].name : k, contract: users[k] ? norm_(users[k].contract) : '', main: 0, sub: 0, online: 0, apol: 0, missing: 0, groups: {}, meets: {}, rows: [] };
+  };
+  Object.keys(pairs).forEach(function (p) {
+    var i = p.indexOf('|'), term = termOf(p.slice(0, i)), c = cls[p.slice(i + 1)];
+    if (!term || !c || term.status === 'قادم') return;
+    sessionList_(term, c.name).forEach(function (s) {
+      if (s.status !== 'done' && s.status !== 'open') return;
+      var k = K(term.code, c.name, s.n), lg = logs[k], d = schedDate_(term, c, s.n) || (lg ? asDate_(lg.date || lg.time) : null);
+      if (!d || !inRange_(d, f, t) || (!lg && startOfDay_(d) >= now)) return;
+      var aps = apol[k] || [], away = {}, on = {};
+      aps.forEach(function (a) { if (a.kind === 'أونلاين بدل الحضور') on[a.coach] = true; else away[a.coach] = true; });
+      var sb = lg && lg.mode === 'بديل' ? lg.coachCode : subs[k] ? subs[k].coach : '';
+      var lead = lg && lg.mode !== 'بديل' && lg.coachCode !== c.coach && lg.coachCode !== c.assistant ? lg.coachCode : c.coach;   // مربي قديم للمجموعة
+      var team = [lead, c.assistant].filter(function (x, j, a) { return x && a.indexOf(x) === j; });
+      if (sb && !Object.keys(away).length) away[lead] = true;
+      var base = { cls: c.name, lab: s.part ? s.week + '.' + s.part : String(s.n), date: norm_(d).slice(0, 10) };
+      var put = function (who, kind) {
+        var b = get(who, c); if (!b) return;
+        var r = { cls: base.cls, lab: base.lab, date: base.date, kind: kind };
+        if (kind === 'apol') b.apol++;
+        else if (!lg) { b.missing++; r.miss = true; }
+        else { b[kind === 'sub' ? 'sub' : 'main']++; b.groups[c.name] = (b.groups[c.name] || 0) + 1; if (on[who]) { b.online++; r.online = true; } }
+        b.rows.push(r);
+      };
+      team.forEach(function (x) { if (away[x] && x !== sb) put(x, 'apol'); else if (x !== sb) put(x, x === lead ? 'main' : 'assist'); });
+      if (sb) put(sb, 'sub');
+      else if (lg && inScope_(u, c) && aps.some(function (a) { return a.kind === 'نزل بديل'; })) ext.push(base);   // البديل مش على السيستم
+    });
+  });
+  // التدريب والمقرأة وباقي الاجتماعات في نفس الفترة
+  rows_(T.meetAtt).forEach(function (r) {
+    if (!mine[r.coach] || !inRange_(r.date, f, t)) return;
+    var b = get(r.coach, null); if (!b) return;
+    var m = b.meets[r.kind] = b.meets[r.kind] || { yes: 0, all: 0 }; m.all++; if (r.att === MEET_ATT[0]) m.yes++;
+  });
+  // المربيين اللي معاهم مجموعات دلوقتي ولسه مالهمش حلقات في الفترة
+  var have = {};
+  rows_(T.classes).forEach(function (c) { if (!currentTerm_(c.program)) return; [c.coach, c.assistant].forEach(function (x) { if (x) { have[x] = (have[x] || 0) + 1; if (mine[x]) get(x, c); } }); });
+  var list = Object.keys(box).map(function (k) { var b = box[k]; b.total = b.main + b.sub; b.now = have[k] || 0;
+    b.groups = Object.keys(b.groups).map(function (g) { return { cls: g, n: b.groups[g] }; });
+    b.rows.sort(function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : x.cls < y.cls ? -1 : 1; }); return b; });
+  list.sort(function (a, b) { return b.total - a.total || b.missing - a.missing || (a.name < b.name ? -1 : 1); });
+  return { from: norm_(f), to: norm_(t), list: list, ext: ext, kinds: meetKinds_() };
+}
+API_FUNCS.coachSessions = coachSessions;
+
+// ======================================================================
+//   v7.0: 🎓 التدريب والمقرأة قبل بداية الترم بيتحسبوا على الترم الجاي لوحدهم
+//   - كل ترم ليه فترة اجتماعات: من تاني يوم بعد نهاية الترم اللي قبله (نفس البرنامج) لحد نهايته.
+//   - لو الترم الجاي لسه ما اتعملش، بيتجمعوا تحت «الترم الجاي»، وأول ما يتعمل بياخدوا اسمه.
+// ======================================================================
+function meetPeriods_(progCode) {
+  var ts = rows_(T.terms).filter(function (t) { return t.program === progCode && t.code; }).map(termInfo_);
+  ts.forEach(function (t) { t.s = t.start ? startOfDay_(t.start) : null; t.end = t.s ? addDays_(t.s, t.weeks * 7) : null; });   // end = أول يوم بعد الترم
+  var dated = ts.filter(function (t) { return t.s; }).sort(function (a, b) { return a.s - b.s; }), out = [], prev = null;
+  dated.forEach(function (t) {
+    out.push({ key: t.code, name: t.name, program: progCode, from: prev ? (prev.end < t.s ? prev.end : t.s) : null, to: addDays_(t.end, -1), start: t.s });
+    prev = t;
+  });
+  var up = ts.filter(function (t) { return !t.s && t.status !== 'مقفول'; })[0];   // ترم متعمل ومن غير تاريخ
+  out.push({ key: up ? up.code : 'next:' + progCode, name: up ? up.name : 'الترم الجاي', program: progCode, from: prev ? prev.end : null, to: null, start: null, next: true });
+  return out;
+}
+function inPeriod_(d, p) { return inRange_(d, p.from, p.to); }
+function meetPrograms_(u) {
+  var ps = {}; rows_(T.classes).forEach(function (c) { if (c.program && inScope_(u, c)) ps[c.program] = true; });
+  if (!Object.keys(ps).length) rows_(T.programs).forEach(function (p) {   // لسه مفيش مجموعات (زي الأونلاين دلوقتي)
+    if (u.section.length && u.section.indexOf(p.section) === -1) return;
+    if (rows_(T.terms).some(function (t) { return t.program === p.code && t.status !== 'مقفول'; })) ps[p.code] = true; });
+  return Object.keys(ps).filter(function (k) { var p = programOf_(k); return !p || p.type !== 'صغير' || Object.keys(ps).length === 1; });
+}
