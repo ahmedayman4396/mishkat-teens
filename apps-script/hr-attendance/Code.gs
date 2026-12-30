@@ -151,8 +151,11 @@ function need_(v, label) {
 function auth_(code) {
   code = String(code || '').trim();
   if (!code) throw new Error('اكتب الكود');
+  // hr-2.0: حد للمحاولات الغلط (100 في 10 دقايق للنظام كله، وكل غلطة بتستنى ثانية)
+  const cache = CacheService.getScriptCache(), fails = Number(cache.get('hrFails')) || 0;
+  if (fails >= 100) throw new Error('محاولات دخول غلط كتير — استنى 10 دقايق وجرّب تاني');
   const u = read_(T.users).find(x => str_(x.r[U.code]) === code);
-  if (!u) throw new Error('الكود غلط');
+  if (!u) { cache.put('hrFails', String(fails + 1), 600); Utilities.sleep(1000); throw new Error('الكود غلط'); }
   if (str_(u.r[U.active]) === 'لا') throw new Error('الحساب ده متوقف');
   const role = ROLE_MAP[str_(u.r[U.role])];
   if (!role) throw new Error('الدور مش متحدد للحساب ده');
