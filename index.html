@@ -90,6 +90,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{padding:6px 4px
 .chk label.on{background:var(--c);color:#fff;border-color:var(--c)}
 input.bad{border-color:var(--bad)!important;background:#fdecea!important}
 .ur{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--ln);font-size:14px}.ur.off{opacity:.5}
+.absr{padding:10px 0;border-bottom:1px solid var(--ln);font-size:14.5px}.absr:last-child{border-bottom:none}.absr a{color:var(--c)}.absr .line{display:flex;flex-wrap:wrap;gap:5px}.absb{display:flex;gap:6px;align-items:center;margin-top:6px}#absw details{margin-top:8px}#absw summary{cursor:pointer;color:var(--c);font-weight:600;font-size:14px;padding:6px 0}
 @media print{.top,.tabs,.back,button,input[type=month]{display:none!important}body{background:#fff}.panel{box-shadow:none;border:1px solid #ddd}}
 #swr-bar{position:fixed;top:8px;left:50%;transform:translate(-50%,-60px);z-index:60;background:var(--c,#007baf);color:#fff;border-radius:20px;padding:6px 16px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.18);transition:transform .25s;pointer-events:none}
 #swr-bar.show{transform:translate(-50%,0)}#swr-bar.fresh{pointer-events:auto;cursor:pointer;background:#2e7d32}
@@ -704,9 +705,9 @@ function followHome(off) {
     h += '<div class="panel"><div class="btns">' + (ME.isCoord ? '<button class="btn sec" type="button" data-myev="1">📝 متابعتي وتقييماتي</button>' : '') +
       '<button class="btn sec" type="button" data-xla="1">⬇️ Excel (كل مجموعاتي)</button>' + (ME.canClasses ? '<button class="btn sec" type="button" data-cman="1">🏫 المجموعات</button>' : '') +
       '<button class="btn sec" type="button" data-ogst="1">🏢 طلاب من فروع تانية</button><button class="btn sec" type="button" data-svr="1">🗳️ الاستبيانات</button></div></div>';
-    h += '<div id="capr"></div><div class="panel" style="padding:8px 12px">' + TIMING_LEGEND + '</div>';
+    h += '<div id="capr"></div>' + (off === 0 ? '<div id="absw"></div>' : '') + '<div class="panel" style="padding:8px 12px">' + TIMING_LEGEND + '</div>';
     h += list.length ? list.map(classCardHTML).join('') : '<div class="panel empty">مفيش مجموعات ضمن صلاحياتك.</div>';
-    main(h); coachApprovalsBox();
+    main(h); coachApprovalsBox(); absenceBox();
     $('main').onclick = function (e) { if (e.target.closest('[data-myev]')) { coordDetailView(ME.userCode); return; }
       if (e.target.closest('[data-ogst]')) { outsideView(); return; } if (e.target.closest('[data-svr]')) { surveyView('parent'); return; }
       var xb = e.target.closest('[data-xla]'); if (xb) { excelExport('', xb); return; } if (e.target.closest('[data-cman]')) { classesAdmin(); return; } var w = e.target.closest('[data-w]'); if (w && !w.disabled) { followHome(Number(w.dataset.w)); return; } var c = e.target.closest('[data-fc]'); if (c) { Sound.play('tap'); followClass(c.dataset.fc); } };
@@ -1027,6 +1028,41 @@ function coachApprovalsBox() {
       if (b.dataset.cap === 'no' && !confirm('ترفض المربي المقترح لـ ' + b.dataset.c + '؟ (الفرونت ديسك يقترح غيره)')) return;
       call('approveCoach', [ME.code, b.dataset.c, b.dataset.cap], function () { Sound.play('ok'); toast('اتسجل ✅'); coachApprovalsBox(); if (b.dataset.cap === 'ok') followHome(0); }, failed); };
   });
+}
+
+// ======================================================================
+//   v6.9: 🔔 «غابوا مرتين ورا بعض» — فوق في المتابعة (منسق / إدارة، والجودة مشاهدة)
+// ======================================================================
+function absRow(x, canEdit) {
+  var t = x.told;
+  return '<div class="absr"><div><b>' + esc(x.name) + '</b> <span class="pill no">غياب ' + (x.count === 2 ? 'مرتين' : x.count + (x.count > 10 ? ' مرة' : ' مرات')) + ' ورا بعض</span></div>' +
+    '<div class="sub" style="margin:2px 0"><a href="#" data-abc="' + esc(x.cls) + '">' + esc(x.cls) + '</a>' + (x.coaches.length ? ' • 👤 ' + esc(x.coaches.join(' • ')) : '') + '</div>' +
+    '<div class="line">' + x.sessions.slice(-5).map(function (s) { return '<span class="pill' + (s.att === 'غائب' ? '' : ' c') + '" style="white-space:normal">ح' + esc(s.lab) + ' • <bdi>' + esc(s.date.slice(8, 10) + '/' + s.date.slice(5, 7)) + '</bdi>' +
+      (s.att === 'غائب' ? ' — ' + esc(s.reason || 'السبب مش مكتوب') : ' — مستأذن' + (s.reason ? ' (' + esc(s.reason) + ')' : '')) + (s.cls ? ' (في ' + esc(s.cls) + ')' : '') + '</span>'; }).join(' ') + '</div>' +
+    (x.missing.length && !x.over ? '<div class="sub" style="color:var(--warn);margin:4px 0">⚠️ ' + (x.missing.length === 1 ? 'حلقة ' + esc(x.missing[0]) + ' لسه ما اتسجلتش' : 'حلقات ' + esc(x.missing.join('، ')) + ' لسه ما اتسجلتش') + '. اسأل المربي الأول، ممكن يكون حضر.</div>' : '') +
+    (t ? '<div class="sub" style="margin:4px 0">✅ الفرونت ديسك اتبلّغ يوم <bdi>' + esc(t.at.slice(8, 10) + '/' + t.at.slice(5, 7)) + '</bdi> — ' + esc(t.by) + (t.more ? ' <span class="pill wait">وغاب ' + (t.more === 1 ? 'مرة' : t.more === 2 ? 'مرتين' : t.more + ' مرات') + ' بعدها</span>' : '') + '</div>' : '') +
+    (canEdit && !x.over ? '<div class="absb">' + (!t || t.more ? '<button class="btn sm" type="button" data-abt="1" data-c="' + esc(x.cls) + '" data-s="' + esc(x.code) + '">' + (t ? '✅ بلّغت تاني' : '✅ بلّغت الفرونت ديسك') + '</button>' : '') +
+      (t ? '<button class="btn ghost" type="button" data-abt="" data-c="' + esc(x.cls) + '" data-s="' + esc(x.code) + '">↩️ تراجع</button>' : '') + '</div>' : '') + '</div>';
+}
+function absenceBox(open) {
+  if (!$('absw')) return;
+  call('absenceWatch', [ME.code], function (d) {
+    var el = $('absw'); if (!el) return;
+    var live = d.list.filter(function (x) { return !x.over; }), old = d.list.filter(function (x) { return x.over; });   // over = ترم خلص: من غير تبليغ
+    var todo = live.filter(function (x) { return !x.told; }), told = live.filter(function (x) { return x.told; }), TOP = 5;
+    var rows = function (l) { return l.map(function (x) { return absRow(x, d.canEdit); }).join(''); };
+    var fold = function (k, t, l) { return l.length ? '<details' + (open === k ? ' open' : '') + ' data-abd="' + k + '"><summary>' + t + ' (' + l.length + ')</summary>' + rows(l) + '</details>' : ''; };
+    el.innerHTML = '<div class="panel"' + (todo.length ? ' style="border:2px solid var(--warn)"' : '') + '><h3 style="margin:0">🔔 غابوا مرتين ورا بعض' + (todo.length ? ' (' + todo.length + ')' : '') + '</h3>' +
+      (todo.length ? (d.canEdit ? '<div class="sub" style="margin:4px 0">بلّغ الفرونت ديسك، وبعدين اضغط الزرار. اللي يحضر بيخرج من هنا لوحده.</div>' : '') + rows(todo.slice(0, TOP)) + fold('more', 'باقي الأسماء', todo.slice(TOP))
+        : '<div class="sub" style="margin:4px 0 0">' + (told.length ? 'كل اللي غابوا مرتين اتبلّغ عنهم ✅' : old.length ? 'الترم خلص، فمفيش تبليغ مطلوب.' : 'مفيش حد دلوقتي ✅') + '</div>') +
+      fold('told', 'اتبلّغ عنهم ولسه ما حضروش', told) + fold('old', 'كانوا غايبين آخر الترم اللي خلص', old) + '</div>';
+    el.onclick = function (e) {
+      var c = e.target.closest('[data-abc]'); if (c) { e.preventDefault(); e.stopPropagation(); Sound.play('tap'); followClass(c.dataset.abc); return; }
+      var b = e.target.closest('[data-abt]'); if (!b) return; e.stopPropagation();
+      var on = b.dataset.abt === '1', dt = b.closest('details'); busy(b, '⏳');
+      call('setAbsenceTold', [ME.code, b.dataset.c, b.dataset.s, on], function () { Sound.play('ok'); toast(on ? 'اتسجل إنك بلّغت ✅' : 'رجع للقايمة'); absenceBox(dt ? dt.dataset.abd : ''); }, function (er) { busy(b); failed(er); absenceBox(); });
+    };
+  }, function () {});   // لو السيرفر لسه من غير الميزة: مفيش حاجة تظهر
 }
 
 // ======================================================================

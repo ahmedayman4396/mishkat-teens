@@ -6484,3 +6484,93 @@ function classNews(code) {
   return Object.keys(out).map(function (k) { return out[k]; }).sort(function (a, b) { return b.t - a.t; }).slice(0, 30);
 }
 API_FUNCS.classNews = classNews;
+
+// ======================================================================
+//   v6.9: 🔔 «غابوا مرتين ورا بعض» — عشان المنسق يبلّغ الفرونت ديسك
+//   - بيتحسب من الحلقات المتسجلة للطفل في الترم الحالي، من الآخر للأول، لحد آخر مرة حضر فيها.
+//   - «غائب» بس بيتعدّ. «مستأذن» لا بيتعدّ ولا بيقطع العدّ. اللي عوّض في نفس الأسبوع = حضر.
+//   - لو حضر بعدها بيخرج من القايمة لوحده.
+//   - «بلّغت الفرونت ديسك» سطر في سجل_التعديلات (نفس فكرة «مهام الحلقة»)، والتراجع سطر تاني. آخر سطر هو اللي بيمشي.
+// ======================================================================
+var ABS_MIN_ = 2, ABS_WHAT_ = 'متابعة الغياب', ABS_ON_ = 'اتبلّغ الفرونت ديسك', ABS_OFF_ = 'اتلغى التبليغ';
+function absKey_(termCode, studentCode) { return termCode + '|' + studentCode; }
+function absNotes_() {   // آخر تبليغ لكل طفل في كل ترم: { n: آخر حلقة غابها وقتها، count، by، at }
+  var m = {};
+  rows_(T.audit).forEach(function (a) {
+    if (a.what !== ABS_WHAT_) return;
+    if (a.to === ABS_ON_) m[a.key] = { n: Number(String(a.field).replace(/\D/g, '')), count: Number(String(a.from).replace(/\D/g, '')) || 0, by: a.by, at: norm_(a.time).slice(0, 10) };
+    else delete m[a.key];
+  });
+  return m;
+}
+// يوم الحلقة من جدول المجموعة (التاريخ المتسجل ساعات بيبقى يوم التسجيل نفسه)
+function absDate_(term, r) {
+  var c = classByName_(r.cls), d = c ? schedDate_(term, c, Number(r.session)) : null;
+  return norm_(d || r.date).slice(0, 10);
+}
+// الغياب المتتالي لأطفال المجموعات دي دلوقتي
+function absStreaks_(classes) {
+  var users = usersByCode_(), byKid = {}, left = {}, out = [], notes = absNotes_(), now = today_();
+  rows_(T.enroll).forEach(function (e) { if (e.status === MOVED || e.status === WITHDRAWN) left[absKey_(e.term, e.student) + '|' + e.cls] = true; });   // مجموعته القديمة لو اتنقل
+  rows_(T.evals).forEach(function (r) { var k = absKey_(r.term, r.student); (byKid[k] = byKid[k] || []).push(r); });
+  classes.forEach(function (c) {
+    var term = currentTerm_(c.program); if (!term) return;
+    var sess = null, seen = {}, over = term.start ? now >= addDays_(startOfDay_(term.start), term.weeks * 7) : false;
+    rows_(T.enroll).forEach(function (e) {
+      if (e.term !== term.code || e.cls !== c.name || (e.status !== ENROLLED && e.status !== PENDING)) return;
+      var key = absKey_(term.code, e.student), evs = byKid[key]; if (!evs || seen[key]) return;
+      seen[key] = true;
+      evs = evs.filter(function (r) { return r.cls === c.name || r.att === 'تعويضي' || left[key + '|' + r.cls]; });
+      var mk = makeupsOf_(evs), chain = [], count = 0;
+      evs.sort(function (a, b) { return Number(a.session) - Number(b.session); });
+      for (var i = evs.length - 1; i >= 0; i--) {
+        var r = evs[i], away = r.att === 'غائب' && !isMadeUp_(r, mk);
+        if (!away && r.att !== 'مستأذن') break;
+        if (away) count++;
+        chain.unshift(r);
+      }
+      while (chain.length && chain[0].att === 'مستأذن') chain.shift();   // الاستئذان اللي قبل أول غياب مالوش لازمة
+      if (count < ABS_MIN_) return;
+      sess = sess || sessionList_(term, c.name);
+      var ns = chain.map(function (r) { return Number(r.session); }), first = ns[0];
+      var from = num_(e.from) || 1;
+      // حلقات ميعادها عدّى ولسه ما اتسجلتش من أول الغياب: ممكن يكون حضرها
+      var miss = sess.filter(function (s) {
+        if (s.status !== 'open' || s.n <= first || s.n < from) return false;
+        var d = schedDate_(term, c, s.n); return !d || startOfDay_(d) < now;
+      });
+      var lab = function (n) { var s = sess[n - 1]; return s && s.part ? s.week + '.' + s.part : String(n); };
+      var absN = chain.filter(function (r) { return r.att === 'غائب'; }).map(function (r) { return Number(r.session); });
+      var nt = notes[key], told = nt && absN.indexOf(nt.n) !== -1 ? nt : null;
+      out.push({
+        code: e.student, name: e.studentName, cls: c.name, branch: c.branch, level: c.level, term: term.code, over: over, count: count, last: absN[absN.length - 1],
+        coaches: [c.coach, c.assistant].filter(String).map(function (x) { return users[x] ? users[x].name : x; }),
+        sessions: chain.map(function (r) { return { n: Number(r.session), lab: lab(Number(r.session)), date: absDate_(term, r), att: r.att, reason: norm_(r.absReason), cls: r.cls === c.name ? '' : r.cls }; }),
+        missing: miss.map(function (s) { return lab(s.n); }),
+        told: told ? { by: told.by, at: told.at, more: Math.max(0, absN.filter(function (n) { return n > told.n; }).length) } : null
+      });
+    });
+  });
+  return out;
+}
+function absenceWatch(code) {
+  var u = need_(code);
+  if (!has_(u, FOLLOW_ROLES)) throw new Error('الصفحة دي للمتابعة والإدارة');
+  var list = absStreaks_(followClasses_(u));
+  list.sort(function (a, b) { return b.count - a.count || (a.cls < b.cls ? -1 : a.cls > b.cls ? 1 : 0) || (a.name < b.name ? -1 : 1); });
+  return { list: list, min: ABS_MIN_, canEdit: !isQualityOnly_(u) };
+}
+// on = true: «بلّغت الفرونت ديسك» • on = false: تراجع
+function setAbsenceTold(code, clsName, studentCode, on) {
+  var u = need_(code), c = needFollowEdit_(u, clsName);
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    CACHE_ = {};
+    var x = absStreaks_([c]).filter(function (y) { return y.code === norm_(studentCode); })[0];
+    if (!x) throw new Error('الطفل ده ما بقاش في القايمة — حدّث الصفحة');
+    if (on ? x.told && !x.told.more : !x.told) return { status: 'ok', same: true };   // ضغطتين أو حد تاني سبق
+    audit_(u.name, ABS_WHAT_, absKey_(x.term, x.code), 'ح' + x.last, on ? x.count + ' غياب' : '', on ? ABS_ON_ : ABS_OFF_);
+    return { status: 'ok' };
+  } finally { lock.releaseLock(); }
+}
+API_FUNCS.absenceWatch = absenceWatch; API_FUNCS.setAbsenceTold = setAbsenceTold;
