@@ -2,7 +2,7 @@
 //          نظام متابعة دار مشكاة — v5 (فروع + أقسام + ترمات + أدوار)
 // ======================================================================
 var APP_NAME = 'دار مشكاة';
-var SHEET_ID = '1DLQRjXJk8nb1QTzBrNMfrVUgxwj3VZKMatzdAihKr6U';
+var SHEET_ID = '__SHEET_ID__';
 var PORTAL_URL = 'https://ahmedayman4396.github.io/mishkat-teens/';
 var SCHEMA = '5.46';   // v5.46: تاب «اعتذارات_المربين» + إعداد kpiApologyPenalty
 var VERSION_ = '5.30';

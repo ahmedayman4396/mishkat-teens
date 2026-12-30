@@ -5,7 +5,7 @@
  * أول مرة: شغّل setup() من المحرر مرة واحدة.
  */
 
-const SHEET_ID = '1fwqm2kLpEEy1nBPk7NZ66jIJzxDvjSWfepcyU3E76d8';
+const SHEET_ID = '__SHEET_ID__';
 // الواجهة على GitHub Pages (بتتجنب مشكلة تعدد حسابات جوجل على المتصفح)
 const APP_URL = 'https://ahmedayman4396.github.io/mishkat-teens/hr.html';
 const APP_VERSION = 'hr-1.0';
