@@ -1,0 +1,23 @@
+// دالة النشر المؤقتة (code-drop): بتقارن Code.gs الجديد بالشغال على البيانات الحقيقية (أعداد بس)، وبعدها تنشره وتاخد نسخة قبله.
+// في Supabase: import { drop } from '<raw>/<commit>/edge/drop.mjs'; drop({ src, sha, old, key, tag });   وبعد النشر ترجع 410.
+import postgres from 'npm:postgres@3.4.5';
+import { buildBody, sha256 } from './deploy-lib.mjs';
+import * as N from './portal/runtime.mjs';
+const sql = postgres(Deno.env.get('SUPABASE_DB_URL'), { prepare: false, max: 2, idle_timeout: 10 }); let W = null;
+async function world(SRC, F, OLD) { if (W) return W; const [c] = await sql`select body, sha from portal.code where id = 1`, src = await (await fetch(SRC)).text(); if (await sha256(src) !== F) throw new Error('source sha'); if (c.sha !== OLD) throw new Error('live sha ' + c.sha);
+  const body = buildBody(src, c.body), D = {}; for (const r of await sql`select tab, r, data from portal.rows order by tab, r`) (D[r.tab] ||= []).push([r.r, r.data]); return W = { body, D, X: N.compile(c.body), Y: N.compile(body), sch: (body.match(/var SCHEMA = '([^']+)'/) || [])[1] }; }
+function calls(D) { const G = (t) => (D[t] || []).map((e) => e[1]), o = [], cl = G('المجموعات'), kids = [...new Set(G('تسجيل_الترم').map((e) => e.student))];
+  for (const u of G('المستخدمين').filter((u) => u.active !== 'لا')) { const k = String(u.pin || u.code), staff = /أدمن|منسق|جودة|مدير|هيد|محتوى/.test(String(u.roles));
+    for (const f of ['login', 'followHome', 'asmtHome', 'progress', 'qualityBoard', 'casesHome', 'quranHome', 'certClasses', 'classAdmin', 'myMeetings', 'kpiTrack', 'coachNudges', 'planTodo', 'myExtra', 'subLog', 'myAlerts', 'deskHome', 'leftHome', 'trainHome', 'meetHome', 'coHome', 'adminData']) o.push([f, [k]]); o.push(['followDashboard', [k, 0]], ['coachKpis', [k, 'term']], ['meetHome', [k, 'all']], ['coachSessions', [k, '2026-11-01', '2026-12-31']]);
+    for (const c of cl) { if (!staff && c.coach !== u.code && c.assistant !== u.code) continue; for (const f of ['followClass', 'getSession', 'certData', 'classSubs']) o.push([f, [k, c.name]]); } if (staff) for (const s of kids.slice(0, 12)) o.push(['studentReport', [k, s]]); } return o; }
+const diff = (x, y, at = '') => { if (x === y) return ''; if (!x || !y || typeof x !== 'object' || typeof y !== 'object' || Array.isArray(x) !== Array.isArray(y) || Array.isArray(x) && x.length !== y.length) return at + ' ' + typeof x + '/' + typeof y; for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) { const d = diff(x[k], y[k], at + '.' + (/^[a-zA-Z]+\w*$/.test(k) && !/\d{4}/.test(k) ? k : '*')); if (d) return d; } return ''; };
+// cfg = { src: لينك Code.gs بكوميت محدد، sha: بصمته، old: بصمة الشغال دلوقتي، key: كلمة سر مؤقتة، tag: اسم النسخة الاحتياطية }
+export const drop = (cfg) => { const SRC = cfg.src, F = cfg.sha, OLD = cfg.old, GO = cfg.key, TAG = cfg.tag;
+  Deno.serve(async (req) => { const u = new URL(req.url), J = (x) => new Response(JSON.stringify(x), { headers: { 'content-type': 'application/json' } }), q = (k) => u.searchParams.get(k); if (!/^v\d+$/.test(TAG) || !GO || q('k') !== GO) return new Response('no', { status: 403 });
+  try { if (q('do') === 'cmp') { const w = await world(SRC, F, OLD), L = calls(w.D), t0 = performance.now(), r = { all: L.length, n: 0, same: 0, skip: 0, dif: {} };
+      const go = (f, c, i) => { try { return JSON.stringify(N.instantiate(f, { store: N.makeStore(w.D), props: { schema: w.sch } }).call(c[0], c[1], '', '10.1.' + (i >> 8) + '.' + (i & 255))) ?? 'null'; } catch (e) { return 'ERR ' + e.message; } };
+      for (let i = Number(q('s')); i < L.length; i += Number(q('of'))) { if (performance.now() - t0 > 1000) { r.skip++; continue; } const a = go(w.X, L[i], i), b = go(w.Y, L[i], i); r.n++; if (a === b) { r.same++; continue; } const e = a.startsWith('ERR') || b.startsWith('ERR'), k = L[i][0] + ': ' + (e ? (a.startsWith('ERR') ? 'old ' : '') + (b.startsWith('ERR') ? 'NEW ' : '') + 'ERR' : diff(JSON.parse(a), JSON.parse(b))); r.dif[k] = (r.dif[k] || 0) + 1; } return J(r); }
+    if (q('do') === 'go') { const w = await world(SRC, F, OLD), sha = await sha256(w.body); await sql.unsafe(`create schema if not exists bak; create table if not exists bak.code_before_${TAG} as select * from portal.code; create table if not exists bak.rows_before_${TAG} as select * from portal.rows; alter table bak.code_before_${TAG} enable row level security; alter table bak.rows_before_${TAG} enable row level security;`);
+      const r = await sql`update portal.code set body = ${w.body}, sha = ${sha}, updated_at = now() where id = 1 and sha = ${OLD} returning sha`; return J({ ok: r.length === 1, sha, len: w.body.length }); } return J({ err: 'do?' });
+  } catch (e) { return J({ err: String(e.message).slice(0, 200) }); } });
+};
