@@ -113,8 +113,8 @@ function trainSlides(a) {
   P.forEach(function (p, i) {
     var ts = (p.tasks || []).map(function (id) { return TASKS[id]; }).filter(function (x) { return x && (!x.s || x.s === s); }); if (!full) ts = ts.slice(0, 1); var say = [p.say, p.do ? '👥 ' + p.do : ''].filter(Boolean).join('  ');
     o.push({ k: 'sec', h: p.t, num: i + 1, all: P.length, m: p.m, ask: p.ask || '', n: say });
-    ts.forEach(function (x) { var st = x.steps.map(function (q, z) { return [q, z]; }).filter(function (q) { return !q[0].s || q[0].s === s; }); var as = x.r.indexOf(t.as) !== -1 ? t.as : x.as || x.r[0]; if (x.world || x.open || x.bar || !st.some(function (q) { return q[0].hi; })) { o.push({ k: 'rows', h: x.q, items: st.map(function (q, z) { return ['خطوة ' + (z + 1), q[0].t]; }), n: (x.tips || []).join(' ') || p.say }); return; }
-      o.push({ k: 'live', tr: 1, h: x.q, as: as, site: s, scene: of(x.scene, s) || '', at: null, atS: of(x.now, s) || '', steps: st.map(function (q, z) { return { t: q[0].t, task: x.id + '#' + z }; }), n: [of(x.when, s) ? '⏰ ' + of(x.when, s) : '', (x.tips || []).length ? '💡 ' + x.tips.join(' ') : ''].filter(Boolean).join('  ') || p.say }); });
+    ts.forEach(function (x) { var st = x.steps.map(function (q, z) { return [q, z]; }).filter(function (q) { return !q[0].s || q[0].s === s; }); var as = x.r.indexOf(t.as) !== -1 ? t.as : x.as || x.r[0], on = t.id === 'online'; if (on && /^(coach|coord)$/.test(as)) as += 'ONL'; if (x.world || x.open || x.bar || !st.some(function (q) { return q[0].hi; })) { o.push({ k: 'rows', h: x.q, items: st.map(function (q, z) { return ['خطوة ' + (z + 1), q[0].t]; }), n: (x.tips || []).join(' ') || p.say }); return; }
+      o.push({ k: 'live', tr: 1, h: x.q, as: as, site: s, scene: of(x.scene, s) || '', at: null, atS: on && x.now && VARS.darONL ? VARS.darONL.now : of(x.now, s) || '', steps: st.map(function (q, z) { return { t: q[0].t, task: x.id + '#' + z }; }), n: [of(x.when, s) ? '⏰ ' + of(x.when, s) : '', (x.tips || []).length ? '💡 ' + x.tips.join(' ') : ''].filter(Boolean).join('  ') || p.say }); });
     (p.ex || []).length && o.push({ k: 'try', h: 'دوركم', key: t.id + '|' + s, link: exLink, items: p.ex.map(function (n) { return [n + 1, String(of(t.ex[n].t, s))]; }), m: Math.max(2, Math.round(p.m / 3)), n: 'التلميح: ' + p.ex.map(function (n) { return t.ex[n].h; }).join(' ') + '  ما تمسكش موبايل حد. لف عليهم، واللي خلّص يساعد اللي جنبه.' });
   });
   for (var i = 0; i < t.quiz.length; i += 5) o.push({ k: 'faq', h: 'اختبار صغير' + (t.quiz.length > 5 ? ' (' + (i / 5 + 1) + ')' : ''), items: t.quiz.slice(i, i + 5), n: 'اقرا السؤال، واستنى حد يجاوب، وبعدها اضغط عليه تظهر الإجابة.' });
@@ -204,13 +204,13 @@ $('talk').onclick = function (e) { var b = e.target.closest('[data-k]'); if (b &
 var CODE = {}, VARS = {};   // من help/tasks.mjs
 var SIM = { run: 0, ok: false, site: 'teens', as: '' }, ENG = null, TASKS = {};
 function engine() { return ENG = ENG || Promise.all([new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'demo/engine.js'; s.onload = ok; s.onerror = function () { ENG = null; no(new Error('net')); }; document.head.appendChild(s); }), import('./help/tasks.mjs').then(function (m) { CODE = m.CODES; VARS = m.VARS; m.TASKS.forEach(function (t) { TASKS[t.id] = t; }); })]); }
-function words() { return import('./help/tasks.mjs').then(function (m) { m.TASKS.forEach(function (t) { TASKS[t.id] = t; }); }); }
+function words() { return import('./help/tasks.mjs').then(function (m) { VARS = m.VARS; m.TASKS.forEach(function (t) { TASKS[t.id] = t; }); }); }
 window.mkNow = function () { return MK.now(); };
 window.mkDemo = function (site, fn, args, code) { return new Promise(function (ok) { setTimeout(function () { ok(site === 'hr' ? MK.hrApi(JSON.stringify({ code: code, action: fn, payload: args })) : MK.api(fn, args)); }, 30); }); };
 window.mkReady = function (w) { if (SIM.site === 'hr') { w.login(CODE[SIM.as]); return; } w.document.getElementById('code').value = CODE[SIM.as]; w.login(true); };
 function simStop() { SIM.run++; SIM.ok = false; }
 function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-function fill(v) { var V = VARS[SIM.site]; return typeof v === 'string' ? v.replace(/\{(\w+)\}/g, function (m, k) { return V[k] == null ? m : V[k]; }) : v; }
+function fill(v) { var V = /ONL$/.test(SIM.as) && VARS[SIM.site + 'ONL'] || VARS[SIM.site]; return typeof v === 'string' ? v.replace(/\{(\w+)\}/g, function (m, k) { return V[k] == null ? m : V[k]; }) : v; }
 // نفس اختيارات المانيوال، ومعاها :has-text("…") و >> nth=0
 function find(d, sel) { sel = fill(sel); var nth = 0, m = sel.match(/^(.*?)\s*>>\s*nth=(\d+)$/); if (m) { sel = m[1]; nth = Number(m[2]); }
   var out = []; split(sel).forEach(function (one) { var nm = one.match(/^:nth-match\((.*),\s*(\d+)\)$/); if (nm) { var z = find(d, nm[1])[Number(nm[2]) - 1]; if (z) out.push(z); return; } var tx = [], css = one.replace(/:has-text\("([^"]+)"\)/g, function (a, t) { tx.push(t); return ''; }), inner = css.match(/^(.*):has\(([^()]*)\)$/); if (tx.length && inner && one.indexOf(':has-text') < one.lastIndexOf(')')) { [].forEach.call(d.querySelectorAll(inner[1]), function (e) { if ([].some.call(e.querySelectorAll(inner[2]), function (x) { return x.textContent.indexOf(tx[0]) !== -1; })) out.push(e); }); return; }
