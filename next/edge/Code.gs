@@ -4208,7 +4208,7 @@ function meetHome(code, key) {
     var progs = meetPrograms_(u), now = today_(), many = progs.length > 1;
     progs.forEach(function (p) { meetPeriods_(p).forEach(function (x) { periods.push(x); }); });
     periods.forEach(function (x) { x.n = meetings.filter(function (m) { return meetIn_(m, x); }).length; x.now = inRange_(now, x.from, x.to); });
-    periods = periods.filter(function (x) { return x.n || x.now || x.next && x.ready; });
+    periods = periods.filter(function (x) { return x.n || x.now || x.next && x.ready || x.start && x.start > now; });   // v8.6.1: أي ترم جديد اتعمل بيظهر في الاختيارات على طول
     var gen = key === TRAIN_GEN, genN = meetings.filter(trainGen_).length;   // v8.6: التدريب العام مش بتاع أي ترم
     if (key !== 'all' && !gen) per = periods.filter(function (x) { return x.key === key; })[0] || periods.filter(function (x) { return x.now; })[0] || null;
     if (per) meetings = meetings.filter(function (m) { return meetIn_(m, per); }); else if (gen) meetings = meetings.filter(trainGen_);
@@ -8238,11 +8238,11 @@ function trainTermName_(m, progs) {
   return o.join(' / ');
 }
 function trainAuto_(m) { var k = []; rows_(T.terms).forEach(function (t) { if (t.code && k.indexOf(t.program) === -1) k.push(t.program); }); var hit = []; k.forEach(function (p) { meetPeriods_(p).forEach(function (x) { if (inPeriod_(m.date, x)) hit.push(x.key); }); }); return hit.length === 1 ? hit[0] : ''; }
-// اختيارات الفورم: آخر ترم خلص، والحالي، والجاي، لكل برنامج في نطاقه. v = '' للترم اللي لسه ما اتعملش (بيتحسب من التاريخ)
+// اختيارات الفورم: كل ترمات كل برنامج في نطاقه، الأحدث الأول. أي ترم الأدمن يعمله بيظهر هنا لوحده. v = '' للترم اللي لسه ما اتعملش (بيتحسب من التاريخ)
 function trainForOpts_(progs) {
-  var now = today_(), out = [], many = progs.length > 1;
-  progs.forEach(function (p) { var pr = programOf_(p), xs = meetPeriods_(p), done = xs.filter(function (x) { return x.to && x.to < now; }).slice(-1)[0];
-    xs.forEach(function (x) { var nx = String(x.key).indexOf('next:') === 0; if (x.to && x.to < now && x !== done || nx && many) return; out.push({ v: nx ? '' : x.key, l: x.name, p: pr ? pr.name : '', from: x.from ? norm_(x.from).slice(0, 10) : '', to: x.to ? norm_(x.to).slice(0, 10) : '', next: nx }); }); });
+  var out = [], many = progs.length > 1;
+  progs.forEach(function (p) { var pr = programOf_(p), xs = meetPeriods_(p);
+    xs.forEach(function (x) { var nx = String(x.key).indexOf('next:') === 0; if (nx && many) return; out.push({ v: nx ? '' : x.key, l: x.name, p: pr ? pr.name : '', from: x.from ? norm_(x.from).slice(0, 10) : '', to: x.to ? norm_(x.to).slice(0, 10) : '', next: nx }); }); });
   out.forEach(function (o) { if (many && out.some(function (q) { return q !== o && q.l === o.l && q.p !== o.p; })) o.dup = true; }); out.forEach(function (o) { if (o.dup) o.l += ' — ' + o.p; delete o.dup; delete o.p; });
   return out.reverse();
 }
