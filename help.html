@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إزاي؟ — دليل السيستم</title>
+<link rel="icon" href="logo-dar.svg">
+<meta name="theme-color" content="#007baf">
+<!-- المانيوال: بيتفتح جوه السيستم من زرار «❓ إزاي؟»، أو لوحده بلينك.
+     help.html?s=teens|dar|hr     الدليل بتاع أنهي سيستم          #اسم-المهمة     يفتح سؤال معين
+     &r=مربي,منسق                 أدوار اللي فاتحه (السيستم بيبعتها)  &p=session      الصفحة اللي كان فيها     &e=1  جوه السيستم     &print=1  طباعة
+     المحتوى من help/teens.json و dar.json و hr.json ، ودول بيتعملوا من help/tasks.mjs بأمر: node help/build.mjs -->
+<style>
+:root{--c:#007baf;--cd:#005f87;--g:#b4d437;--bg:#f4f7f6;--t:#333;--m:#6b7780;--ln:#e3e9ed}
+.dar{--c:#1b95cc;--cd:#12709b}.hr{--c:#0587c4;--cd:#0b3c5d}
+*{box-sizing:border-box}html{scroll-padding-top:70px}
+body{margin:0;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:var(--bg);color:var(--t);-webkit-tap-highlight-color:transparent;line-height:1.7}
+button,input,select{font-family:inherit}a{color:var(--c)}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,var(--c),var(--cd));color:#fff;padding:10px 14px;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+header>div{max-width:720px;margin:auto;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1;min-width:0;line-height:1.35}header small{display:block;font-weight:normal;font-size:12.5px;opacity:.9}
+header button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:10px;padding:9px 13px;font-size:14px;cursor:pointer;flex:none}
+main{max-width:720px;margin:auto;padding:14px 14px 70px}
+.find{width:100%;padding:13px 14px;border:2px solid var(--ln);border-radius:14px;font-size:16px;background:#fff}.find:focus{outline:none;border-color:var(--g)}
+.who{display:flex;align-items:center;gap:8px;margin:10px 2px 14px;font-size:14px;color:var(--m)}.who select{padding:6px 10px;border:1px solid var(--ln);border-radius:20px;background:#fff;font-size:14px;color:var(--c);font-weight:600;max-width:70%}
+.box{background:#fff;border-radius:16px;box-shadow:0 4px 14px rgba(0,0,0,.06);margin-bottom:12px;overflow:hidden}
+.box>h2,.box>summary{margin:0;padding:13px 15px;font-size:16px;font-weight:bold;color:var(--c);line-height:1.4}
+.box>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}.box>summary::-webkit-details-marker{display:none}.box>summary i{font-style:normal;color:var(--m);font-weight:normal;font-size:13px}.box>summary i:after{content:' ▾'}.box[open]>summary i:after{content:' ▴'}
+.here{border:2px solid var(--g)}
+.q{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;border-top:1px solid var(--ln);text-decoration:none;color:var(--t);font-size:15.5px;line-height:1.5;cursor:pointer}.q:after{content:'‹';color:var(--c);font-size:21px;line-height:1}.q:active{background:#eef7fb}.q small{display:block;color:var(--m);font-size:12.5px}
+.more{display:block;width:100%;border:0;border-top:1px solid var(--ln);background:#fff;color:var(--c);padding:12px;font-size:14.5px;cursor:pointer}
+.task h2{font-size:21px;line-height:1.45;color:var(--c);margin:4px 2px 10px}
+.when{background:#fff8e1;border:1px solid #f3dc9b;border-radius:12px;padding:9px 13px;margin-bottom:12px;font-size:14.5px}
+.st{background:#fff;border-radius:16px;box-shadow:0 4px 14px rgba(0,0,0,.06);padding:14px;margin-bottom:12px}
+.st p{margin:0;display:flex;gap:11px;font-size:16px;line-height:1.75}.st p>i{flex:none;width:30px;height:30px;border-radius:50%;background:var(--c);color:#fff;font-style:normal;font-weight:bold;text-align:center;line-height:30px;font-size:15px}
+.st img{display:block;width:100%;max-width:400px;height:auto;margin:12px auto 0;border:1px solid var(--ln);border-radius:12px;background:var(--bg)}.st b,.tips b{color:var(--cd);font-weight:600}
+.tips{background:#eef7fb;border-radius:14px;padding:12px 15px;margin-bottom:12px;font-size:15px}.tips h3{margin:0 0 4px;font-size:15px;color:var(--cd)}.tips ul{margin:0;padding:0 18px 0 0}.tips li{margin:4px 0}
+.act{display:flex;gap:8px;margin:16px 0}.act a,.act button{flex:1;text-align:center;border:2px solid var(--c);background:#fff;color:var(--c);border-radius:12px;padding:10px 6px;font-size:14.5px;font-weight:600;text-decoration:none;cursor:pointer}
+.foot{text-align:center;color:var(--m);font-size:13.5px;margin-top:18px}.foot button{background:none;border:0;color:var(--c);font-size:14px;text-decoration:underline;cursor:pointer;padding:8px}
+.pick{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:4px 14px 14px}.pick button{border:2px solid var(--ln);background:#fff;border-radius:12px;padding:12px 6px;font-size:15px;color:var(--t);cursor:pointer}
+.empty{padding:22px;text-align:center;color:var(--m)}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1d2b31;color:#fff;padding:9px 18px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}#toast.on{opacity:1}
+@media print{header,.act,.foot,.who,.find,#toast{display:none!important}body{background:#fff;line-height:1.5}main{max-width:none;padding:0}.task{break-inside:avoid;border-top:1px solid #ccd6dc;padding-top:6px;margin-bottom:12px}.task h2{font-size:17px;break-after:avoid}.steps{column-count:2;column-gap:14px}.st{box-shadow:none;border:1px solid #ddd;break-inside:avoid;padding:9px;margin-bottom:9px}.st p{font-size:12.5px}.st img{max-width:270px;max-height:360px;width:auto}.tips,.when{font-size:12px;break-inside:avoid}.cover{text-align:center;padding:4px 0 14px}}
+</style>
+</head>
+<body>
+<header><div><button type="button" id="back" hidden>→ الأسئلة</button><h1 id="ttl">❓ إزاي؟<small id="sub"></small></h1><button type="button" id="x" hidden>✕ قفل</button></div></header>
+<main id="m"><div class="empty">جاري التحميل…</div></main>
+<div id="toast"></div>
+<script>
+var Q = new URLSearchParams(location.search), S = /^(teens|dar|hr)$/.test(Q.get('s') || '') ? Q.get('s') : Q.get('site') === 'dar' ? 'dar' : 'teens', EMB = Q.get('e') === '1' && parent !== window, P = Q.get('p') || '';
+var NAME = { teens: 'مشكاة Teens', dar: 'دار مشكاة', hr: 'حضور المربين' }[S], URL0 = location.origin + location.pathname + '?s=' + S;
+// اسم الدور في السيستم ← اسمه هنا
+var AR = { 'أدمن': 'admin', 'مدير عام': 'gm', 'مدير فرع': 'bm', 'جودة': 'quality', 'هيد أكاديمي': 'academic', 'مسؤول محتوى': 'content', 'منسق': 'coord', 'هيد قرآن': 'quranHead', 'منسق قرآن': 'quranCoord', 'أخصائي سلوك': 'behavior', 'مربي': 'coach', 'فرونت ديسك': 'desk', 'HR': 'hr' };
+var ROLES = S === 'hr' ? { coord: 'المنسق', hr: 'الـ HR', director: 'المدير', admin: 'الأدمن' } : { coach: 'المربي', coord: 'المنسق', desk: 'الفرونت ديسك', quality: 'الجودة', academic: 'الهيد الأكاديمي', content: 'مسؤول المحتوى', quranHead: 'قسم القرآن', behavior: 'أخصائي السلوك', gm: 'الإدارة', hr: 'الـ HR', admin: 'الأدمن' };
+var D = null, mine = (Q.get('r') || '').split(',').map(function (x) { return AR[x] || x; }).filter(Boolean), VIEW = mine.length ? 'mine' : '', depth = 0, homeY = 0, openG = {}, KEY = 'mk_help_role_' + S;
+if (!VIEW) try { var sv = localStorage.getItem(KEY); if (sv && (ROLES[sv] || sv === 'all')) VIEW = sv; } catch (e) {}
+document.documentElement.className = S; document.title = 'إزاي؟ — ' + NAME;
+
+function $(i) { return document.getElementById(i); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function rich(s) { return esc(s).replace(/«[^»]+»/g, '<b>$&</b>'); }   // أسامي الزراير بلون
+function toast(t) { var e = $('toast'); e.textContent = t; e.className = 'on'; clearTimeout(toast.t); toast.t = setTimeout(function () { e.className = ''; }, 2200); }
+function norm(s) { return String(s || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/[«»؟?!.,،:()\-]/g, ' '); }
+function roleOk(t, v) { return v === 'all' ? true : (v === 'mine' ? mine : v === 'gm' ? ['gm', 'bm'] : v === 'quranHead' ? ['quranHead', 'quranCoord'] : [v]).some(function (r) { return t.r.indexOf(r) !== -1; }); }
+function list(v) { return D.tasks.filter(function (t) { return roleOk(t, v || VIEW || 'all'); }); }
+function row(t, note) { return '<a class="q" href="#' + t.id + '" data-t="' + t.id + '"><span>' + esc(t.q) + (note ? '<small>' + esc(note) + '</small>' : '') + '</span></a>'; }
+function rolesOf(t) { return Object.keys(ROLES).filter(function (r) { return t.r.indexOf(r) !== -1; }).map(function (r) { return ROLES[r]; }).slice(0, 3).join('، '); }
+
+function find(q) {
+  var stop = { 'ازاي': 1, 'كيف': 1, 'في': 1, 'من': 1, 'عايز': 1, 'محتاج': 1, 'اعمل': 1, 'علي': 1, 'مش': 1, 'لو': 1 }, w = norm(q).split(/\s+/).filter(Boolean), w2 = w.filter(function (x) { return !stop[x]; }); if (w2.length) w = w2; w = w.map(function (x) { return x.length > 4 ? x.replace(/^(وال|بال|لل|ال)/, '') : x; });
+  return D.tasks.map(function (t) { var a = norm(t.q), b = norm(t.k), c = norm(t.steps.map(function (s) { return s.t; }).join(' ') + ' ' + (t.tips || []).join(' ')), n = 0;
+    for (var i = 0; i < w.length; i++) { var s = a.indexOf(w[i]) !== -1 ? 6 : b.indexOf(w[i]) !== -1 ? 4 : c.indexOf(w[i]) !== -1 ? 1 : 0; if (!s) return null; n += s; } return { t: t, n: n + (roleOk(t, VIEW || 'all') ? 20 : 0) }; }).filter(Boolean).sort(function (x, y) { return y.n - x.n; });
+}
+function home(q) {
+  var all = list(), h = '';
+  if (!VIEW && !q) h += '<div class="box"><h2>إنت شغال إيه؟</h2><div class="pick">' + Object.keys(ROLES).map(function (r) { return '<button type="button" data-role="' + r + '">' + ROLES[r] + '</button>'; }).join('') + '<button type="button" data-role="all">كل الأدوار</button></div></div>';
+  else if (q) { var f = find(q), a = f.filter(function (x) { return x.n > 20; }), b = f.filter(function (x) { return x.n <= 20; });
+    h += (a.length ? '<div class="box"><h2>لقيت ' + a.length + '</h2>' + a.map(function (x) { return row(x.t); }).join('') + '</div>' : '') + (b.length ? '<div class="box"><h2>لأدوار تانية</h2>' + b.slice(0, 8).map(function (x) { return row(x.t, rolesOf(x.t)); }).join('') + '</div>' : '') + (f.length ? '' : '<div class="box"><div class="empty">مفيش نتيجة. جرّب كلمة واحدة، زي «غياب» أو «شهادة».</div></div>'); }
+  else { var here = P ? all.filter(function (t) { return t.p.indexOf(P) !== -1; }).sort(function (a, b) { return (a.g === 'start') - (b.g === 'start'); }) : [], ph = here.slice(0, 7);
+    if (here.length) h += '<div class="box here"><h2>📍 في الصفحة اللي كنت فيها</h2>' + ph.map(function (t) { return row(t); }).join('') + (here.length > ph.length ? '<button type="button" class="more" id="allhere">كل أسئلة الصفحة دي (' + here.length + ')</button>' : '') + '</div>';
+    var few = all.length <= 9; Object.keys(D.groups).forEach(function (g) { var l = all.filter(function (t) { return t.g === g; }); if (l.length) h += '<details class="box" data-g="' + g + '"' + (few || openG[g] ? ' open' : '') + '><summary>' + esc(D.groups[g]) + ' <i>' + l.length + '</i></summary>' + l.map(function (t) { return row(t); }).join('') + '</details>'; });
+    if (!all.length) h += '<div class="box"><div class="empty">مفيش أسئلة للدور ده.</div></div>';
+    h += '<div class="foot">مش لاقي سؤالك؟ قوله للمنسق أو الأدمن.<br><button type="button" id="prt">🖨️ اطبع الدليل ده كله (PDF)</button></div>'; }
+  $('list').innerHTML = h; var ah = $('allhere'); if (ah) ah.onclick = function () { ah.insertAdjacentHTML('beforebegin', here.slice(7).map(function (t) { return row(t); }).join('')); ah.remove(); };
+}
+function shell() {
+  $('back').hidden = true; $('sub').textContent = NAME; document.title = 'إزاي؟ — ' + NAME;
+  $('m').innerHTML = '<input class="find" id="f" type="search" placeholder="🔎 اكتب سؤالك: غياب، بديل، شهادة…" autocomplete="off">' + (VIEW ? '<div class="who"><span>دليل:</span><select id="role">' + (mine.length ? '<option value="mine">أسئلة شغلي</option>' : '') + Object.keys(ROLES).map(function (r) { return '<option value="' + r + '">' + ROLES[r] + '</option>'; }).join('') + '<option value="all">كل الأدوار</option></select></div>' : '<div style="height:12px"></div>') + '<div id="list"></div>';
+  if (VIEW) { $('role').value = VIEW; $('role').onchange = function () { setRole(this.value); }; }
+  $('f').value = shell.q || ''; $('f').oninput = function () { shell.q = this.value; home(this.value.trim().length > 1 ? this.value.trim() : ''); }; home((shell.q || '').trim().length > 1 ? shell.q.trim() : '');
+}
+function setRole(v) { VIEW = v; if (v !== 'mine') try { localStorage.setItem(KEY, v); } catch (e) {} shell(); }
+function body(t) {
+  return '<div class="task"><h2>' + esc(t.q) + '</h2>' + (t.when ? '<div class="when">⏰ <b>إمتى؟</b> ' + rich(t.when) + '</div>' : '') + '<div class="steps">' + t.steps.map(function (s, i) { return '<div class="st"><p><i>' + (i + 1) + '</i><span>' + rich(s.t) + '</span></p>' + (s.i ? '<img src="help/img/' + S + '/' + s.i + '" width="' + s.w + '" height="' + s.h + '" alt="صورة الخطوة ' + (i + 1) + '"' + (i > 1 && !PRINT ? ' loading="lazy"' : '') + '>' : '') + '</div>'; }).join('') + '</div>' +
+    (t.tips && t.tips.length ? '<div class="tips"><h3>💡 خلي بالك</h3><ul>' + t.tips.map(function (x) { return '<li>' + rich(x) + '</li>'; }).join('') + '</ul></div>' : '') + '</div>';
+}
+function task(t) {
+  $('back').hidden = false; $('sub').textContent = NAME; document.title = t.q + ' — ' + NAME; var u = URL0 + '#' + t.id, see = (t.see || []).map(function (id) { return D.tasks.filter(function (x) { return x.id === id; })[0]; }).filter(Boolean);
+  $('m').innerHTML = body(t) + (see.length ? '<div class="box"><h2>أسئلة قريبة</h2>' + see.map(function (x) { return row(x); }).join('') + '</div>' : '') +
+    '<div class="act"><a href="https://wa.me/?text=' + encodeURIComponent(t.q + '\n' + u) + '" target="_blank" rel="noopener">💬 ابعته واتساب</a><button type="button" id="cp">🔗 انسخ اللينك</button></div>';
+  $('cp').onclick = function () { var ok = function () { toast('اتنسخ ✅'); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(ok, function () { prompt('انسخ:', u); }); else prompt('انسخ:', u); };
+}
+function route() { var id = decodeURIComponent(location.hash.slice(1)), t = id && D.tasks.filter(function (x) { return x.id === id; })[0]; if (t) { task(t); window.scrollTo(0, 0); } else { shell(); window.scrollTo(0, homeY); } }
+function openTask(id) { if (!location.hash) homeY = window.scrollY; depth++; history.pushState({ d: depth }, '', '#' + id); route(); }
+window.addEventListener('popstate', function () { depth = history.state && history.state.d || 0; if (D) route(); });
+document.addEventListener('click', function (e) { var a = e.target.closest('[data-t]'), r = e.target.closest('[data-role]'); if (a) { e.preventDefault(); openTask(a.dataset.t); } else if (r) setRole(r.dataset.role); else if (e.target.id === 'prt') window.open(URL0 + '&print=1&r=' + encodeURIComponent(VIEW === 'mine' ? mine.join(',') : VIEW || 'all')); });
+document.addEventListener('toggle', function (e) { var g = e.target.dataset && e.target.dataset.g; if (g) openG[g] = e.target.open; }, true);
+$('back').onclick = function () { if (depth) history.go(-depth); else { history.replaceState(null, '', location.pathname + location.search); route(); } };
+if (EMB) { $('x').hidden = false; $('x').onclick = function () { parent.postMessage({ mkHelp: 'close', d: depth }, location.origin); }; document.addEventListener('keydown', function (e) { if (e.key === 'Escape') $('x').click(); }); }
+
+var PRINT = Q.get('print') === '1';
+function printAll() {   // دليل دور كامل: يستنى الصور وبعدين يفتح الطباعة
+  var all = mine[0] === 'all' ? D.tasks : list('mine'), who = mine[0] === 'all' ? 'كل الأدوار' : mine.map(function (r) { return ROLES[r]; }).filter(Boolean).join(' و');
+  $('sub').textContent = NAME; $('m').innerHTML = '<div class="cover"><h2 style="color:var(--c)">دليل ' + esc(who) + ' — ' + NAME + '</h2><div style="color:var(--m)">' + all.length + ' سؤال • كل صورة ببيانات تجريبية</div></div>' + all.map(body).join('');
+  var im = [].slice.call(document.images), left = im.filter(function (i) { return !i.complete; }), go = function () { setTimeout(function () { window.print(); }, 300); }; if (!left.length) return go();
+  var n = left.length; left.forEach(function (i) { i.onload = i.onerror = function () { if (!--n) go(); }; });
+}
+fetch('help/' + S + '.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { D = d; if (PRINT) printAll(); else route(); })
+  .catch(function () { $('m').innerHTML = '<div class="box"><div class="empty">📴 الدليل ما اتحمّلش. اتأكد من الإنترنت وجرّب تاني.</div></div>'; });
+</script>
+</body>
+</html>

@@ -108,6 +108,7 @@
   <input id="code" type="password" autocomplete="off" autocapitalize="none" placeholder="الكود">
   <button class="pri" style="width:100%" onclick="login()">دخول</button>
   <div id="loginErr" class="muted" style="color:var(--X);margin-top:8px"></div>
+  <button class="ghost" onclick="helpOpen()" style="margin-top:6px">❓ إزاي أدخل؟</button>
 </div>
 
 <div id="app" class="hide">
@@ -115,6 +116,7 @@
     <img class="logo" src="logo-dar.svg" alt="دار مشكاة">
     <h1>حضور المربين</h1>
     <span class="who" id="who"></span>
+    <button onclick="helpOpen()" style="background:var(--lime);border-color:var(--lime);font-weight:700">❓ إزاي؟</button>
     <button onclick="logout()">خروج</button>
   </header>
   <nav id="nav"></nav>
@@ -418,6 +420,18 @@ async function login(saved){
 }
 function logout(){ try{ localStorage.removeItem(KEY); }catch(e){} location.reload(); }
 $('code').addEventListener('keydown', e => { if(e.key === 'Enter') login(); });
+
+/* ---------- «❓ إزاي؟»: المانيوال (help.html) فوق الصفحة ---------- */
+function helpOpen(){
+  if($('help-f')) return;
+  const f = document.createElement('iframe'), on = document.querySelector('nav button.on');
+  f.id = 'help-f'; f.title = 'إزاي؟'; f.src = 'help.html?e=1&s=hr&p=' + (B && on ? on.dataset.t : 'login') + '&r=' + (B ? B.user.role : '') + (B ? '' : '#hr-login');
+  f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:90;background:#f3f8fb'; document.body.appendChild(f); document.documentElement.style.overflow = 'hidden';
+  history.pushState({mkHelp:1}, '');
+}
+function helpClose(){ const f = $('help-f'); if(f){ f.remove(); document.documentElement.style.overflow = ''; } }
+window.addEventListener('popstate', () => { if(!(history.state && history.state.mkHelp)) helpClose(); });
+window.addEventListener('message', e => { if(e.origin === location.origin && e.data && e.data.mkHelp === 'close' && $('help-f')){ helpClose(); history.go(-(Number(e.data.d) || 0) - 1); } });
 
 /* ---------- Init ---------- */
 function canEdit(){ return B.user.role === 'admin' || B.user.role === 'coord'; }

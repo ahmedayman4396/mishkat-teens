@@ -7,7 +7,7 @@ export function openClass(app, b, now, who, o, coach) { const s = go(app, b, now
 export function record(app, b, now, who, cls, n, pick = () => ({})) {
   const g = go(app, b, now, who, 'getSession', cls, n, false); if (!g.students) return g;
   const students = g.students.map((s, i) => { const p = pick(i, s), ab = p.att === 'غائب', scores = {}; (g.criteriaByBand[s.band] || g.criteria).forEach((c) => { const na = g.focus && c.na && !g.focus.includes(c.key); scores[c.key] = ab ? '' : na ? 'NA' : Math.max(c.min || 1, Math.round(c.max * (p.k || .9))); });
-    return { code: s.code, att: p.att || 'حاضر', scores, follow: {}, notes: p.note || '', behavior: '', absReason: '', project: {}, support: g.session.support ? 'لأ' : '' }; });
+    return { code: s.code, att: p.att || 'حاضر', scores, follow: {}, notes: p.note || '', behavior: '', absReason: '', project: {}, support: g.session.support ? (p.sup ? 'نعم' : 'لأ') : '' }; });
   return go(app, b, now, who, 'saveSession', cls, n, { date: now.slice(0, 10), tasks: {}, qGuests: [], guests: [], students }, false);
 }
 // الترم الثاني (T27-1): مجموعة في كل فرع بأطفال الترم الأول

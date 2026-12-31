@@ -46,8 +46,9 @@ textarea{min-height:60px;resize:vertical}input:focus,select:focus,textarea:focus
 .qgrp{border:1px solid var(--ln);border-radius:12px;margin:8px 0;background:#fff}.qgrp>summary{cursor:pointer;padding:11px 12px;list-style:none;display:flex;gap:8px;align-items:center}.qgrp>summary::-webkit-details-marker{display:none}
 .qgrp>summary .gn{flex:0 0 auto;min-width:30px;text-align:center;font-weight:bold;font-size:17px;color:var(--c)}.qgrp>summary .gt{flex:1}.qgrp>summary:after{content:'▾';color:var(--m)}.qgrp[open]>summary:after{content:'▴'}.qgrp>div{padding:0 12px 8px}
 @media(max-width:640px){.tabs.many{display:grid;grid-template-columns:repeat(3,1fr);overflow:visible}.tabs.many button{white-space:normal;font-size:12.5px;padding:8px 3px!important;line-height:1.35;border:1px solid var(--ln)}.tabs.many button.on{border-color:var(--c)}}
+@media(min-width:641px){.tabs.many{flex-wrap:wrap;overflow:visible}}
 .panel{background:#fff;border-radius:16px;padding:14px;box-shadow:0 4px 14px rgba(0,0,0,.06);margin-bottom:12px;text-align:right}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1;min-width:0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1;min-width:0}.row.wr{align-items:flex-start}.row.wr>*{flex:1 1 130px}
 .btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.btns .btn{padding:11px 8px;font-size:14.5px}
 .pill{display:inline-block;padding:3px 9px;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap;background:#eef1f5;color:#555}
 .pill.ok{background:#d5f5e3;color:var(--ok)}.pill.no{background:#fdecea;color:var(--bad)}.pill.wait{background:#fde3c8;color:var(--warn)}.pill.c{background:#e3f1f8;color:var(--c)}
@@ -118,10 +119,11 @@ input.bad{border-color:var(--bad)!important;background:#fdecea!important}
     <div class="f"><label class="lb" for="code">الكود:</label><input type="text" id="code" inputmode="numeric" autocomplete="off" placeholder="الكود الخاص بيك"></div>
     <button class="btn" id="login-btn" type="button">دخول 🚀</button>
     <div class="msg" id="login-msg"></div>
+    <button class="btn ghost" type="button" id="hlp0" style="margin-top:8px">❓ إزاي أدخل؟</button>
   </div>
   <div class="hidden" id="v-app">
     <div class="top"><div style="display:flex;align-items:center;gap:10px"><span class="brand" id="brand"></span><div><h2 id="hello"></h2><div class="s" id="hello-s"></div></div></div>
-      <div><a class="hidden" id="site-sw" style="font-size:13px;margin-inline-end:6px;text-decoration:none;border:1px solid #cfd8dc;border-radius:16px;padding:4px 10px;color:inherit"></a><button type="button" id="snd" title="الأصوات">🔊</button> <button type="button" id="out">خروج</button></div></div>
+      <div><a class="hidden" id="site-sw" style="font-size:13px;margin-inline-end:6px;text-decoration:none;border:1px solid #cfd8dc;border-radius:16px;padding:4px 10px;color:inherit"></a><button type="button" id="hlp" style="background:var(--g);color:#23420a;font-weight:bold">❓ إزاي؟</button> <button type="button" id="snd" title="الأصوات">🔊</button> <button type="button" id="out">خروج</button></div></div>
     <div class="tabs" id="tabs"></div>
     <div id="term-bar"></div>
     <div id="abs-bar"></div>
@@ -160,6 +162,8 @@ var Sound = { ctx: null, on: true,
 
 // ---------- أدوات ----------
 function $(id) { return document.getElementById(id); }
+// v7.8: اسم الفرع أو القسم بدل الكود (OCT ← أكتوبر). ممكن ييجي كذا كود بفاصلة
+function plN(x) { return String(x == null ? '' : x).split(/\s*[,،]\s*/).map(function (k) { return ME && ME.names && ME.names[k] || k; }).join('، '); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 var tt; function toast(t) { var e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(tt); tt = setTimeout(function () { e.classList.remove('show'); }, 3000); }
 function busy(b, t) { if (!b) return; if (!b.dataset.l) b.dataset.l = b.textContent; b.disabled = !!t; b.textContent = t || b.dataset.l; }
@@ -223,6 +227,7 @@ function termBar() {
   if ($('tv-s')) $('tv-s').onchange = function () { var c = this.value; TV = old.filter(function (x) { return x.code === c; })[0] || null; go(VIEW); };
 }
 function call(fn, args, ok, fail) {
+  if (HFN[fn]) HPAGE = HFN[fn]; else if (fn === 'caseList') HPAGE = { weak: 'weak', complaint: 'complaints', quran: 'qplans' }[args[1]] || 'acad';
   if (TV && ME && ME.viewFns) {
     if (ME.viewFns[fn]) args = args.concat([{ __vt: TV.code }]);
     else if (WRITE_RE.test(fn)) { (fail || failed)(new Error('«' + TV.name + '» مقفول. ارجع للترم الحالي الأول')); return; }
@@ -261,6 +266,23 @@ function sc(v) { var n = Number(v); return v !== '' && v !== null && v !== undef
 function opts(list, cur, ph) { return (ph ? '<option value="">' + ph + '</option>' : '') + list.map(function (x) { var v = typeof x === 'object' ? x.v : x, l = typeof x === 'object' ? x.l : x; return '<option value="' + esc(v) + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join(''); }
 function main(h) { $('main').innerHTML = h; window.scrollTo(0, 0); }
 function loading() { main('<div class="panel loading">جاري التحميل…</div>'); }
+
+// ---------- «❓ إزاي؟»: المانيوال جوه السيستم (v7.8) ----------
+// help.html بيتفتح فوق الصفحة، وأول حاجة فيه أسئلة الصفحة اللي واقف فيها. المحتوى نفسه من help/tasks.mjs
+var HPAGE = '', HFN = { getSession: 'session', followClass: 'class', followDashboard: 'follow', splitMeta: 'split', coachNudges: 'nudge', holidayList: 'holiday', holidayPlan: 'holiday', coachSessions: 'hours', meetHome: 'meet', meetGet: 'meeting',
+  coachProfile: 'coach-file', coachKpis: 'kpi', kpiTrack: 'kpi', classAdmin: 'classes', deskHome: 'desk', asmtHome: 'asmt', asmtGet: 'asmt', examForm: 'exam', certClasses: 'cert', certData: 'certs', progress: 'board',
+  casesHome: 'acad', monthlyReport: 'monthly', qualityBoard: 'quality', coordBoard: 'quality', quranHome: 'quran', qformList: 'quran', adminData: 'admin' };
+function helpOpen() {
+  if ($('help-f')) return;
+  var f = document.createElement('iframe'), p = !ME ? 'login' : $('sub-btn') ? 'coach' : document.querySelector('.absc') ? 'absence' : HPAGE;
+  f.id = 'help-f'; f.title = 'إزاي؟'; f.src = 'help.html?e=1&s=' + (SITE === 'dar' ? 'dar' : 'teens') + '&p=' + p + '&r=' + encodeURIComponent((ME && ME.roles || []).join(',')) + (ME ? '' : '#login');
+  f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:90;background:#f4f7f6'; document.body.appendChild(f); document.documentElement.style.overflow = 'hidden';
+  history.pushState({ mkHelp: 1 }, '');   // زرار الرجوع في الموبايل يقفل المانيوال، مش السيستم
+}
+function helpClose() { var f = $('help-f'); if (f) { f.remove(); document.documentElement.style.overflow = ''; } }
+window.addEventListener('popstate', function () { if (!(history.state && history.state.mkHelp)) helpClose(); });
+window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.mkHelp === 'close' && $('help-f')) { helpClose(); history.go(-(Number(e.data.d) || 0) - 1); } });
+$('hlp').addEventListener('click', helpOpen); $('hlp0').addEventListener('click', helpOpen);
 
 // ---------- هوية القسم ----------
 var BRANDS = { teens: { name: 'مشكاة Teens', color: '#007baf' }, dar: { name: SITE === 'online' ? 'دار مشكاة أونلاين' : 'دار مشكاة', color: '#1b95cc' } };   // v5.52
@@ -306,7 +328,7 @@ function login(silent) {
 }
 function logout() { ME = null; TV = null; $('term-bar').innerHTML = ''; $('abs-bar').innerHTML = ''; swrClear(); store('mk_code', null); TOK = ''; store('mk_tok', null); $('code').value = ''; $('v-app').classList.add('hidden'); $('v-login').classList.remove('hidden'); }
 function go(v) {
-  VIEW = v; if (TV && !TV_TABS[v]) TV = null; termBar();
+  VIEW = HPAGE = v; if (TV && !TV_TABS[v]) TV = null; termBar();
   [].forEach.call($('tabs').children, function (b) { b.classList.toggle('on', b.dataset.v === v); });
   if (v === 'coach') { coachHome(); absLoad(); } else if (v === 'hours') { ST.sesBack = null; sessionsView(); } else if (v === 'follow') followHome(0); else if (v === 'admin') adminHome();
   else if (v === 'quran') quranHome(); else if (v === 'acad') { ST.caseBack = acadHome; acadHome(); } else if (v === 'quality') qualityHome(); else if (v === 'board') boardHome(); else if (v === 'asmt') asmtHome(); else if (v === 'meet') meetHome(); else if (v === 'cert') certHome(); else if (v === 'desk') deskHome();
@@ -368,7 +390,7 @@ function coachHome() {
       $('sub-list').innerHTML = '<div class="panel loading">جاري التحميل…</div>';
       call('substituteClasses', [ME.code], function (list) {
         var draw = function (q) { return list.filter(function (c) { return !q || (c.name + ' ' + c.branch + ' ' + (c.team || []).join(' ')).indexOf(q) !== -1; }).map(function (c) {
-          return '<div class="cls' + (c.today ? ' ok' : '') + '" data-cls="' + esc(c.name) + '" data-sub="1"><h4>' + esc(c.name) + (c.today ? ' <span class="pill ok">النهارده</span>' : '') + '</h4><div class="m">' + ((c.team || []).length ? '👤 المربي: <b>' + esc(c.team.join(' + ')) + '</b> • ' : '') + esc(c.program) + ' • ' + esc(c.level || '') + (c.day ? ' • ' + esc(c.day) : '') + ' • فرع ' + esc(c.branch || '') + '</div></div>'; }).join('') || '<div class="empty">مفيش نتايج.</div>'; };
+          return '<div class="cls' + (c.today ? ' ok' : '') + '" data-cls="' + esc(c.name) + '" data-sub="1"><h4>' + esc(c.name) + (c.today ? ' <span class="pill ok">النهارده</span>' : '') + '</h4><div class="m">' + ((c.team || []).length ? '👤 المربي: <b>' + esc(c.team.join(' + ')) + '</b> • ' : '') + esc(c.program) + ' • ' + esc(c.level || '') + (c.day ? ' • ' + esc(c.day) : '') + ' • فرع ' + esc(plN(c.branch)) + '</div></div>'; }).join('') || '<div class="empty">مفيش نتايج.</div>'; };
         $('sub-list').innerHTML = '<div class="panel"><h3>اختار المجموعة اللي هتغطيها (كل الفروع)</h3><input type="text" id="sub-q" placeholder="دوّر باسم المربي أو المجموعة أو الفرع"><div id="sub-res">' + draw('') + '</div></div>';
         $('sub-q').oninput = function () { $('sub-res').innerHTML = draw(this.value.trim()); };
       });
@@ -606,7 +628,7 @@ function bindSession() {
     var b = e.target.closest('[data-act]'); if (!b) return;
     var a = b.dataset.act, row = b.dataset.s ? rowOf(b.dataset.s) : null;
     if (a === 'home') { coachHome(); return; }
-    if (a === 'history') { history(); return; }
+    if (a === 'history') { sessHistory(); return; }
     if (a === 'exopen') { var xc = ST.s.cls, xs = ST.sub, xn = ST.s.session.n; openExam(xc, b.dataset.ex, function () { openSession(xc, xn, xs); }, !!xs); return; }
     if (a === 'asmt') { var rc = ST.s.cls, rs = ST.sub, rn = ST.s.session.n; asmtEntry(b.dataset.id, rc, function () { openSession(rc, rn, rs); }); return; }
     if (a === 'att') { row.att = b.dataset.v; }
@@ -781,7 +803,7 @@ function confirmTasks() {
   if (!Object.keys(ST.ptasks).length) { toast('اختار المهمة اللي اتعملت'); return; }
   call('updateTasks', [ME.code, ST.s.cls, ST.s.session.n, ST.ptasks], function () { Sound.play('ok'); toast('اتأكدت ✅'); openSession(ST.s.cls, ST.s.session.n, ST.sub); });
 }
-function history() {
+function sessHistory() {
   var cls = ST.s.cls; loading();
   call('myHistory', [ME.code, cls, ST.sub], function (h) {
     main('<button class="back" type="button" id="hb">→ رجوع للحلقة</button><div class="panel"><h3>🗂️ تقييماتي السابقة — ' + esc(cls) + '</h3><div class="sub">' + esc(h.term || '') + '</div>' +
@@ -1052,7 +1074,7 @@ function followClass(cls) {
         call('followSetTask', [ME.code, cls, b.dataset.n, b.dataset.k, to], function () { Sound.play('ok'); toast('اتسجلت ✅'); followClass(cls); }, failed); }
       else if (ME.qualityOnly && /^(birth|confirm|reject|withdraw|visit|cancel|addst|ren|move|mvgo|asgo)$/.test(a)) return;
       else if (a === 'addst') { $('stbox').innerHTML = '<div class="info" style="margin:8px 0"><b>➕ طالب جديد</b><div class="f" style="margin:6px 0 0"><input type="text" id="as-name" placeholder="اسم الطالب بالكامل"></div>' +
-          '<div class="row"><div class="f" style="margin:6px 0 0"><input type="text" id="as-birth" placeholder="تاريخ الميلاد (2014-05-20) أو السنة"></div><div class="f" style="margin:6px 0 0"><select id="as-q">' + opts(d.quranLevels, '', 'مستوى القرآن') + '</select></div><div class="f" style="margin:6px 0 0"><select id="as-g">' + opts([{ v: 'ولد', l: '👦 ولد' }, { v: 'بنت', l: '👧 بنت' }], '', 'ولد/بنت') + '</select></div></div>' +
+          '<div class="row wr"><div class="f" style="margin:6px 0 0"><input type="text" id="as-birth" placeholder="الميلاد: 2014-05-20 أو السنة"></div><div class="f" style="margin:6px 0 0"><select id="as-q">' + opts(d.quranLevels, '', 'مستوى القرآن') + '</select></div><div class="f" style="margin:6px 0 0"><select id="as-g">' + opts([{ v: 'ولد', l: '👦 ولد' }, { v: 'بنت', l: '👧 بنت' }], '', 'ولد/بنت') + '</select></div></div>' +
           '<div class="row" style="align-items:center"><label class="lb" style="flex:0 0 auto;margin:6px 0 0">من حلقة:</label><input type="number" id="as-from" min="1" value="' + ((d.sessions.filter(function (x) { return x.status === 'open'; })[0] || { n: 1 }).n) + '" style="flex:0 0 90px;margin-top:6px"><button class="btn sm" type="button" data-a="asgo" style="margin-top:6px">إضافة ✅</button></div>' +
           '<div class="sub" style="margin:4px 0 0">بيتسجل «مسجل» على طول (من غير «مستني تأكيد»). لو الطالب كان معانا قبل كده بياخد نفس كوده.</div><div id="as-dups"></div></div>'; $('as-name').focus(); }
       else if (a === 'asgo' || a === 'aspick') {   // v6.4: لو فيه اسم قريب في السيستم بنسأل «ده نفس الطالب؟»
@@ -1183,7 +1205,7 @@ function subBox(cls) {
       (d.canAssign && !g.parts.some(function (p) { return p.done; }) ? '<button class="btn ghost" type="button" data-a="splx" data-n="' + g.session + '">إلغاء</button>' : '') + '</div>'; }).join('');   // v7.1
     if (d.canAssign) {
       var ns = []; for (var i = 1; i <= d.sessions; i++) if (done[i] !== 'done' && done[i] !== 'cancelled' && done[i] !== 'before') ns.push({ v: i, l: 'حلقة ' + i });
-      h += '<div class="row" style="margin-top:8px"><div class="f"><select id="sb-n">' + opts(ns, '', 'الحلقة') + '</select></div><div class="f"><select id="sb-c">' + opts(d.coaches.map(function (x) { return { v: x.code, l: x.name + (x.branch ? ' (' + x.branch + ')' : '') }; }).concat(d.exts ? [{ v: 'XC:', l: '👤 مربي خارجي (مش على السيستم)' }] : []), '', 'المربي البديل (أي فرع)') + '</select></div></div>' +
+      h += '<div class="row" style="margin-top:8px"><div class="f"><select id="sb-n">' + opts(ns, '', 'الحلقة') + '</select></div><div class="f"><select id="sb-c">' + opts(d.coaches.map(function (x) { return { v: x.code, l: x.name + (x.branch ? ' (' + plN(x.branch) + ')' : '') }; }).concat(d.exts ? [{ v: 'XC:', l: '👤 مربي خارجي (مش على السيستم)' }] : []), '', 'المربي البديل (أي فرع)') + '</select></div></div>' +
         '<div id="sb-xb" style="display:none"><div class="f"><input type="text" id="sb-x" maxlength="60" list="sb-xl" placeholder="اسم المربي الخارجي"><datalist id="sb-xl">' + (d.exts || []).map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist></div>' +
           '<div class="sub" style="margin:0 0 8px">الحلقة وساعاتها هتتحسب له باسمه. الحضور والدرجات بيسجّلها مربي المجموعة. وتقدر تختار حلقة اتسجلت خلاص.</div></div>' +
         ((d.staff || []).length > 1 ? '<div class="f"><select id="sb-w">' + opts(d.staff.map(function (x) { return { v: x.code, l: 'اللي اعتذر: ' + x.name }; }), d.staff[0].code) + '</select></div>' : '') +
@@ -1554,10 +1576,10 @@ function deskStudentForm(s, dups) {
   var box = $('dk-box');
   box.innerHTML = '<div class="panel" id="dk-sf"><h3>' + (s.code ? '✏️ بيانات ' + esc(s.name) : '➕ طالب جديد') + '</h3>' +
     '<div class="f"><input type="text" data-sf="name" placeholder="اسم الطالب رباعي" value="' + esc(s.name || '') + '"></div>' +
-    '<div class="row"><div class="f"><input type="date" data-sf="birth" value="' + esc(/^\d{4}-\d{2}-\d{2}$/.test(s.birth || '') ? s.birth : '') + '"><small>تاريخ الميلاد (بيحدد المستوى المقترح)</small></div>' +
+    '<div class="row wr"><div class="f"><input type="date" data-sf="birth" value="' + esc(/^\d{4}-\d{2}-\d{2}$/.test(s.birth || '') ? s.birth : '') + '"><small>تاريخ الميلاد (بيحدد المستوى المقترح)</small></div>' +
     '<div class="f"><select data-sf="gender">' + opts([{ v: 'ولد', l: '👦 ولد' }, { v: 'بنت', l: '👧 بنت' }], s.gender || '', 'ولد/بنت') + '</select></div>' +
     '<div class="f"><select data-sf="branch">' + opts(d.branches.map(function (b) { return { v: b.code, l: b.name }; }), s.branch || (d.branches.length === 1 ? d.branches[0].code : ''), 'الفرع') + '</select></div></div>' +
-    '<div class="row"><div class="f"><input type="text" data-sf="mother" placeholder="اسم الأم" value="' + esc(s.mother || '') + '"></div><div class="f"><select data-sf="source">' + opts(d.options.source || [], s.source || '', 'جه منين') + '</select></div>' +
+    '<div class="row wr"><div class="f"><input type="text" data-sf="mother" placeholder="اسم الأم" value="' + esc(s.mother || '') + '"></div><div class="f"><select data-sf="source">' + opts(d.options.source || [], s.source || '', 'جه منين') + '</select></div>' +
     '<div class="f"><input type="email" data-sf="pemail" placeholder="إيميل ولي الأمر" value="' + esc(s.pemail || '') + '"></div></div><div id="dk-dups"></div>' +
     '<div class="row"><button class="btn" type="button" id="sf-save">حفظ ✅</button><button class="btn sec" type="button" id="sf-x">إلغاء</button></div></div>';
   box.scrollIntoView({ behavior: 'smooth' });
@@ -1595,16 +1617,16 @@ function deskStudentView(code) {
         (f.discount ? '<span class="pill c">خصم ' + f.discount + '% (' + esc(f.discountReason) + ')</span>' : '') + '<span class="pill">المطلوب ' + money(f.net) + '</span><span class="pill ok">اتدفع ' + money(f.paid) + '</span><span class="pill' + (f.remaining ? ' bad' : '') + '">الباقي ' + money(f.remaining) + '</span>' +
         (f.installments > 1 ? '<span class="pill">' + f.installments + ' أقساط</span>' : '') + (f.overdue ? '<span class="pill bad">متأخر ' + money(f.overdue) + '</span>' : '') + (f.next ? '<span class="pill">القسط الجاي ' + esc(f.next.date) + ': ' + money(f.next.amount) + '</span>' : '') + '</div>' +
         (f.note ? '<div class="note">🔒 ' + esc(f.note) + '</div>' : '') : '<div class="empty" style="padding:4px">الاشتراك لسه ما اتحددش.</div>');
-    if (s.canPay) h += '<details' + (s.hasFee ? '' : ' open') + ' style="margin-top:6px"><summary>' + (s.hasFee ? 'تعديل الاشتراك' : 'تحديد الاشتراك') + '</summary><div class="row"><div class="f"><input type="number" id="fe-price" min="0" placeholder="السعر" value="' + (s.hasFee ? f.price : (s.suggestedPrice == null ? '' : s.suggestedPrice)) + '"><small>' + (s.suggestedPrice != null ? 'سعر الترم: ' + money(s.suggestedPrice) : 'مفيش سعر في جدول الأسعار') + '</small></div>' +
-      '<div class="f"><input type="number" id="fe-disc" min="0" max="100" placeholder="الخصم %" value="' + (f.discount || '') + '"></div><div class="f"><select id="fe-reason">' + opts(d.options.discountReason || [], f.discountReason || '', 'سبب الخصم') + '</select></div>' +
-      '<div class="f" style="flex:0 0 110px"><input type="number" id="fe-inst" min="1" max="12" placeholder="الأقساط" value="' + (f.installments || 1) + '"></div></div>' +
+    if (s.canPay) h += '<details' + (s.hasFee ? '' : ' open') + ' style="margin-top:6px"><summary>' + (s.hasFee ? 'تعديل الاشتراك' : 'تحديد الاشتراك') + '</summary><div class="row wr" style="margin-top:8px"><div class="f"><label class="lb" for="fe-price">السعر</label><input type="number" id="fe-price" min="0" placeholder="السعر" value="' + (s.hasFee ? f.price : (s.suggestedPrice == null ? '' : s.suggestedPrice)) + '"><small>' + (s.suggestedPrice != null ? 'سعر الترم: ' + money(s.suggestedPrice) : 'مفيش سعر في جدول الأسعار') + '</small></div>' +
+      '<div class="f"><label class="lb" for="fe-disc">الخصم %</label><input type="number" id="fe-disc" min="0" max="100" placeholder="0" value="' + (f.discount || '') + '"></div><div class="f"><label class="lb" for="fe-reason">سبب الخصم</label><select id="fe-reason">' + opts(d.options.discountReason || [], f.discountReason || '', 'سبب الخصم') + '</select></div>' +
+      '<div class="f"><label class="lb" for="fe-inst">كام قسط</label><input type="number" id="fe-inst" min="1" max="12" placeholder="1" value="' + (f.installments || 1) + '"></div></div>' +
       '<div class="f"><input type="text" id="fe-note" placeholder="ملاحظة (بتظهر للفرونت ديسك بس) — زي: هيدفع أول الشهر" value="' + esc(f.note || '') + '"></div><button class="btn sm" type="button" id="fe-save">حفظ الاشتراك</button></details>';
     h += '</div>';
     // المدفوعات
     h += '<div class="panel"><h3>🧾 المدفوعات</h3>' + (s.pays.length ? '<div class="tw"><table><thead><tr><th>إيصال</th><th>الترم</th><th>التاريخ</th><th>المبلغ</th><th>الطريقة</th><th>Zoho</th><th>استلم</th></tr></thead><tbody>' + s.pays.map(function (p) {
         return '<tr><td><a href="#" data-rc="' + esc(p.no) + '">' + esc(p.no) + '</a></td><td>' + esc(p.term) + '</td><td>' + esc(p.date) + '</td><td>' + (p.kind === 'استرداد' ? '<b style="color:var(--l1)">−' + money(p.amount) + '</b>' : money(p.amount)) + '</td><td>' + esc(p.method) + '</td><td>' + esc(p.zoho || '') + '</td><td>' + esc(p.byName) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty" style="padding:4px">مفيش.</div>');
-    if (s.canPay) h += '<div class="row" style="margin-top:8px"><div class="f"><input type="number" id="py-amt" min="1" placeholder="المبلغ"></div><div class="f"><select id="py-m">' + opts(d.options.payMethod || [], '', 'الطريقة') + '</select></div>' +
-      '<div class="f"><input type="date" id="py-d"></div><div class="f"><input type="text" id="py-z" placeholder="رقم فاتورة Zoho"></div></div>' +
+    if (s.canPay) h += '<div class="row wr" style="margin-top:10px"><div class="f"><label class="lb" for="py-amt">المبلغ</label><input type="number" id="py-amt" min="1" placeholder="المبلغ"></div><div class="f"><label class="lb" for="py-m">الطريقة</label><select id="py-m">' + opts(d.options.payMethod || [], '', 'الطريقة') + '</select></div>' +
+      '<div class="f"><label class="lb" for="py-d">التاريخ</label><input type="date" id="py-d"></div><div class="f"><label class="lb" for="py-z">فاتورة Zoho</label><input type="text" id="py-z" placeholder="رقم الفاتورة"></div></div>' +
       '<div class="row"><div class="f"><input type="text" id="py-n" placeholder="ملاحظة (إجباري في الاسترداد)"></div><button class="btn sm" type="button" data-py="دفع" style="flex:0 0 auto">💵 سجّل دفعة</button><button class="btn sm sec" type="button" data-py="استرداد" style="flex:0 0 auto">↩️ استرداد</button></div>' +
       '<div class="sub">الدفعة ما بتتمسحش — الغلط بيتصلّح بـ «استرداد». بيانات الحساب البنكي للاسترداد ما بتتكتبش هنا.</div>';
     h += '</div>';
@@ -1665,7 +1687,7 @@ function coordBoardView() {
     var h = qualityTabs('coord') + '<div class="panel"><h3>👥 متابعة المنسقين</h3><div class="sub">أرقام كل منسق من السيستم: زياراته، تسجيل الحلقات في مجموعاته، الإنذارات اللي اداها للمربيين، والحاجات المتأخرة. اختار فترة أو سيبها فاضية للترم كله.</div>' +
       '<div class="row"><div class="f"><label class="lb">من:</label><input type="date" id="cq-from" value="' + esc(q.from) + '"></div><div class="f"><label class="lb">إلى:</label><input type="date" id="cq-to" value="' + esc(q.to) + '"></div></div></div>';
     h += d.list.length ? d.list.map(function (c) {
-      return '<div class="cls ok" data-cd="' + esc(c.code) + '"><h4>' + esc(c.name) + ' <small style="color:var(--m);font-weight:normal">' + esc([c.section, c.branch].filter(String).join(' • ')) + '</small></h4>' + mLine(c.m) +
+      return '<div class="cls ok" data-cd="' + esc(c.code) + '"><h4>' + esc(c.name) + ' <small style="color:var(--m);font-weight:normal">' + esc([plN(c.section), plN(c.branch)].filter(String).join(' • ')) + '</small></h4>' + mLine(c.m) +
         '<div class="m">' + (c.lastEval ? '📝 آخر تقييم ' + esc(c.lastEval.date) + ' — متوسط ' + esc(c.lastEval.avg) + ' من 4 (' + esc(c.lastEval.by) + ')' : '📝 لسه ما اتقيّمش') + '</div></div>'; }).join('')
       : '<div class="panel empty">مفيش منسقين ضمن صلاحياتك.</div>';
     main(h);
@@ -3103,7 +3125,7 @@ function monthlyView(month) {
   call('monthlyReport', [ME.code, month], function (r) {
     var stat = function (v, l) { return '<div class="stat"><b>' + (v == null ? '—' : v) + '</b><span>' + l + '</span></div>'; };
     var h = '<button class="back" type="button" data-b="1">→ رجوع</button><div class="panel"><div class="row"><h3 style="margin:0">📊 التقرير الشهري</h3><input type="month" id="mm" value="' + esc(r.month) + '" style="width:auto"></div>' +
-      '<div class="sub">' + esc(r.scope) + '</div><div class="stats">' + stat(r.sessions.total, 'حلقات اتسجلت') + stat(r.sessions.total ? Math.round(r.sessions.onTime / r.sessions.total * 100) + '%' : null, 'في ميعادها') + stat(r.attendance == null ? null : r.attendance + '%', 'الحضور') + '</div>' +
+      '<div class="sub">' + esc(r.scopeName || r.scope) + '</div><div class="stats">' + stat(r.sessions.total, 'حلقات اتسجلت') + stat(r.sessions.total ? Math.round(r.sessions.onTime / r.sessions.total * 100) + '%' : null, 'في ميعادها') + stat(r.attendance == null ? null : r.attendance + '%', 'الحضور') + '</div>' +
       '<div class="stats">' + stat(r.visits, 'زيارات') + stat(r.exams, 'اختبارات اتسجلت') + stat(r.support, 'محتاجين دعم حفظ') + '</div>' +
       '<h3 style="margin-top:10px">📈 متوسط المعايير</h3>' + r.criteriaNames.map(function (c) { var v = r.criteria[c[0]];
         return '<div class="bar"><span class="nm">' + esc(c[1]) + '</span><div class="tr"><div class="fl" style="width:' + (v ? Math.min(100, v / (c[2] || 5) * 100) : 0) + '%"></div></div><span class="vl">' + (v == null ? '—' : v + '<small> / ' + (c[2] || 5) + '</small>') + '</span></div>'; }).join('') +
@@ -3226,7 +3248,7 @@ function classNewsBox() {
     var el = $('cnews'); if (!el || !list.length) return;
     el.innerHTML = '<div class="panel"><h3>🔔 جديد في المجموعات — آخر 7 أيام (' + list.length + ')</h3>' + list.map(function (x) {
       return '<div class="ur"><span><b>' + esc(x.cls) + '</b> <span class="pill ' + (x.isNew ? 'ok">مجموعة جديدة' : 'wait">المربي اتغيّر') + '</span><br><small style="color:var(--m)">' +
-        [x.branch, x.level, x.day].filter(Boolean).map(esc).join(' • ') + ' • 👤 ' + (x.coach ? esc(x.coach) : 'من غير مربي') + (!x.isNew && x.from ? ' (كان ' + esc(x.from) + ')' : '') + ' • ' + esc(x.by) + ' • ' + esc(x.at) + '</small></span></div>'; }).join('') +
+        [plN(x.branch), x.level, x.day].filter(Boolean).map(esc).join(' • ') + ' • 👤 ' + (x.coach ? esc(x.coach) : 'من غير مربي') + (!x.isNew && x.from ? ' (كان ' + esc(x.from) + ')' : '') + ' • ' + esc(x.by) + ' • ' + esc(x.at) + '</small></span></div>'; }).join('') +
       '<div class="sub">للعلم بس، المجموعات شغالة. التعديل من «📊 المتابعة ← 🏫 المجموعات».</div></div>';
   }, function () {});
 }
@@ -3263,7 +3285,7 @@ function userList(q) {
   q = (q || '').trim();
   var us = ST.ad.users.filter(function (u) { return !q || (u.name + u.code + u.roles.join()).indexOf(q) !== -1; });
   $('ulist').innerHTML = us.map(function (u) { return '<div class="ur' + (u.active ? '' : ' off') + '"><span><b>' + esc(u.name) + '</b>' + (u.weak ? ' <span class="pill" title="كود الدخول قصير لدور بيشوف بيانات حساسة">⚠️ كود قصير</span>' : '') + (u.pin ? ' <span title="ليه كود دخول خاص">🔑</span>' : u.active ? ' <span class="pill wait" title="لسه بيدخل بالكود الأول. اعمله كود من «🔑 أكواد دخول جديدة»">كود قديم</span>' : '') + ' <small style="color:var(--m)">' + esc(u.roles.join('، ')) +
-    (u.branch || u.section || u.classes ? ' • ' + esc([u.branch, u.section, u.classes].filter(String).join(' / ')) : '') + '</small></span><span style="white-space:nowrap"><button class="btn ghost" type="button" data-a="edit" data-c="' + esc(u.code) + '">تعديل</button>' +
+    (u.branch || u.section || u.classes ? ' • ' + esc([plN(u.branch), plN(u.section), u.classes].filter(String).join(' / ')) : '') + '</small></span><span style="white-space:nowrap"><button class="btn ghost" type="button" data-a="edit" data-c="' + esc(u.code) + '">تعديل</button>' +
     '<button class="btn ghost" type="button" data-a="toggle" data-c="' + esc(u.code) + '" data-on="' + (u.active ? '0' : '1') + '">' + (u.active ? 'إيقاف' : 'تفعيل') + '</button></span></div>'; }).join('') || '<div class="empty">مفيش نتايج</div>';
 }
 function userForm(code) {
@@ -3365,7 +3387,7 @@ function psvPanel() {
   });
 }
 // v6.4: نتايج الاستبيانات + فلاتر + Excel
-function surveyView(sv) {
+function surveyView(sv) { HPAGE = 'survey';
   loading();
   call('surveyResults', [ME.code, sv], function (d) {
     ST.svr = { d: d, f: { branch: '', level: '', cls: '', coach: '', session: '' } }; svrDraw();
@@ -4058,7 +4080,7 @@ function gradeBoardView(back) {
       '<div class="panel"><h3>🔤 الدرجات بالحروف — كل المجموعات</h3><div class="sub">الأطفال متجمّعين حسب الحرف: A من ' + d.bands[0] + '% • B من ' + d.bands[1] + '% • C من ' + d.bands[2] + '% • D أقل • N غياب. جوه كل حرف: بالمجموعة وبعدين بالاسم — مش ترتيب للطلاب. ' + (d.quranOnly ? 'إنت شايف درجات القرآن بس.' : '') + ' للمتابعة الداخلية بس.</div>' +
       '<div class="row" style="margin-top:8px"><select id="gb-kind">' + ['mid', 'final', 'all'].map(function (k) { return '<option value="' + k + '"' + (q.kind === k ? ' selected' : '') + '>' + CERT_KINDS[k].short + '</option>'; }).join('') + '</select>' +
       (d.quranOnly ? '' : '<select id="gb-part"><option value="q"' + (q.part === 'q' ? ' selected' : '') + '>📖 القرآن</option><option value="c"' + (q.part === 'c' ? ' selected' : '') + '>📘 المحتوى</option></select>') +
-      (branches.length > 1 ? '<select id="gb-br"><option value="">كل الفروع</option>' + branches.map(function (b) { return '<option' + (q.branch === b ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + '</select>' : '') +
+      (branches.length > 1 ? '<select id="gb-br"><option value="">كل الفروع</option>' + branches.map(function (b) { return '<option value="' + esc(b) + '"' + (q.branch === b ? ' selected' : '') + '>' + esc(plN(b)) + '</option>'; }).join('') + '</select>' : '') +
       '<select id="gb-by"' + (q.part === 'q' ? '' : ' style="display:none"') + '><option value="cls"' + (q.by === 'cls' ? ' selected' : '') + '>حسب مجموعة الطفل</option><option value="qcls"' + (q.by === 'qcls' ? ' selected' : '') + '>حسب حلقة القرآن</option></select></div>' +
       '<div class="row" style="margin-top:6px"><input type="text" id="gb-s" placeholder="دوّر باسم طفل أو مجموعة" value="' + esc(q.s) + '"><button class="btn sec sm" type="button" id="gb-x" style="flex:0 0 auto">⬇️ Excel</button></div>' +
       (none.length ? '<div class="sub" style="margin-top:6px">⏳ مفيش تقييم ' + esc(CERT_KINDS[q.kind].short) + ' لسه لـ: ' + none.map(function (g) { return esc(g.name); }).join('، ') + '</div>' : '') + '</div><div id="gb-res"></div>';
@@ -4081,7 +4103,7 @@ function gradeBoardView(back) {
             var rs = d.rows.filter(function (r) { return !q.branch || r.branch === q.branch; }).slice().sort(function (a, b) {
               var ia = GB_LET.map(function (l) { return l[0]; }).indexOf(a[pt[0]] || ''), ib = GB_LET.map(function (l) { return l[0]; }).indexOf(b[pt[0]] || '');
               return ia - ib || a.cls.localeCompare(b.cls, 'ar') || a.name.localeCompare(b.name, 'ar'); });
-            rs.forEach(function (r) { aoa.push([r[pt[0]] || 'لسه', r.name, r.cls, r.coach, r.branch].concat(pt[0] === 'q' ? [r.level, r.qcls, r.qcoach] : [])); });
+            rs.forEach(function (r) { aoa.push([r[pt[0]] || 'لسه', r.name, r.cls, r.coach, plN(r.branch)].concat(pt[0] === 'q' ? [r.level, r.qcls, r.qcoach] : [])); });
             var ws = X.utils.aoa_to_sheet(aoa); ws['!cols'] = aoa[0].map(function () { return { wch: 18 }; }); ws['!autofilter'] = { ref: ws['!ref'] };
             X.utils.book_append_sheet(wb, ws, pt[1]); });
           X.writeFile(wb, 'الدرجات بالحروف - ' + CERT_KINDS[q.kind].short + '.xlsx'); busy(b); Sound.play('ok'); toast('اتحمّل ✅');
@@ -4101,7 +4123,7 @@ function certHome() {
       '<div class="row" style="margin-top:10px">' + ['mid', 'final'].map(function (k) { return '<button class="btn sec" type="button" data-mall="' + k + '">📧 جهّز إرسال ' + CERT_KINDS[k].short + ' — كل المجموعات</button>'; }).join('') + '</div></div>' : '';
     h += Object.keys(by).length ? Object.keys(by).map(function (p) {
       return '<div class="panel"><h3>' + esc(p) + '</h3>' + by[p].map(function (c) {
-        return '<div class="cls ok" data-cc="' + esc(c.name) + '"><h4>' + esc(c.name) + '</h4><div class="m">' + esc(c.term) + (c.level ? ' • ' + esc(c.level) : '') + ' • ' + esc(c.branch) + '</div></div>'; }).join('') + '</div>'; }).join('')
+        return '<div class="cls ok" data-cc="' + esc(c.name) + '"><h4>' + esc(c.name) + '</h4><div class="m">' + esc(c.term) + (c.level ? ' • ' + esc(c.level) : '') + ' • ' + esc(plN(c.branch)) + '</div></div>'; }).join('') + '</div>'; }).join('')
       : '<div class="panel"><div class="empty">مفيش مجموعات في نطاقك.</div></div>';
     main(h);
     $('main').onclick = function (e) { var b;

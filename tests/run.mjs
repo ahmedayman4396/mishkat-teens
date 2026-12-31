@@ -1,5 +1,5 @@
 // كل الاختبارات: node tests/run.mjs   (بيانات وهمية بالكامل، ومفيش اتصال بالنت ولا بقاعدة البيانات)
-import { build, R } from './world.mjs'; import { load, call } from './lib.mjs'; import { buildDar, RD } from './world-dar.mjs'; import * as S from './scenes.mjs';
+import fs from 'fs'; import { build, R } from './world.mjs'; import { load, call } from './lib.mjs'; import { buildDar, RD } from './world-dar.mjs'; import * as S from './scenes.mjs';
 const app = load(process.argv[2]); let ok = 0; const bad = [];
 const is = (name, cond, more) => { if (cond) ok++; else bad.push(name + (more !== undefined ? '  ← ' + JSON.stringify(more).slice(0, 220) : '')); };
 const copy = (x) => JSON.parse(JSON.stringify(x));
@@ -94,5 +94,24 @@ for (const [who, fn, ...a] of [['coach', 'saveSession', A.name, 13, {}, false], 
   const p = G('2027-01-20T12:00:00+02:00', 'admin', 'adminSaveProgram', { name: 'برنامج رمضان', section: 'dar', type: 'صغير', weeks: 4, days: 2, hours: 1.5, start: '2027-02-08' }), cl = G('2027-01-20T12:00:00+02:00', 'admin', 'carryList', p.term); is('رمضان دار: أطفاله من الأساسي والأونلاين', cl.groups.length === 3 && /ترم الأونلاين/.test(cl.prev), cl.prev);
   const s = G('2027-01-20T12:00:00+02:00', 'coord', 'slotSave', { term: p.term, branch: 'OCT', level: 'أول', day: 'الأحد + التلات', slot: '4:00', gender: 'مختلط', count: 1 }), o = G('2027-01-20T12:00:00+02:00', 'coord', 'slotOpen', s.id, {}); is('اسم مجموعة رمضان دار', o.cls === 'رمضان – أول 4.00 – أكتوبر' || /^رمضان – أول/.test(o.cls || ''), o);
   is('رمضان دار من غير ميد وفاينال: ما بيظهرش في الاختبارات', !(G('2027-02-10T12:00:00+02:00', 'coord', 'asmtHome').exams || []).some((x) => x.cls === o.cls)); }
+
+// ---------- 10) أول ترم بيفتح لكل فرع + أسامي الفروع (v7.8) ----------
+{ const b = buildDar(); delete b.__cls; const G = (n, w, f, ...a) => go(b, n, RD[w], f, ...a), N1 = '2027-01-20T12:00:00+02:00';
+  for (const w of ['desk', 'deskTG', 'coord', 'coordTG', 'admin']) is(`دار: ${w} بيفتح على ترم الفروع مش الأونلاين`, G(N1, w, 'deskHome', '').term === 'D27-1', G(N1, w, 'deskHome', '').term);
+  is('دار: منسقة الأونلاين بتفتح على ترم الأونلاين', G(N1, 'coordONL', 'deskHome', '').term === 'O27-1'); is('والاختيار من القايمة شغال', G(N1, 'desk', 'deskHome', 'O27-1').term === 'O27-1');
+  const nm = G(N1, 'coach', 'login').names; is('أسامي الفروع مع الدخول', nm.OCT === 'أكتوبر' && nm.TG === 'التجمع' && !!nm.dar, nm); is('التقرير الشهري بأسامي مش أكواد', /^أكتوبر \//.test(G(N1, 'bm', 'monthlyReport', '2027-01').scopeName), G(N1, 'bm', 'monthlyReport', '2027-01').scopeName); }
+{ const b = copy(base); S.term2(app, b, cls); S.ramadan(app, b, cls); for (const w of ['coord', 'coordTG', 'desk']) is(`رمضان شغال: ${w} لسه بيفتح على الترم الأساسي`, go(b, '2027-02-14T12:00:00+02:00', w, 'deskHome', '').term === 'T27-1'); }
+
+// ---------- 11) المانيوال ماشي مع السيستم (help/) ----------
+{ const F = (f) => new URL('../' + f, import.meta.url), txt = (f) => fs.readFileSync(F(f), 'utf8'), { TASKS, GROUPS } = await import('../help/tasks.mjs'), ids = TASKS.map((t) => t.id);
+  is('أسامي المهام مش مكررة', new Set(ids).size === ids.length); is('كل مهمة في قسم وليها دور وخطوات', TASKS.every((t) => GROUPS[t.g] && t.r.length && t.steps.length && t.q), TASKS.filter((t) => !GROUPS[t.g]).map((t) => t.id)); is('الأسئلة القريبة موجودة', TASKS.every((t) => (t.see || []).every((x) => ids.includes(x))));
+  // أي زرار مكتوب بين «» لازم يبقى موجود في الواجهة بنفس الاسم
+  const flat = (x) => x.replace(/<[^>]*>/g, ' ').replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\uFE0F\u200D⏰⏳⬇↩↔ⓘ]/gu, '').replace(/['"+]/g, ' ').replace(/\s+/g, ' ').trim(), cfg = (o) => Object.values(o).flat(9).filter((x) => typeof x === 'string');
+  const ui = flat(txt('index.html')) + flat(txt('edge/Code.gs')), hr = flat(txt('hr.html')), OK = ['إضافة إلى الشاشة الرئيسية', 'الجزء 1', 'الجزء 2', 'أسعار الاشتراك', 'جهّز إرسال الميد', 'خطة طفل أكاديمية', 'خطة تطوير مربي', 'حالة سلوك', 'الإعدادات العامة'], gone = [];
+  for (const t of TASKS) for (const x of [t.when, ...(t.tips || []), ...t.steps.map((q) => q.t)].filter(Boolean)) for (const m of x.matchAll(/«([^»]+)»/g)) { const l = flat(m[1].replace(/…$/, '')); if (l.length > 1 && !OK.includes(l) && !(t.s === 'hr' ? hr : ui).includes(l)) gone.push(t.id + ': ' + l); }
+  is('أسامي الزراير في المانيوال زي الواجهة', !gone.length, gone);
+  for (const site of ['teens', 'dar', 'hr']) { const d = JSON.parse(txt(`help/${site}.json`)), want = TASKS.filter((t) => (t.s || (site === 'hr' ? '' : site)) === site), st = (t) => t.steps.filter((q) => !q.s || q.s === site);
+    is(`${site}: كل المهام متصوّرة وبآخر كلام (لو فشل: node help/build.mjs)`, d.tasks.length === want.length && want.every((t, i) => d.tasks[i].id === t.id && d.tasks[i].q === t.q && d.tasks[i].steps.length === st(t).length && st(t).every((q, k) => d.tasks[i].steps[k].t === q.t && !!d.tasks[i].steps[k].i === !!q.hi)), want.filter((t, i) => !d.tasks[i] || d.tasks[i].steps.length !== st(t).length).map((t) => t.id));
+    is(`${site}: الصور موجودة`, d.tasks.every((t) => t.steps.every((q) => !q.i || fs.existsSync(F(`help/img/${site}/${q.i.split('?')[0]}`))))); } }
 
 console.log(bad.length ? `❌ ${bad.length} فشل و${ok} نجح\n` + bad.map((x) => '  - ' + x).join('\n') : `✅ ${ok} اختبار نجحوا`); process.exit(bad.length ? 1 : 0);

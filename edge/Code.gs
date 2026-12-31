@@ -852,9 +852,16 @@ function login(code) {
   var out = { success: true, code: u.code, name: u.name, roles: u.roles, views: views, sections: branding_(u),
            classes: coachClassList_(u), attendance: ATTENDANCE, rated: RATED, notObserved: NOT_OBSERVED,
            followups: FOLLOWUPS, tasks: TASKS, tasksDays: config_('tasksDays'), projectStatuses: PROJECT_STATUSES, projectDims: PROJECT_DIMS,
-           visitCriteria: VISIT_CRITERIA, roleList: ROLE_LIST, scales: scalesPack_() };
+           visitCriteria: VISIT_CRITERIA, roleList: ROLE_LIST, scales: scalesPack_(), names: placeNames_() };
   if (Number(cfg_('weakReport'))) out.weakReport = true;   // v6.4: تقرير الضعاف (دار)
   return out;
+}
+
+// v7.8: أسامي الفروع والأقسام، علشان يظهر «أكتوبر» و«التجمع» بدل OCT وTG
+function placeNames_() {
+  var o = {};
+  [T.sections, T.branches].forEach(function (t) { rows_(t).forEach(function (r) { if (norm_(r.code)) o[norm_(r.code)] = norm_(r.name) || norm_(r.code); }); });
+  return o;
 }
 
 // المجموعات اللي ممكن يغطيها كبديل (نفس الفرع)
@@ -3115,7 +3122,7 @@ function monthlyReport(code, month) {
   var scope = [u.branch.join('،') || 'كل الفروع', u.section.join('،') || 'كل الأقسام'].join(' / ');
   var saved = find_(T.monthly, function (r) { return monthKey_(r.month) === month && r.scope === scope; }) || {};
   return {
-    month: month, scope: scope,
+    month: month, scope: scope, scopeName: (function (nm) { return [u.branch.map(nm).join('، ') || 'كل الفروع', u.section.map(nm).join('، ') || 'كل الأقسام'].join(' / '); })(function (x) { return placeNames_()[x] || x; }),
     sessions: { total: logs.length, onTime: logs.filter(function (r) { return r.timing === 'في ميعاده'; }).length,
                 late: logs.filter(function (r) { return r.timing !== 'في ميعاده'; }).length, substitute: logs.filter(function (r) { return r.mode === 'بديل'; }).length },
     attendance: evs.length ? Math.round(present / evs.length * 100) : null, evals: evs.length, criteria: crit,
@@ -6493,7 +6500,11 @@ function payView_(p) { return { no: p.no, time: norm_(p.time), byName: p.byName,
 
 function deskHome(code, termCode) {
   var u = needDeskTab_(code, false), money = canDeskView_(u), terms = deskTerms_().filter(function (x) { return deskScope_(u, '', x.program); });
-  var t = terms.filter(function (x) { return x.code === norm_(termCode); })[0] || terms.filter(function (x) { return x.status === 'حالي'; })[0] || terms[0];
+  // v7.8: اللي بيفتح الأول = برنامج فيه مجموعات في فرعه (مش الأونلاين عند فرونت أكتوبر أو التجمع)، والأساسي قبل رمضان والصيفي، والحالي قبل القادم
+  var mine = {}, pos = {}; rows_(T.classes).forEach(function (c) { if (deskBranchOk_(u, c.branch)) mine[c.program] = true; }); rows_(T.programs).forEach(function (p, i) { pos[p.code] = i; });
+  terms.forEach(function (x, i) { x.ord = (mine[x.program] ? 0 : 4e6) + (isSmall_(x.program) ? 2e6 : 0) + (pos[x.program] || 0) * 1e4 + (x.status === 'حالي' ? 0 : 1e3) + i; });
+  terms.sort(function (a, b) { return a.ord - b.ord; }); terms.forEach(function (x) { delete x.ord; });
+  var t = terms.filter(function (x) { return x.code === norm_(termCode); })[0] || terms[0];
   var users = usersByCode_(), out = { terms: terms, term: t ? t.code : '', canEdit: has_(u, DESK_EDIT) || canPlan_(u), money: money, options: optionsPack_(DESK_OPTIONS), branches: rows_(T.branches).filter(function (b) { return deskBranchOk_(u, b.code); }).map(function (b) { return { code: b.code, name: b.name }; }) };
   if (!money) out.options = { source: out.options.source };
   if (!t) { out.classes = []; out.owing = []; out.today = []; out.slots = []; return out; }
