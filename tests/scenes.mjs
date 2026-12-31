@@ -18,8 +18,8 @@ export function term2(app, b, cls, now = '2027-01-08T12:00:00+02:00') {
 }
 // برنامج رمضان جنب الترم: 4 أسابيع × 3 حلقات × ساعتين، في الفرعين
 export const RAMADAN = { name: 'برنامج رمضان', section: 'teens', type: 'صغير', weeks: 4, days: 3, hours: 2, start: '2027-02-08' };
-export function ramadan(app, b, cls, now = '2027-01-25T12:00:00+02:00') {
-  const p = go(app, b, now, 'admin', 'adminSaveProgram', RAMADAN), o = { term: p.term, slot: '8:30', gender: 'بنات' };
+export function ramadan(app, b, cls, now = '2027-01-25T12:00:00+02:00', name = RAMADAN.name) {   // أي برنامج صغير جنب الترم
+  const p = go(app, b, now, 'admin', 'adminSaveProgram', { ...RAMADAN, name }), o = { term: p.term, slot: '8:30', gender: 'بنات' };
   const oct = openClass(app, b, now, 'coord', { ...o, branch: 'OCT', day: 'السبت + الاتنين + الأربع' }, 'coach'), tg = openClass(app, b, now, 'coordTG', { ...o, branch: 'TG', day: 'الأحد + التلات + الخميس' }, cls[1].coach);
   go(app, b, now, 'coord', 'carrySave', p.term, oct.cls, cls[0].ks.slice(0, 5)); go(app, b, now, 'coordTG', 'carrySave', p.term, tg.cls, cls[1].ks.slice(0, 5)); return { program: p.code, term: p.term, oct: oct.cls, tg: tg.cls };
 }

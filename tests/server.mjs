@@ -1,5 +1,5 @@
 // بوابة تجربة على جهازك ببيانات وهمية:  node tests/server.mjs [الموقف] [المنفذ]   ← وبعدين افتح http://localhost:8200
-//   open = الترم الأول شغال • closed = اتقفل • term2 = الثاني بدأ • ramadan = الثاني ومعاه برنامج رمضان
+//   open = الترم الأول شغال • closed = اتقفل • term2 = الثاني بدأ • ramadan = الثاني ومعاه برنامج رمضان • program = نفسه باسم «البرنامج الشتوي» (المانيوال)
 //   help = تينز في نص الترم وفيها أمثلة لكل حاجة (المانيوال والتدريب) • help-dar = دار والأونلاين زيها (افتح ?site=dar) • hr = حضور المربين (افتح /hr.html)
 // الأكواد: admin 99999999 • منسق 60606060 • مربي 70010001 • جودة 90000003 • HR 90000010 • فرونت 90000009 (الباقي في tests/world.mjs)
 // /reset بيرجّع البيانات زي الأول • /reset?scene=record&now=2027-02-19T20:30:00%2B02:00 = موقف وتاريخ تاني (لصور المانيوال)
@@ -8,10 +8,10 @@ const [, , mode = 'open', port = '8200'] = process.argv, app = load(), ROOT = ne
 function make() {
   if (mode === 'hr') return [{}, NOW_HR];
   if (mode === 'help' || mode === 'help-dar') { const w = (mode === 'help' ? helpTeens : helpDar)(app); return [w.b, w.now, w]; }
-  const START = { open: '2026-12-10T20:00:00+02:00', closed: '2026-12-30T22:00:00+02:00', term2: '2027-01-16T20:00:00+02:00', ramadan: '2027-02-14T20:00:00+02:00' }[mode], b = build({ groups: 4, kids: 8, weeks: 13 }), cls = b.__cls; delete b.__cls;
+  const START = { open: '2026-12-10T20:00:00+02:00', closed: '2026-12-30T22:00:00+02:00', term2: '2027-01-16T20:00:00+02:00', ramadan: '2027-02-14T20:00:00+02:00', program: '2027-02-14T20:00:00+02:00' }[mode], b = build({ groups: 4, kids: 8, weeks: 13 }), cls = b.__cls; delete b.__cls;
   if (mode !== 'open') b['الترمات'].find((e) => e[1].code === 'T26-1')[1].status = 'مقفول';
-  if (mode === 'term2' || mode === 'ramadan') { const t = term2(app, b, cls);
-    if (mode === 'ramadan') { const r = ramadan(app, b, cls); for (const [d, n] of [['02-08', 1], ['02-10', 2]]) record(app, b, `2027-${d}T22:00:00+02:00`, 'coach', r.oct, n, (i) => i === 0 ? { att: 'غائب' } : { k: .7 + i * .06 }); for (const [d, n] of [['01-16', 1], ['01-23', 2], ['01-30', 3], ['02-06', 4]]) record(app, b, `2027-${d}T21:00:00+02:00`, 'coach', t.oct, n, (i) => ({ k: .6 + i * .05 })); } }
+  if (mode === 'term2' || mode === 'ramadan' || mode === 'program') { const t = term2(app, b, cls);
+    if (mode !== 'term2') { const r = ramadan(app, b, cls, undefined, mode === 'program' ? 'البرنامج الشتوي' : undefined); for (const [d, n] of [['02-08', 1], ['02-10', 2]]) record(app, b, `2027-${d}T22:00:00+02:00`, 'coach', r.oct, n, (i) => i === 0 ? { att: 'غائب' } : { k: .7 + i * .06 }); for (const [d, n] of [['01-16', 1], ['01-23', 2], ['01-30', 3], ['02-06', 4]]) record(app, b, `2027-${d}T21:00:00+02:00`, 'coach', t.oct, n, (i) => ({ k: .6 + i * .05 })); } }
   return [b, START];
 }
 const [w0, START, info = {}] = make(), SNAP = JSON.stringify(w0), log = []; let world = w0, T0 = Date.now(), B0 = Date.parse(START); const hr = mode === 'hr' ? hrApp(() => B0 + Date.now() - T0) : null;
