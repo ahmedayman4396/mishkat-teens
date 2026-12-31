@@ -118,6 +118,7 @@ input.bad{border-color:var(--bad)!important;background:#fdecea!important}
 .ses{border-bottom:1px solid var(--ln)}.ses:last-child{border-bottom:none}.ses summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;cursor:pointer;list-style:none}.ses summary::-webkit-details-marker{display:none}.ses .nm small{display:block;color:var(--m);font-size:12.5px;margin-top:2px}.ses .n{flex:0 0 auto;text-align:center;min-width:52px}.ses .n b{display:block;font-size:26px;line-height:1.1;color:var(--c)}.ses .n small{color:var(--m);font-size:11.5px}
 @media print{.top,.tabs,.back,button,input[type=month]{display:none!important}body{background:#fff}.panel{box-shadow:none;border:1px solid #ddd}}
 #swr-bar{position:fixed;top:8px;left:50%;transform:translate(-50%,-60px);z-index:60;background:var(--c,#007baf);color:#fff;border-radius:20px;padding:6px 16px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.18);transition:transform .25s;pointer-events:none}
+#net-bar{position:fixed;top:8px;left:12px;right:12px;margin:0 auto;width:fit-content;transform:translateY(-70px);z-index:61;background:#8a4b00;color:#fff;border-radius:20px;padding:8px 16px;font-size:14px;box-sizing:border-box;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.18);transition:transform .25s;pointer-events:none}#net-bar.show{transform:none}
 #swr-bar.show{transform:translate(-50%,0)}#swr-bar.fresh{pointer-events:auto;cursor:pointer;background:#2e7d32}
 .pbar{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding:11px 14px;border:2px solid #ffd27a;background:#fffaf0}.pbar .row{margin:0;flex:none}.pbar .btn{white-space:nowrap;flex:none;width:auto;margin:0}#bel{position:relative}#bel b{position:absolute;top:-7px;inset-inline-start:-7px;background:#c0392b;color:#fff;border-radius:11px;min-width:20px;height:20px;line-height:20px;font-size:12px;padding:0 5px;box-shadow:0 0 0 2px var(--c)}#bel b.soft{background:#e67e22}
 .al{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--ln);align-items:flex-start}.al:last-child{border-bottom:none}.al .ic{font-size:21px;line-height:1.3;flex:0 0 auto}.al .tx{flex:1;min-width:0;font-size:15px;line-height:1.6}.al .tx small{display:block;color:var(--m);font-size:13px}.al .bt{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.al.hot .tx b{color:var(--bad)}.al.mini{padding:8px 0}.al.mini .tx{display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:center;line-height:1.5}.al.mini .tx small{grid-column:1}.al.mini .bt{grid-column:2;grid-row:1/3;margin:0;flex-direction:column;gap:2px}.al.done{opacity:.65}
@@ -269,6 +270,19 @@ function oops(m, at, fn) {
 }
 window.addEventListener('error', function (e) { if (e.message) oops(e.message, e.error && e.error.stack || e.filename + ':' + e.lineno + ':' + e.colno); });
 window.addEventListener('unhandledrejection', function (e) { var r = e.reason; if (r && r.stack && !/Failed to fetch|NetworkError|Load failed|AbortError/.test(r.message)) oops(r.message, r.stack); });
+// v8.5.1: النت لو وقف بنقول له بعد 6 ثواني بدل «جاري التحميل» من غير كلام. القراية بتقف بعد 25 ثانية وبتتعاد مرة لوحدها، والحفظ عمره ما بيتعاد لوحده (ممكن يكون اتسجل)
+var SLOWN = 0;
+function netBar(d, wr) { SLOWN = Math.max(0, SLOWN + d); var b = $('net-bar'); if (!b) { b = document.createElement('div'); b.id = 'net-bar'; b.setAttribute('role', 'status'); document.body.appendChild(b); } if (d > 0) b.textContent = wr ? '📶 النت بطيء، لسه بنحفظ. ما تقفلش الصفحة' : '📶 النت بطيء، لسه بنحمّل…'; b.classList.toggle('show', SLOWN > 0); }
+function post_(fn, args) {
+  var wr = WRITE_RE.test(fn), left = SWR[fn] ? 1 : 0, on = false, hint = setTimeout(function () { on = true; netBar(1, wr); }, 6000);
+  function end() { clearTimeout(hint); if (on) netBar(-1); on = false; }
+  function go() {
+    var c = !wr && window.AbortController ? new AbortController() : null, t = c ? setTimeout(function () { c.abort(); }, 25000) : 0, o = { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args, tok: TOK }) };
+    if (c) o.signal = c.signal;
+    return fetch(API_URL, o).then(function (r) { return r.json(); }).then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); if (left-- > 0) return new Promise(function (y) { setTimeout(y, 900); }).then(go); throw e; });
+  }
+  return go().then(function (r) { end(); return r; }, function (e) { end(); throw e; });
+}
 function call(fn, args, ok, fail) {
   if (HFN[fn]) HPAGE = HFN[fn]; else if (fn === 'caseList') HPAGE = { weak: 'weak', complaint: 'complaints', quran: 'qplans' }[args[1]] || 'acad';
   if (TV && ME && ME.viewFns) {
@@ -277,7 +291,7 @@ function call(fn, args, ok, fail) {
   }
   var t0 = Date.now(), key = SWR[fn] ? swrKey(fn, args) : null, hit = key && swrGet(key), nav = -1, live = false;
   if (hit) { try { ok(hit.d); } catch (e) {} nav = NAV; swrBar(true); }
-  (DEMO ? parent.mkDemo(SITE, fn, args) : fetch(API_URL, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args, tok: TOK }) }).then(function (r) { return r.json(); }))
+  (DEMO ? parent.mkDemo(SITE, fn, args) : post_(fn, args))
     .then(function (r) {
       live = true; timeOf(fn, Date.now() - t0, r.ms);
       if (hit) swrBar(false);
@@ -293,7 +307,7 @@ function call(fn, args, ok, fail) {
       else swrBar(true, function () { ok(r.data); });
     })
     .catch(function (er) { if (live && er && er.stack) { oops(er.message, er.stack, fn); if (hit) swrBar(false); (fail || failed)(new Error('حصلت مشكلة في الصفحة دي واتبعتت للأدمن. حدّث الصفحة وجرّب تاني')); return; }   // v8.3: كانت بتطلع «اتأكد من الإنترنت»
-      if (hit) { swrBar(false); if (!live) { toast('📴 بتشوف آخر نسخة محفوظة — مفيش إنترنت'); return; } } (fail || failed)(new Error('تعذر الاتصال، اتأكد من الإنترنت وجرب تاني')); });
+      if (hit) { swrBar(false); if (!live) { toast('📴 بتشوف آخر نسخة محفوظة — مفيش إنترنت'); return; } } (fail || failed)(new Error(WRITE_RE.test(fn) ? 'النت قطع واحنا بنحفظ. حدّث الصفحة وشوف اتسجلت ولا لأ قبل ما تعيد' : 'تعذر الاتصال، اتأكد من الإنترنت وجرب تاني')); });
 }
 function failed(e) {
   Sound.play('err');
