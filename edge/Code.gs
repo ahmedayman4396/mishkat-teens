@@ -6260,7 +6260,7 @@ var CFG_LIST_NAMES_ = {
 // v8.4: كل جدول بقى ليه وصف للشاشة: كل صف كارت، وكل خانة سؤال عادي (اختيار / نعم أو لا / رقم / كلام)، والأكواد بتتعمل لوحدها.
 //   f: { خانة: { l: الاسم, t: yn|sel|multi|long|num|date|color|icon|key, o: اختيارات, h: توضيح, req, once: ما بتتغيّرش بعد الحفظ, adv: في «تفاصيل أكتر» } }
 //   by = الخانة اللي بتقسّم الصفحة، head = عنوان الكارت، sub = السطر اللي تحته، off = خانة الشغال والواقف، used(صف) = ليه مايتمسحش، ren(قديم، جديد، صف) = تغيير الاسم في كل حتة
-var YN_ = { t: 'yn' }, KEY_ = { t: 'key' }, LV_ = function (n, o) { var f = {}; for (var i = 1; i <= n; i++) f['d' + i] = { t: 'long', lv: i }; return Object.assign(f, o || {}); };
+var YN_ = { t: 'yn', l: 'شغال؟' }, KEY_ = { t: 'key' }, LV_ = function (n, o) { var f = {}; for (var i = 1; i <= n; i++) f['d' + i] = { t: 'long', lv: i }; return Object.assign(f, o || {}); };
 function cnt_(t, f) { return rows_(t).filter(f).length; }
 function usedMsg_(l) { l = l.filter(function (x) { return x[0]; }); return l.length ? 'مستخدم في ' + l.map(function (x) { return x[0] + ' ' + x[1]; }).join(' و') : ''; }
 function freeKey_(all, k, pre) { var mx = 0; all.forEach(function (r) { var m = norm_(r[k]).match(/^([A-Za-z_]*?)(\d+)$/); if (m && (!pre || m[1] === pre)) mx = Math.max(mx, +m[2]); }); return (pre || 'k') + (mx + 1); }
@@ -6350,7 +6350,7 @@ function cfgVal_(v) { return v instanceof Date ? norm_(v) : v == null ? '' : v; 
 function cfgRows_(d) { return d.rows ? d.rows() : rows_(d.t); }
 function cfgList(code) {
   needAdmin_(code);
-  return cfgTables_().map(function (d) { return { id: d.id, ic: d.ic, title: d.title, say: d.say, grp: d.grp, n: d.id === 'config' ? 0 : cfgRows_(d).length }; }).concat({ id: '_grp', list: CFG_GRP_ });
+  return cfgTables_().map(function (d) { return { id: d.id, ic: d.ic, title: d.title, say: d.say, grp: d.grp, n: d.id === 'config' ? 0 : cfgRows_(d).length, words: d.id === 'options' ? Object.keys(CFG_LIST_NAMES_).map(function (k) { return CFG_LIST_NAMES_[k]; }).join(' ') : d.id === 'config' ? rows_(T.config).map(function (r) { return r.note; }).join(' ').slice(0, 6000) : '' }; }).concat({ id: '_grp', list: CFG_GRP_ });
 }
 function cfgGet(code, id) {
   needAdmin_(code);
