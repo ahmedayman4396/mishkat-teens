@@ -1,6 +1,6 @@
 // ======================================================================
 //   🔔 إشعارات الموبايل (v8.0) — Edge Function: notify
-//   من البوابة (بكود الدخول):  { a: 'key' | 'sub' | 'unsub' | 'test', code, sub | ep }
+//   من البوابة (بكود الدخول):  { a: 'key' | 'sub' | 'unsub' | 'test' | 'diag', code, sub | ep | s }
 //   من pg_cron كل ساعة:        { a: 'run', key }  — المفتاح في vault بس
 //   مين يوصله إيه وإمتى: pushDue_ في Code.gs. كل إشعار بيتبعت مرة واحدة (portal.push_log).
 // ======================================================================
@@ -77,6 +77,7 @@ Deno.serve(async (req) => {
         const [s] = await sql`update portal.push_subs set tested = now() where who = ${who} and endpoint = ${String(b.ep || '')} and (tested is null or tested < now() - interval '15 seconds') returning *`;
         if (!s) throw new Error('استنى ثواني وجرّب تاني. لو فضلت كده، اقفل الإشعارات وفعّلها من جديد');
         const st = await push(s, { t: `🔔 ${await siteName()}`, b: 'الإشعارات شغالة على الموبايل ده ✅', g: 'test' }); if (st < 200 || st > 299) throw new Error('ما اتبعتش، اقفل الإشعارات وفعّلها من جديد'); out = { ok: true, data: {} };
+      } else if (b.a === 'diag') { console.log('diag', String(b.s || '').replace(/[^\w: .-]/g, '').slice(0, 80)); out = { ok: true, data: {} };   // v8.2: التفعيل وقف فين، من غير أسامي
       } else throw new Error('طلب غير معروف');
     }
   } catch (e) { out = { ok: false, error: (e as Error)?.message || String(e) }; }

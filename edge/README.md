@@ -1,4 +1,4 @@
-# السيرفر (Supabase Edge) — v8.1
+# السيرفر (Supabase Edge) — v8.2
 
 نفس كود Apps Script (`Code.gs`) بيشتغل جوه Supabase Edge Function اسمها `portal`، من غير إعادة كتابة.
 

@@ -108,7 +108,7 @@ input.bad{border-color:var(--bad)!important;background:#fdecea!important}
 @media print{.top,.tabs,.back,button,input[type=month]{display:none!important}body{background:#fff}.panel{box-shadow:none;border:1px solid #ddd}}
 #swr-bar{position:fixed;top:8px;left:50%;transform:translate(-50%,-60px);z-index:60;background:var(--c,#007baf);color:#fff;border-radius:20px;padding:6px 16px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.18);transition:transform .25s;pointer-events:none}
 #swr-bar.show{transform:translate(-50%,0)}#swr-bar.fresh{pointer-events:auto;cursor:pointer;background:#2e7d32}
-#bel{position:relative}#bel b{position:absolute;top:-7px;inset-inline-start:-7px;background:#c0392b;color:#fff;border-radius:11px;min-width:20px;height:20px;line-height:20px;font-size:12px;padding:0 5px;box-shadow:0 0 0 2px var(--c)}#bel b.soft{background:#e67e22}
+.pbar{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding:11px 14px;border:2px solid #ffd27a;background:#fffaf0}.pbar .row{margin:0;flex:none}.pbar .btn{white-space:nowrap;flex:none;width:auto;margin:0}#bel{position:relative}#bel b{position:absolute;top:-7px;inset-inline-start:-7px;background:#c0392b;color:#fff;border-radius:11px;min-width:20px;height:20px;line-height:20px;font-size:12px;padding:0 5px;box-shadow:0 0 0 2px var(--c)}#bel b.soft{background:#e67e22}
 .al{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--ln);align-items:flex-start}.al:last-child{border-bottom:none}.al .ic{font-size:21px;line-height:1.3;flex:0 0 auto}.al .tx{flex:1;min-width:0;font-size:15px;line-height:1.6}.al .tx small{display:block;color:var(--m);font-size:13px}.al .bt{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.al.hot .tx b{color:var(--bad)}.al.mini{padding:8px 0}.al.mini .tx{display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:center;line-height:1.5}.al.mini .tx small{grid-column:1}.al.mini .bt{grid-column:2;grid-row:1/3;margin:0;flex-direction:column;gap:2px}.al.done{opacity:.65}
 .tkc{border:1px solid var(--ln);border-radius:12px;padding:10px 11px;margin:8px 0}.tkc b small,.tkr small{color:var(--m);font-weight:normal;font-size:12.5px}.tkr{padding:8px 0;border-top:1px dashed var(--ln);font-size:14.5px;margin-top:8px}.tkr small{display:block}.tko{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.tko button{border:1.5px solid var(--ln);background:#fff;border-radius:10px;padding:8px 2px;font-family:inherit;font-size:13.5px;color:var(--t);cursor:pointer}.tko .sg{border:2px dashed var(--ok)}.tko .l.sg{border-color:#e67e22}.tko .y.on{background:var(--ok);border-color:var(--ok);color:#fff}.tko .l.on{background:#e67e22;border-color:#e67e22;color:#fff}.tko .n.on{background:var(--bad);border-color:var(--bad);color:#fff}#tk-old summary{cursor:pointer;color:var(--c);font-weight:600;padding:8px 0}@media(min-width:600px){.tkr{display:flex;justify-content:space-between;align-items:center;gap:12px}.tko{margin:0;flex:0 0 330px}}
 .stp{margin:8px 0 0;padding-inline-start:22px;font-size:14.5px;line-height:1.9}
@@ -132,6 +132,7 @@ input.bad{border-color:var(--bad)!important;background:#fdecea!important}
     <div class="tabs" id="tabs"></div>
     <div id="term-bar"></div>
     <div id="abs-bar"></div>
+    <div id="push-bar"></div>
     <div id="main"></div>
   </div>
 </div>
@@ -339,7 +340,7 @@ function login(silent) {
     if (/[?&]go=alerts(&|$)/.test(location.search) && !LINKED) { LINKED = true; alertsView(); }   // v8.0: جاي من إشعار على الموبايل
   }, function (e) { busy(b); msg.textContent = e.message; msg.classList.add('show'); Sound.play('err'); });
 }
-function logout() { ME = null; TV = null; $('bel').classList.add('hidden'); $('term-bar').innerHTML = ''; $('abs-bar').innerHTML = ''; swrClear(); store('mk_code', null); TOK = ''; store('mk_tok', null); $('code').value = ''; $('v-app').classList.add('hidden'); $('v-login').classList.remove('hidden'); }
+function logout() { ME = null; TV = null; $('bel').classList.add('hidden'); $('term-bar').innerHTML = ''; $('abs-bar').innerHTML = ''; $('push-bar').innerHTML = ''; swrClear(); store('mk_code', null); TOK = ''; store('mk_tok', null); $('code').value = ''; $('v-app').classList.add('hidden'); $('v-login').classList.remove('hidden'); }
 function go(v) {
   VIEW = HPAGE = v; if (TV && !TV_TABS[v]) TV = null; termBar();
   [].forEach.call($('tabs').children, function (b) { b.classList.toggle('on', b.dataset.v === v); });
@@ -837,7 +838,7 @@ function sessHistory() {
 var LINKED = false, AL_AT = 0;
 function alLoad(force) {
   if (!ME || TV || !force && Date.now() - AL_AT < 60000) return; AL_AT = Date.now(); var me = ME;
-  call('myAlerts', [ME.code], function (d) { if (ME !== me) return; ME.al = d; alBadge(); if ($('al-box')) $('al-box').innerHTML = alBox(); }, function () {});
+  call('myAlerts', [ME.code], function (d) { if (ME !== me) return; ME.al = d; alBadge(); pushBar(); if ($('al-box')) $('al-box').innerHTML = alBox(); }, function () {});
 }
 function alBadge() {
   var b = $('bel'), l = (ME && ME.al || {}).list || [], hot = l.filter(function (x) { return x.hot; }).length; b.classList.toggle('hidden', !(ME && ME.al && ME.al.on));
@@ -869,8 +870,8 @@ function alGo(g) {
   if (g.v === 'session') openSession(g.cls, g.n || null, !!g.sub); else if (g.v === 'class') followClass(g.cls); else if (g.v === 'abs') absCoachView(); else if (g.v === 'weak') caseListView('weak', 'open', coachHome);
   else if (g.v === 'warn') { go('coach'); myWarnsView(); setTimeout(function () { if ($('sub-list')) $('sub-list').scrollIntoView({ block: 'center' }); }, 700); } else go(has(g.v) ? g.v : ME.views[0]);
 }
-function alertsView() {
-  HPAGE = 'alerts'; loading(); alLoadNow(function () { alDraw(); pushState(); });
+function alertsView(phone) {   // phone: افتح على كارت «على الموبايل»
+  HPAGE = 'alerts'; $('push-bar').innerHTML = ''; loading(); alLoadNow(function () { alDraw(); pushState(); if (phone === true) setTimeout(function () { if ($('push-card')) $('push-card').scrollIntoView({ block: 'center' }); }, 60); });
 }
 function alLoadNow(cb) { AL_AT = Date.now(); call('myAlerts', [ME.code], function (d) { ME.al = d; alBadge(); cb(); }, function (e) { failed(e); go(ME.views[0]); }); }
 function alDraw() {
@@ -888,27 +889,58 @@ var PUSH_API = API_URL.replace(/portal$/, 'notify'), PUSH_IOS = /iPhone|iPad|iPo
 function pushApi(o) { o.code = ME.code; return fetch(PUSH_API, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o) }).then(function (r) { return r.json(); }).then(function (r) { if (!r.ok) throw new Error(r.error); return r.data; }); }
 function pushReg() { return navigator.serviceWorker.register('sw.js', { scope: './push-' + SITE + '/' }).then(function (r) { if (r.active) return r;
   return new Promise(function (ok) { var w = r.installing || r.waiting; w.addEventListener('statechange', function () { if (w.state === 'activated') ok(r); }); if (r.active) ok(r); }); }); }
-function pushCard(h) { if ($('push-card')) $('push-card').innerHTML = '<h3>📱 على الموبايل</h3>' + h; }
+function pushCard(h) { if ($('push-card')) $('push-card').innerHTML = '<h3>📱 على الموبايل</h3>' + h + '<div id="push-hint"></div>'; }
+function pushAble() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function pushApp() { return window.matchMedia('(display-mode: standalone)').matches || !!navigator.standalone; }
+function pushSub() { return navigator.serviceWorker.getRegistration('./push-' + SITE + '/').then(function (r) { return r ? r.pushManager.getSubscription() : null; }); }
+// v8.2: لو التفعيل وقف، السيرفر يعرف وقف فين (من غير أسامي): بيتكتب في سجل دالة notify بس
+var PUSH_SAID = {};
+function pushDiag(k) { if (DEMO || PUSH_SAID[k]) return; PUSH_SAID[k] = 1; pushApi({ a: 'diag', s: k + ' ' + (window.Notification ? Notification.permission : 'none') + (pushApp() ? ' app' : ' tab') }).catch(function () {}); }
+// الخطوات لو الموبايل قافل الإشعارات: من الموقع الأول، وبعده من التطبيق نفسه
+function pushOpenSteps() {
+  if (pushApp()) return '<ol class="stp"><li>دوس مطوّل على أيقونة السيستم، واختار «معلومات التطبيق».</li><li>«الإشعارات» ← شغّلها.</li><li>ارجع هنا ودوس «جرّب تاني».</li></ol>';
+  if (!/Android/.test(navigator.userAgent)) return '<ol class="stp"><li>دوس العلامة اللي جنب عنوان الموقع فوق.</li><li>«الإشعارات» ← سماح.</li><li>ارجع هنا ودوس «جرّب تاني».</li></ol>';
+  return '<ol class="stp"><li>دوس العلامة اللي جنب عنوان الموقع فوق ← «الأذونات» <span dir="ltr">(Permissions)</span> ← «الإشعارات» <span dir="ltr">(Notifications)</span> ← شغّلها.</li><li>مش لاقيها؟ يبقى مقفولة للمتصفح نفسه: إعدادات الموبايل ← التطبيقات ← Chrome ← الإشعارات ← شغّلها.</li><li>لو فاتح في نافذة متخفية <span dir="ltr">(Incognito)</span>، افتح السيستم في نافذة عادية.</li><li>ارجع هنا ودوس «جرّب تاني».</li></ol>';
+}
+function pushDenied() { pushDiag('denied'); pushCard('<div class="sub" style="margin:0">الموبايل قافل إشعارات الموقع ده، فمش هيسألك. افتحها مرة واحدة كده:</div>' + pushOpenSteps() + '<button class="btn" type="button" data-push="on">🔄 جرّب تاني</button>'); }
 function pushState() {
-  var able = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window, app = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  pushBar();
   if (DEMO) { pushCard('<div class="sub">في السيستم الحقيقي بيبقى هنا زرار يخلّي الإشعارات توصلك على الموبايل حتى والسيستم مقفول.</div><button class="btn" type="button" data-push="demo">🔔 فعّل الإشعارات على الموبايل ده</button>'); return; }
-  if (PUSH_IOS && !app) { pushCard('<div class="sub" style="margin:0">على الآيفون لازم السيستم يبقى أيقونة على الشاشة الأول:</div><ol class="stp"><li>افتح السيستم من <b>Safari</b>.</li><li>دوس زرار المشاركة ⬆️ واختار «إضافة إلى الشاشة الرئيسية».</li><li>افتح السيستم من الأيقونة الجديدة وادخل بالكود.</li><li>ارجع هنا من 🔔 ودوس «فعّل الإشعارات».</li></ol>'); return; }
-  if (!able) { pushCard('<div class="sub" style="margin:0">المتصفح ده مش بيوصّل إشعارات. افتح السيستم من <b>Chrome</b> على الموبايل وجرّب تاني. الجرس 🔔 هنا شغال عادي.</div>'); return; }
-  if (Notification.permission === 'denied') { pushCard('<div class="sub" style="margin:0">الإشعارات مقفولة للموقع ده من المتصفح. افتحها كده: دوس علامة القفل جنب العنوان، بعدها «الأذونات»، بعدها «الإشعارات» واختار سماح. وارجع افتح الصفحة دي.</div>'); return; }
-  navigator.serviceWorker.getRegistration('./push-' + SITE + '/').then(function (r) { return r ? r.pushManager.getSubscription() : null; }).then(function (s) {
-    if (s) pushCard('<div class="line"><span class="pill ok">✅ شغالة على الجهاز ده</span></div><div class="sub" style="margin:8px 0">بتوصلك من 10 الصبح لـ 9 بالليل، حتى والسيستم مقفول.</div><div class="row"><button class="btn sm" type="button" data-push="test">📨 ابعتلي إشعار تجربة</button><button class="btn sm sec" type="button" data-push="off">🔕 اقفلها</button></div>');
+  if (PUSH_IOS && !pushApp()) { pushCard('<div class="sub" style="margin:0">على الآيفون لازم السيستم يبقى أيقونة على الشاشة الأول:</div><ol class="stp"><li>افتح السيستم من <b>Safari</b>.</li><li>دوس زرار المشاركة ⬆️ واختار «إضافة إلى الشاشة الرئيسية».</li><li>افتح السيستم من الأيقونة الجديدة وادخل بالكود.</li><li>ارجع هنا من 🔔 ودوس «فعّل الإشعارات».</li></ol>'); return; }
+  if (!pushAble()) { pushDiag('unsupported'); pushCard('<div class="sub" style="margin:0">المتصفح ده مش بيوصّل إشعارات. افتح السيستم من <b>Chrome</b> على الموبايل وجرّب تاني. الجرس 🔔 هنا شغال عادي.</div>'); return; }
+  if (Notification.permission === 'denied') { pushDenied(); return; }
+  pushSub().then(function (s) {
+    if (s && Notification.permission === 'granted') pushCard('<div class="line"><span class="pill ok">✅ شغالة على الجهاز ده</span></div><div class="sub" style="margin:8px 0">بتوصلك من 10 الصبح لـ 9 بالليل، حتى والسيستم مقفول.</div><div class="row"><button class="btn sm" type="button" data-push="test">📨 ابعتلي إشعار تجربة</button><button class="btn sm sec" type="button" data-push="off">🔕 اقفلها</button></div>');
     else pushCard('<div class="sub">' + (ME.al.coach ? 'يوصلك تذكير بالنيوزليتر ولينكات المراجعة وتسميع الأطفال في يومهم، وأي حاجة مهمة، حتى والسيستم مقفول.' : 'توصلك الحاجات المهمة في مجموعاتك حتى والسيستم مقفول.') + '</div><button class="btn" type="button" data-push="on">🔔 فعّل الإشعارات على الموبايل ده</button>');
   }).catch(function () { pushCard('<div class="sub" style="margin:0">مش قادرين نوصل لإشعارات الجهاز ده. الجرس 🔔 هنا شغال عادي.</div>'); });
+}
+// شريط صغير فوق لحد ما الإشعارات تتفعّل على الجهاز (أو «مش دلوقتي» = أسبوعين)
+var PUSH_NO = 'mk_push_no_' + SITE;
+function pushBar() {
+  var el = $('push-bar'), no = 0; try { no = Number(localStorage.getItem(PUSH_NO)) || 0; } catch (e) {}
+  var ios = PUSH_IOS && !pushApp(), shut = !ios && pushAble() && Notification.permission === 'denied'; if (!ME || !ME.al || !ME.al.on || TV || DEMO || $('push-card') || no > Date.now() || !ios && !pushAble()) { el.innerHTML = ''; return; }
+  var show = function () { if (!ME || $('push-card')) return; el.innerHTML = '<div class="panel pbar"><b>' + (shut ? '🔕 الإشعارات مقفولة على الجهاز ده' : '🔔 خلّي التذكير يوصلك على الموبايل') + '</b><div class="row"><button class="btn sm" type="button" data-push="' + (ios || shut ? 'see' : 'on') + '">' + (ios ? 'إزاي؟' : shut ? 'أفتحها إزاي؟' : 'فعّل الإشعارات') + '</button><button class="btn sm sec" type="button" data-push="no">مش دلوقتي</button></div></div>'; };
+  if (ios || shut) { show(); return; } pushSub().then(function (s) { if (s && Notification.permission === 'granted') el.innerHTML = ''; else if (!el.innerHTML) show(); }).catch(function () {});
+}
+$('push-bar').addEventListener('click', function (e) { var b = e.target.closest('[data-push]'); if (!b) return; Sound.play('tap'); var k = b.dataset.push;
+  if (k === 'no') { try { localStorage.setItem(PUSH_NO, String(Date.now() + 14 * 864e5)); } catch (x) {} $('push-bar').innerHTML = ''; toast('تمام. تلاقيها وقت ما تحب في 🔔'); } else if (k === 'see') alertsView(true); else pushDo(b); });
+// السؤال «السماح؟»: لو المتصفح خبّاه أو ما ردّش، نقول له يدوس فين، ونكمّل لوحدنا أول ما يسمح
+function pushAsk() {
+  if (Notification.permission === 'granted') return Promise.resolve('granted');
+  return new Promise(function (ok) { var t0 = Date.now(), told = false, end = function (p) { clearInterval(iv); if ($('push-hint')) $('push-hint').innerHTML = ''; ok(p); };
+    var iv = setInterval(function () { var p = Notification.permission; if (p === 'granted') end(p); else if (!told && Date.now() - t0 > 3500) { told = true; pushDiag('waiting'); var h = '<div class="sub" style="margin:10px 0 0"><b>دوس «السماح» <span dir="ltr">(Allow)</span> على السؤال اللي ظهر.</b> مش شايف سؤال؟ دوس العلامة اللي جنب عنوان الموقع فوق ← «الأذونات» ← «الإشعارات» ← شغّلها، وهتتفعّل لوحدها.</div>'; if ($('push-hint')) $('push-hint').innerHTML = h; else if ($('push-bar').firstChild) $('push-bar').firstChild.insertAdjacentHTML('beforeend', h); } else if (Date.now() - t0 > 90000) end('timeout'); }, 500);
+    var r = Notification.requestPermission(end); if (r && r.then) r.then(end, function () { end('error'); }); });
 }
 function b64u(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); var r = atob(s + '==='.slice((s.length + 3) % 4)), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
 function pushDo(b) {
   var k = b.dataset.push, fail = function (e) { busy(b); toast('⚠️ ' + (e && e.message || 'حصلت مشكلة، جرّب تاني')); pushState(); };
   if (k === 'demo') { toast('في التدريب مفيش إشعارات حقيقية'); return; }
-  if (k === 'on') { busy(b, '⏳ بنفعّلها…');
-    Promise.resolve(Notification.requestPermission()).then(function (p) { if (p !== 'granted') throw new Error('لازم تدوس «سماح» لما الموبايل يسألك');
-      return Promise.all([pushReg(), pushApi({ a: 'key' })]); }).then(function (x) { return x[0].pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(x[1].key) }); })
-      .then(function (s) { return pushApi({ a: 'sub', sub: s.toJSON() }).catch(function (e) { s.unsubscribe(); throw e; }); }).then(function () { Sound.play('ok'); toast('اتفعّلت ✅ جرّبها من الزرار'); pushState(); }).catch(fail); return; }
-  navigator.serviceWorker.getRegistration('./push-' + SITE + '/').then(function (r) { return r && r.pushManager.getSubscription(); }).then(function (s) { if (!s) { pushState(); return; } busy(b, '⏳');
+  if (k === 'on') { busy(b, '⏳ بنفعّلها…'); var step = 'ask';
+    pushAsk().then(function (p) { if (p !== 'granted') { pushDiag('ask:' + p); var x = new Error(Notification.permission === 'denied' ? 'الإشعارات مقفولة. الخطوات قدامك' : 'لازم تدوس «السماح» لما الموبايل يسألك'); x.said = 1; throw x; }
+      step = 'server'; return pushApi({ a: 'key' }); }).then(function (x) { step = 'sw'; return pushReg().then(function (r) { step = 'subscribe'; return r.pushManager.getSubscription().then(function (o) { return o ? o.unsubscribe() : 0; }).then(function () { return r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(x.key) }); }); }); })
+      .then(function (s) { step = 'save'; return pushApi({ a: 'sub', sub: s.toJSON() }).catch(function (e) { s.unsubscribe(); throw e; }); }).then(function () { Sound.play('ok'); toast('اتفعّلت ✅ جرّبها من الزرار'); $('push-bar').innerHTML = ''; if ($('push-card')) pushState(); else alertsView(true); })
+      .catch(function (e) { if (!e.said) pushDiag('fail:' + step + ':' + String(e && e.name || '').slice(0, 20)); var m = step === 'subscribe' ? new Error('خدمة الإشعارات في الموبايل ما ردتش. جرّب على نت تاني، واتأكد إن السيستم مفتوح من Chrome') : e; if ($('push-card')) fail(m); else { toast('⚠️ ' + m.message); alertsView(true); } }); return; }
+  pushSub().then(function (s) { if (!s) { pushState(); return; } busy(b, '⏳');
     if (k === 'test') return pushApi({ a: 'test', ep: s.endpoint }).then(function () { busy(b); toast('اتبعت ✅ هيوصلك في ثواني'); });
     return pushApi({ a: 'unsub', ep: s.endpoint }).catch(function () {}).then(function () { return s.unsubscribe(); }).then(function () { toast('اتقفلت على الجهاز ده'); pushState(); }); }).catch(fail);
 }
