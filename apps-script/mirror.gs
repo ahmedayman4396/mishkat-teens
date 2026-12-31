@@ -25,3 +25,14 @@ if (!T.classLog.cols.some(function (c) { return c[0] === 'stype'; })) T.classLog
 // v8.3
 if (!T.meetAtt.cols.some(function (c) { return c[0] === 'hours'; })) T.meetAtt.cols.push(['hours', 'ساعاته (لو غير مدة الاجتماع)']);
 for (var y81 = 1; y81 <= 8; y81++) if (!T.evals.cols.some(function (c) { return c[0] === 'y' + y81; })) T.evals.cols.push(['y' + y81, 'نوع الحلقة: معيار ' + y81]);
+// v8.4: معايير أكتر لأنواع الحلقات والأقسام الجديدة، مهام إضافية بعد الحلقة، وجداول المهام والأنواع وقبل التسجيل
+for (var y84 = 9; y84 <= 16; y84++) if (!T.evals.cols.some(function (c) { return c[0] === 'y' + y84; })) T.evals.cols.push(['y' + y84, 'نوع الحلقة: معيار ' + y84]);
+for (var x84 = 7; x84 <= 10; x84++) if (!T.evals.cols.some(function (c) { return c[0] === 'x' + x84; })) T.evals.cols.push(['x' + x84, 'معيار ' + x84]);
+for (var k84 = 1; k84 <= 4; k84++) if (!T.classLog.cols.some(function (c) { return c[0] === 'tk' + k84; })) T.classLog.cols.push(['tk' + k84, 'مهمة إضافية ' + k84]);
+T.taskDefs = { name: 'مهام_الحلقة', cols: [['key', 'الكود'], ['name', 'المهمة'], ['icon', 'الأيقونة'], ['say', 'التذكير اللي بيوصل للمربي'], ['days', 'بعد الحلقة بكام يوم'], ['section', 'القسم (فاضي = الكل)'],
+               ['once', 'مرة واحدة لو الحلقة على كذا يوم'], ['msg', 'رسالة جاهزة للأهالي'], ['active', 'شغالة'], ['from', 'من حلقات يوم'], ['to', 'لحد حلقات يوم']] };
+T.stypes = { name: 'أنواع_الحلقات', cols: [['key', 'الكود'], ['name', 'النوع'], ['icon', 'الأيقونة'], ['section', 'القسم (فاضي = اللي ليه معايير للنوع ده)'], ['noQ', 'من غير تسميع'], ['trip', 'يوم نزول (حضور كل المربيين بساعاتهم)'], ['active', 'شغال']] };
+T.leads = { name: 'قبل_التسجيل', cols: [['id', 'الرقم'], ['time', 'وقت الطلب'], ['by', 'كود اللي سجّل'], ['byName', 'اللي سجّل'], ['term', 'الترم'], ['student', 'كود الطالب'], ['studentName', 'اسم الطالب'], ['branch', 'الفرع'],
+            ['wait', 'مستني مكان'], ['level', 'المستوى المطلوب'], ['day', 'اليوم المناسب'], ['note', 'ملاحظة'],
+            ['tCls', 'مجموعة التجربة'], ['tSession', 'حلقة التجربة'], ['tRes', 'نتيجة التجربة'], ['tNote', 'رأي المربي'], ['tBy', 'المربي'],
+            ['place', 'تحديد المستوى'], ['pLevel', 'مستوى القرآن'], ['pHifz', 'الحفظ (1–5)'], ['pTajweed', 'التجويد (1–5)'], ['pNote', 'ملاحظة قسم القرآن'], ['pBy', 'اللي حدد المستوى'], ['pAt', 'وقت التحديد'], ['closed', 'اتقفل'], ['reason', 'السبب']] };

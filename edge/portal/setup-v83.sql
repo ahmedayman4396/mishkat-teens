@@ -14,10 +14,8 @@ begin
   if tg_op = 'UPDATE' and (old.tab, old.r) is distinct from (new.tab, new.r) then insert into portal.dels (tab, r, ver) values (old.tab, old.r, v); end if;
   new.ver := v; return new;
 end $$;
-drop trigger if exists rows_bump on portal.rows;
-create trigger rows_bump before insert or delete or update on portal.rows for each statement execute function portal.bump_version();
-drop trigger if exists rows_stamp on portal.rows;
-create trigger rows_stamp before insert or delete or update on portal.rows for each row execute function portal.stamp_row();
+create or replace trigger rows_bump before insert or delete or update on portal.rows for each statement execute function portal.bump_version();
+create or replace trigger rows_stamp before insert or delete or update on portal.rows for each row execute function portal.stamp_row();
 
 create table if not exists portal.errors (
   id bigint generated always as identity primary key, at timestamptz not null default now(), first timestamptz not null default now(), n integer not null default 1,

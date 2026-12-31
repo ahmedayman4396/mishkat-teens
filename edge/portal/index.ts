@@ -24,12 +24,20 @@ type Snap = { version: number; n: number; base: Record<string, [number, unknown]
 let snap: Snap | null = null;
 let loading: Promise<Snap> | null = null;
 const STAT = { full: 0, delta: 0, hit: 0, rows: 0 };
+// v8.4: لو setup-v83.sql لسه ما اتشغلش على القاعدة دي: السيستم شغال عادي، بس بيحمّل كل البيانات بعد كل حفظ وسجل الأخطاء واقف. بنسأل تاني كل 10 دقايق
+let v83 = false, v83At = 0;
+async function hasV83() {
+  if (v83 || Date.now() - v83At < 600000) return v83;
+  const [x] = await sql`select to_regclass('portal.errors') is not null and to_regclass('portal.dels') is not null and exists (select 1 from information_schema.columns where table_schema = 'portal' and table_name = 'rows' and column_name = 'ver') as ok`;
+  v83At = Date.now(); if (x.ok && !v83) snap = null; return v83 = x.ok;
+}
 
 async function heads(): Promise<{ v: number; sha: string }> {
   const r = await sql`select (select version from portal.meta where id = 1) as v, (select sha from portal.code where id = 1) as sha`;
   return { v: Number(r[0].v), sha: r[0].sha };
 }
 async function loadSnap(old: Snap | null): Promise<Snap> {
+  if (!await hasV83() || !snap) old = null;
   return await sql.begin('isolation level repeatable read read only', async (tx) => {
     const v = Number((await tx`select version from portal.meta where id = 1`)[0].version);
     if (old && old.version <= v) {
@@ -53,7 +61,7 @@ async function getSnap(v: number | null): Promise<Snap> {
 let budget = 40, budgetAt = 0;
 async function logErr(o: Record<string, unknown>) {
   const now = Date.now(); if (now - budgetAt > 60000) { budget = 40; budgetAt = now; } if (budget-- <= 0) return;
-  try { await sql`select portal.log_error(${sql.json(o as never)})`; } catch (e) { console.log('log_error', (e as Error).message); }
+  try { if (!await hasV83()) return; await sql`select portal.log_error(${sql.json(o as never)})`; } catch (e) { console.log('log_error', (e as Error).message); }
 }
 const cut = (v: unknown, n: number) => String(v ?? '').slice(0, n);
 // deno-lint-ignore no-explicit-any
@@ -63,13 +71,24 @@ function whoIs(app: any, code: unknown): { who: string; name: string; role: stri
 // «🩺 صحة السيستم»: الأرقام اللي في القاعدة نفسها. الصلاحية (أدمن بس) اتأكدت في Code.gs قبل ما نوصل هنا
 async function health() {
   const [d] = await sql`select pg_database_size(current_database())::bigint as size, (select count(*)::int from portal.rows) as rows, (select updated_at from portal.code where id = 1) as code_at, (select count(*)::int from portal.push_subs) as devices`;
-  const errors = await sql`select id, at, first, n, kind, fn, msg, stack, name, role, page, ua, ms from portal.errors where at > now() - interval '14 days' order by (kind = 'msg'), at desc limit 60`;
-  const days = await sql`select kind, coalesce(sum(n) filter (where at > now() - interval '1 day'), 0)::int as d1, coalesce(sum(n) filter (where at > now() - interval '7 days'), 0)::int as d7 from portal.errors where at > now() - interval '7 days' group by kind`;
+  const ok = await hasV83(), errors = !ok ? [] : await sql`select id, at, first, n, kind, fn, msg, stack, name, role, page, ua, ms from portal.errors where at > now() - interval '14 days' order by (kind = 'msg'), at desc limit 60`;
+  const days = !ok ? [] : await sql`select kind, coalesce(sum(n) filter (where at > now() - interval '1 day'), 0)::int as d1, coalesce(sum(n) filter (where at > now() - interval '7 days'), 0)::int as d7 from portal.errors where at > now() - interval '7 days' group by kind`;
   let backup: Date | null = null, push: Date | null = null;
   const [t] = await sql`select to_regclass('public.teens_sync_runs') is not null as teens`;
   const [b] = t.teens ? await sql`select max(finished_at) as at from public.teens_sync_runs where status = 'ok'` : await sql`select max(finished_at) as at from public.dar_sync_runs where status = 'ok'`; backup = b.at;
   try { const [p] = await sql`select max(end_time) as at from cron.job_run_details where status = 'succeeded'`; push = p.at; } catch { /* من غير cron */ }
-  return { size: Number(d.size), rows: d.rows, codeAt: d.code_at, devices: d.devices, errors, days, backup, push };
+  const nights = await hasNightly() ? await sql`select day::text as day, n, at from portal.nightly order by day desc limit 45` : [];
+  return { log: ok, nights, size: Number(d.size), rows: d.rows, codeAt: d.code_at, devices: d.devices, errors, days, backup, push };
+}
+
+// v8.4: النسخ الليلية (setup-v84.sql). كل البيانات في صف واحد مضغوط
+let v84 = false;
+async function hasNightly() { if (v84) return true; const [x] = await sql`select to_regclass('portal.nightly') is not null as ok`; return v84 = x.ok; }
+async function nightRows(factory: ReturnType<typeof compile>, schema: string, day: string, name: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !await hasNightly()) throw new Error('النسخة دي مش موجودة');
+  const [b] = await sql`select body from portal.nightly where day = ${day}::date`; if (!b) throw new Error('النسخة دي مش موجودة');
+  const base: Record<string, [number, unknown][]> = {}; for (const [t, r, d] of JSON.parse(b.body)) (base[t] ||= []).push([r, d]);
+  return instantiate(factory, { store: makeStore(base), props: { schema } }).evalIn('(function (n) { CACHE_ = {}; return swapDeep_(exportRows_(n), codeMaps_().out); })')(name);
 }
 
 function cors(req: Request) {
@@ -119,6 +138,7 @@ Deno.serve(async (req) => {
           continue;
         }
       }
+      if (body.fn === 'exportAll' && (body.args || [])[2] && data.name) data.rows = await nightRows(c.factory, c.schema, String(body.args[2]), String(data.name));   // الصلاحية (أدمن) اتأكدت في app.call
       if (body.fn === 'sysHealth') Object.assign(data, await health());
       if (body.fn === 'clientErr') { const x = (body.args || [])[1] || {}; await logErr({ kind: 'client', fn: cut(x.fn, 60), msg: cut(x.m, 300), stack: cut(x.at, 600), page: cut(x.page, 60), ua: cut(req.headers.get('user-agent'), 180), ...whoIs(app, (body.args || [])[0]) }); }
       const ms = Date.now() - t0;

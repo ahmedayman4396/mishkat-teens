@@ -17,12 +17,23 @@ function dtf(tz) {
     hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short'
   }));
 }
-const WD = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 // أجزاء التاريخ في توقيت معين للحظة utc (ms)
-export function partsAt(ms, tz = TZ) {
+function slowParts(ms, tz) {
   const o = {};
   for (const p of dtf(tz).formatToParts(new Date(ms))) o[p.type] = p.value;
-  return { y: +o.year, m: +o.month - 1, d: +o.day, h: +o.hour, mi: +o.minute, s: +o.second, ms: ((ms % 1000) + 1000) % 1000, wd: WD[o.weekday] };
+  return { y: +o.year, m: +o.month - 1, d: +o.day, h: +o.hour, mi: +o.minute, s: +o.second };
+}
+// v8.4: فرق التوقيت بيتحسب مرة لكل ساعة ويفضل محفوظ (التوقيت الصيفي بيتغيّر على راس الساعة)، والباقي حساب عادي. كان نص وقت السيرفر رايح هنا.
+const HOUR = 36e5, offCache = {};
+function shiftMs(ms, tz) {
+  const c = offCache[tz] || (offCache[tz] = new Map()), k = Math.floor(ms / HOUR); let v = c.get(k);
+  if (v === undefined) { const t = k * HOUR, p = slowParts(t, tz); v = Date.UTC(p.y, p.m, p.d, p.h, p.mi, p.s) - t; if (c.size > 60000) c.clear(); c.set(k, v); }
+  return v;
+}
+export function partsAt(ms, tz = TZ) {
+  if (!Number.isFinite(ms)) throw new RangeError('Invalid time value');
+  const x = new Date(ms + shiftMs(ms, tz));
+  return { y: x.getUTCFullYear(), m: x.getUTCMonth(), d: x.getUTCDate(), h: x.getUTCHours(), mi: x.getUTCMinutes(), s: x.getUTCSeconds(), ms: x.getUTCMilliseconds(), wd: x.getUTCDay() };
 }
 // الفرق بالدقايق (زي getTimezoneOffset: UTC - local)
 function offsetMin(ms, tz = TZ) {
@@ -232,6 +243,7 @@ export function instantiate(factory, { store, props = {} }) {
     },
   };
   const UrlFetchApp = {
+    mem(name) { return store.rpc.portal_read({ p_tabs: [name] })[name]; },   // v8.4: التاب من الذاكرة على طول، من غير ما كل البيانات تتحول لنص وترجع مع كل طلب
     fetch(url, opts) {
       const m = String(url).match(/\/rest\/v1\/rpc\/([a-z_]+)$/);
       if (!m || !store.rpc[m[1]]) throw new Error('UrlFetchApp مش متاح: ' + url);
