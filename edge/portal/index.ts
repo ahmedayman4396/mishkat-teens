@@ -88,7 +88,7 @@ async function nightRows(factory: ReturnType<typeof compile>, schema: string, da
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !await hasNightly()) throw new Error('النسخة دي مش موجودة');
   const [b] = await sql`select body from portal.nightly where day = ${day}::date`; if (!b) throw new Error('النسخة دي مش موجودة');
   const base: Record<string, [number, unknown][]> = {}; for (const [t, r, d] of JSON.parse(b.body)) (base[t] ||= []).push([r, d]);
-  return instantiate(factory, { store: makeStore(base), props: { schema } }).evalIn('(function (n) { CACHE_ = {}; return swapDeep_(exportRows_(n), codeMaps_().out); })')(name);
+  return instantiate(factory, { store: makeStore(base), props: { schema } }).evalIn('(function (n) { CACHE_ = {}; return exportRows_(n); })')(name);
 }
 
 function cors(req: Request) {

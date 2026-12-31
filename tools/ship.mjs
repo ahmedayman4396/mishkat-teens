@@ -3,7 +3,7 @@
 //   node tools/ship.mjs live          بيعمل كل الفحوصات، ويتأكد إن اللي في next/ هو نفس اللي هينزل. بعده: git push، وبعده edge/deploy.mjs للسيرفر
 // بعد الـ push: نسخة التجربة على https://ahmedayman4396.github.io/mishkat-teens/next/training.html?as=coord&s=teens
 import fs from 'fs'; import crypto from 'crypto'; import path from 'path'; import { spawnSync } from 'child_process';
-const ROOT = new URL('..', import.meta.url).pathname, mode = process.argv[2], FILES = ['index.html', 'hr.html', 'training.html', 'help/training.js', 'present.html', 'help/present.js', 'help/tasks.mjs', 'help/teens.json', 'help/dar.json', 'help/hr.json', 'demo/engine.js', 'demo/teens.json', 'demo/dar.json', 'edge/Code.gs', 'apps-script/hr-attendance/Code.gs', 'logo-teens.svg', 'logo-dar.svg'];
+const ROOT = new URL('..', import.meta.url).pathname, mode = process.argv[2], FILES = ['index.html', 'hr.html', 'training.html', 'help/training.js', 'present.html', 'help/present.js', 'help/qr.js', 'help/tasks.mjs', 'help/teens.json', 'help/dar.json', 'help/hr.json', 'demo/engine.js', 'demo/teens.json', 'demo/dar.json', 'edge/Code.gs', 'apps-script/hr-attendance/Code.gs', 'logo-teens.svg', 'logo-dar.svg'];
 const hash = () => crypto.createHash('sha1').update(FILES.map((f) => fs.readFileSync(ROOT + f)).join('|')).digest('hex').slice(0, 12), V = ROOT + 'next/version.json';
 if (!['next', 'live'].includes(mode)) { console.log('node tools/ship.mjs next | live'); process.exit(1); }
 if (spawnSync(process.execPath, [ROOT + 'tools/check.mjs'], { stdio: 'inherit', cwd: ROOT }).status) process.exit(1);

@@ -49,7 +49,8 @@ async function bugs(subs: any[], name: string) {
 }
 
 async function run(force = false) {   // force: للتجربة بالليل
-  await sql`delete from portal.dels where at < now() - interval '2 days'`; await sql`delete from portal.errors where at < now() - interval '60 days'`;   // v8.3
+  const [has] = await sql`select to_regclass('portal.errors') is not null as ok`;   // v8.4: القاعدة لسه من غير setup-v83.sql؟ الإشعارات شغالة، وسجل الأخطاء واقف
+  if (has.ok) { await sql`delete from portal.dels where at < now() - interval '2 days'`; await sql`delete from portal.errors where at < now() - interval '60 days'`; }   // v8.3
   const h = hourCairo(Date.now()); if (!force && (h < FROM || h > TO)) return { quiet: true };
   const subs = await sql`select id, who, endpoint, p256dh, auth from portal.push_subs`; if (!subs.length) return { sent: 0 };
   const who = [...new Set(subs.map((s) => s.who as string))], due = (await app()).inner('due', who) as Record<string, { k: string; t: string; b: string; hot: number }[] | null>, name = await siteName(); let sent = 0;
@@ -59,7 +60,7 @@ async function run(force = false) {   // force: للتجربة بالليل
     let ok = false; for (const m of digest(fresh, name)) for (const s of subs.filter((x) => x.who === w)) { const st = await push(s, m); if (st >= 200 && st < 300) { ok = true; sent++; } }
     if (ok) await log(w, fresh.map((x) => x.k));   // لو ولا جهاز وصله: نجرّب الساعة الجاية
   }
-  await sql`delete from portal.push_log where at < now() - interval '90 days'`; return { sent, bugs: await bugs(subs, name) };
+  await sql`delete from portal.push_log where at < now() - interval '90 days'`; return { sent, bugs: has.ok ? await bugs(subs, name) : 0 };
 }
 
 function ip(req: Request) { const cf = req.headers.get('cf-connecting-ip'); if (cf) return cf.trim(); const x = (req.headers.get('x-forwarded-for') || '').split(',').map((v) => v.trim()).filter(Boolean); return x[x.length - 1] || ''; }

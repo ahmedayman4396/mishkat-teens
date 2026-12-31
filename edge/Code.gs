@@ -8181,10 +8181,15 @@ function leadAlerts_(u) {
 function exportTabs_() { return Object.keys(T).map(function (k) { return T[k]; }); }
 function exportRows_(name) {
   var t = exportTabs_().filter(function (x) { return x.name === name; })[0]; if (!t) throw new Error('الجدول ده مش موجود');
-  var cs = t.cols.filter(function (c) { return c[0] !== 'pin' && c[0] !== 'coachSent'; });
-  return [cs.map(function (c) { return c[1]; })].concat(rows_(t).map(function (r) { return cs.map(function (c) { var v = r[c[0]]; return v instanceof Date ? Utilities.formatDate(v, tz_(), 'yyyy-MM-dd HH:mm').replace(' 00:00', '') : v == null ? '' : v; }); }));
+  var cs = t.cols.filter(function (c) { return c[0] !== 'pin' && c[0] !== 'coachSent' && !(t === T.users && c[0] === 'code'); }), who = {}; rows_(T.users).forEach(function (u) { if (u.code) who[u.code] = u.name; });   // كود المستخدم ما بيطلعش في الملف: بيتكتب اسمه مكانه
+  return [cs.map(function (c) { return c[1]; })].concat(rows_(t).map(function (r) { return cs.map(function (c) { var v = r[c[0]]; return v instanceof Date ? Utilities.formatDate(v, tz_(), 'yyyy-MM-dd HH:mm').replace(' 00:00', '') : v == null ? '' : typeof v === 'string' ? swapText_(v, who) : v; }); }));
 }
-function exportAll(code, name, day) { needAdmin_(code); if (!norm_(name)) return { tables: exportTabs_().map(function (t) { return { name: t.name, n: rows_(t).length }; }).filter(function (x) { return x.n; }) }; return { name: name, rows: day ? [] : exportRows_(name) }; }
+// الخطط والحالات الحساسة بنفس شرط شاشاتها (دخول بحساب Google لو متفعّل): من غيره بتتشال من الملف، والشاشة بتقول
+function exportAll(code, name, day) {
+  var u = needAdmin_(code), hid = {}; KIND_ORDER.forEach(function (k) { if (KINDS[k].sensitive && !googleOk_(u)) hid[KINDS[k].tab] = KINDS[k].title; });
+  if (!norm_(name)) return { tables: exportTabs_().map(function (t) { return { name: t.name, n: rows_(t).length }; }).filter(function (x) { return x.n && !hid[x.name]; }), hidden: Object.keys(hid).map(function (k) { return hid[k]; }) };
+  if (hid[name]) throw new Error(GOOGLE_REQUIRED); return { name: name, rows: day ? [] : exportRows_(name) };
+}
 API_FUNCS.exportAll = exportAll;
 
 // ======================================================================
