@@ -723,7 +723,7 @@ function cancelledSet_(term, clsName) {
   return set;
 }
 function classLogRows_(term, clsName) {
-  return by_(T.classLog, 'term', 'cls', term.code, clsName).slice();
+  return term ? by_(T.classLog, 'term', 'cls', term.code, clsName).slice() : [];   // برنامج من غير ولا ترم
 }
 // v7.4: الحلقة فيها أطفال متسجلين؟ من غيرهم (مجموعة اتفتحت للترم الجاي، أو أطفالها اتنقلوا كلهم) الحلقة ما بتتحسبش ناقصة على حد
 function hasKids_(term, clsName, n) {
@@ -7612,11 +7612,11 @@ function dueWord_(d) { var n = Math.round((startOfDay_(d) - today_()) / 864e5); 
 function coachAlerts_(u, next) {
   var out = [], now = new Date(), nowD = today_(), H = Number(cfg_('notifyHour')) || 11, live = liveTerms_(), seen = {}, mine = [];
   var addC = function (c) { if (c && !seen[c.name] && clsShown_(c)) { seen[c.name] = true; mine.push(c); } };
-  rows_(T.classes).forEach(function (c) { if (isClassCoach_(u, c)) addC(c); });
+  rows_(T.classes).forEach(function (c) { if (isClassCoach_(u, c) && currentTerm_(c.program)) addC(c); });
   var own = mine.slice(), subs = mySubs_(u), joins = myExtra(u.code_ || '') .joins;
   subs.forEach(function (s) { addC(classByName_(s.name)); }); joins.forEach(function (j) { addC(classByName_(j.cls)); });
   // 1) بديل أو أطفال من مجموعة تانية
-  subs.forEach(function (s) { var c = classByName_(s.name), term = currentTerm_(c.program), d = schedDate_(term, c, s.session); if (d && startOfDay_(d) < nowD) return;
+  subs.forEach(function (s) { var c = classByName_(s.name), term = currentTerm_(c.program); if (!term) return; var d = schedDate_(term, c, s.session); if (d && startOfDay_(d) < nowD) return;
     out.push({ key: 'sub|' + s.name + '|' + s.session, hot: true, icon: '🔁', title: 'إنت بديل ' + (d ? dueWord_(d) : 'في حلقة'), text: s.name + ' • حلقة ' + sLab_(term, s.session) + (norm_(c.slot) ? ' • ' + norm_(c.slot) : '') + (s.reason ? ' • ' + s.reason : ''),
                go: { v: 'session', cls: s.name, n: s.session, sub: 1 }, push: [{ s: 'a', at: 0 }].concat(d ? [{ s: 'b', at: atHour_(d, 10) }] : []), pt: s.name + ' • حلقة ' + sLab_(term, s.session), d: d ? d.getTime() : 0 }); });
   joins.forEach(function (j) { out.push({ key: 'join|' + j.cls + '|' + j.session + '|' + j.into, hot: true, icon: '🤝', title: 'معاك أطفال من مجموعة تانية', text: j.cls + ' • حلقة ' + j.lab + ' • مع مجموعتك ' + j.into, go: { v: 'coach' }, push: [{ s: 'a', at: 0 }] }); });
@@ -7690,7 +7690,8 @@ function pushWho_(code) { return need_(code).code; }
 function pushDue_(codes) {
   var now = Date.now(), out = {}, by = {}; rows_(T.users).forEach(function (r) { by[norm_(r.code)] = r; });
   codes.forEach(function (c) { var r = by[c], l = []; if (!r || r.active === 'لا') { out[c] = null; return; }   // حساب اتقفل: الاشتراك يتمسح
-    myAlerts(loginKey_(r)).list.forEach(function (x) { x.push.forEach(function (p) { if (p.at > now || p.at && now - p.at > 20 * 36e5) return; l.push({ k: x.key + '#' + p.s, t: x.icon + ' ' + x.title, b: x.pt || x.text, hot: x.hot ? 1 : 0 }); }); });
+    var al; try { al = myAlerts(loginKey_(r)).list; } catch (e) { out['!'] = String(e && e.message || e); out[c] = l; return; }   // عطل في حساب واحد ما يوقفش إشعارات الباقي ('!' بتتسجل في الأخطاء)
+    al.forEach(function (x) { x.push.forEach(function (p) { if (p.at > now || p.at && now - p.at > 20 * 36e5) return; l.push({ k: x.key + '#' + p.s, t: x.icon + ' ' + x.title, b: x.pt || x.text, hot: x.hot ? 1 : 0 }); }); });
     out[c] = l; });
   return out;
 }

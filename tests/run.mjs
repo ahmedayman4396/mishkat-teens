@@ -263,4 +263,12 @@ for (const [who, fn, ...a] of [['coach', 'saveSession', A.name, 13, {}, false], 
   is('التسكين بيقفل الطلب وبيكتب مستوى القرآن', go(b, NOW, 'desk', 'deskEnroll', kid, T2, tr.cls, 1).status === 'ok' && !go(b, NOW, 'desk', 'leadList', T2).list.length && b['تسجيل_الترم'].slice(-1)[0][1].quran === pl.ask[0].levels[0]); is('الطلب بيتقفل بسبب', (() => { const k2 = go(b, NOW, 'desk', 'deskSaveStudent', { name: 'ليان سامح عوني', birth: '2013-05-05', gender: 'بنت', branch: 'OCT', force: true }).code; go(b, NOW, 'desk', 'leadSave', k2, T2, { wait: 1 }); const id = go(b, NOW, 'desk', 'leadList', T2).list[0].id; return !!go(b, NOW, 'desk', 'leadClose', id, '').ERR && go(b, NOW, 'desk', 'leadClose', id, 'سافروا').status === 'ok' && !go(b, NOW, 'desk', 'leadList', T2).list.length; })());
   is('مفيش خانة تليفون في قبل التسجيل', !Object.keys(b['قبل_التسجيل'][0][1]).some((k) => /phone|mob|tel/i.test(k)) && !/تليفون|موبايل/.test(Object.keys(lg0).join())); }
 
+// 19) برنامج من غير ولا ترم: التنبيهات شغالة للكل، وعطل في حساب واحد ما يوقفش إشعارات الباقي
+for (const nm of ['helpTeens', 'helpDar']) { const w = (await import('./world-help.mjs'))[nm](app);
+  for (const e of w.b['المستخدمين']) { if (e[1].active === 'لا') continue; const r = JSON.stringify(call(app, w.b, 'myAlerts', [String(e[1].pin || e[1].code)], Date.parse(w.now)).d || {}); is(`${nm}: تنبيهات ${e[1].name}`, /"list":/.test(r), r.slice(0, 120)); }
+  const none = copy(w.b); none['الترمات'] = []; for (const e of none['المستخدمين']) { if (e[1].active === 'لا') continue; const r = JSON.stringify(call(app, none, 'myAlerts', [String(e[1].pin || e[1].code)], Date.parse(w.now)).d || {}); is(`${nm}: من غير ولا ترم، تنبيهات ${e[1].name}`, /"list":/.test(r), r.slice(0, 120)); } }
+
+{ const w = (await import('./world-help.mjs')).helpTeens(app), rt = await import('./runtime.mjs'), a = rt.instantiate(app.fac, { store: rt.makeStore(w.b), props: { schema: app.schema } }), us = w.b['المستخدمين'].filter((e) => e[1].active !== 'لا').map((e) => String(e[1].code));
+  const r = a.evalIn('(function (cs) { var o = myAlerts, n = 0; myAlerts = function (k) { if (!n++) throw new Error("عطل تجربة"); return o(k); }; try { return pushDue_(cs); } finally { myAlerts = o; } })')(us);
+  is('عطل في حساب واحد: الباقي بيوصلهم والعطل بيتسجل', r['!'] === 'عطل تجربة' && us.every((c) => Array.isArray(r[c])) && !r[us[0]].length, r['!']); }
 console.log(bad.length ? `❌ ${bad.length} فشل و${ok} نجح\n` + bad.map((x) => '  - ' + x).join('\n') : `✅ ${ok} اختبار نجحوا`); process.exit(bad.length ? 1 : 0);

@@ -54,6 +54,7 @@ async function run(force = false) {   // force: للتجربة بالليل
   const h = hourCairo(Date.now()); if (!force && (h < FROM || h > TO)) return { quiet: true };
   const subs = await sql`select id, who, endpoint, p256dh, auth from portal.push_subs`; if (!subs.length) return { sent: 0 };
   const who = [...new Set(subs.map((s) => s.who as string))], due = (await app()).inner('due', who) as Record<string, { k: string; t: string; b: string; hot: number }[] | null>, name = await siteName(); let sent = 0;
+  const bad = (due as Record<string, unknown>)['!']; if (bad && has.ok) await sql`select portal.log_error(${sql.json({ kind: 'crash', fn: 'notify', msg: String(bad) } as never)})`;   // حساب واحد فيه عطل: الباقي وصلهم، والعطل اتسجل
   for (const w of who) {
     const l = due[w]; if (l === null) { await sql`delete from portal.push_subs where who = ${w}`; continue; } if (!l.length) continue;
     const old = new Set((await sql`select k from portal.push_log where who = ${w} and k = any(${l.map((x) => x.k)})`).map((r) => r.k)), fresh = l.filter((x) => !old.has(x.k)); if (!fresh.length) continue;
