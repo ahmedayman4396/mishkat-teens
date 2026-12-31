@@ -6,6 +6,7 @@
 <link rel="icon" href="logo-teens.svg" type="image/svg+xml">
 <title>دار مشكاة — نظام المتابعة</title>
 <meta name="theme-color" content="#007baf">
+<link rel="manifest" id="mnf" href="app-teens.webmanifest"><link rel="apple-touch-icon" id="ati" href="icon-teens-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مشكاة">
 <style>
 :root{--c:#007baf;--cd:#005f87;--g:#b4d437;--gd:#9cb82e;--bg:#f4f7f6;--t:#333;--m:#777;--ln:#e6eaee;
 --l1:#e74c3c;--l2:#f0932b;--l3:#f1c40f;--l4:#3498db;--l5:#27ae60;--no:#95a5a6;--ok:#1e8449;--warn:#a04000;--bad:#c0392b}
@@ -34,7 +35,7 @@ textarea{min-height:60px;resize:vertical}input:focus,select:focus,textarea:focus
 .top>div:first-child{flex:1 1 230px;min-width:0}
 .top>div:first-child>div{min-width:0;flex:1 1 auto}
 .top h2,.top .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top>div:last-child{flex:0 0 auto;margin-inline-start:auto;display:flex;align-items:center;gap:6px}
+.top>div:last-child{flex:0 1 auto;margin-inline-start:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px}
 .brand{flex:0 0 auto}
 @media (max-width:420px){.top h2{font-size:17px}.brand{padding:3px 6px}.brand img{height:24px}}
 .tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;background:#fff;padding:6px;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.06);margin-bottom:12px}
@@ -107,6 +108,10 @@ input.bad{border-color:var(--bad)!important;background:#fdecea!important}
 @media print{.top,.tabs,.back,button,input[type=month]{display:none!important}body{background:#fff}.panel{box-shadow:none;border:1px solid #ddd}}
 #swr-bar{position:fixed;top:8px;left:50%;transform:translate(-50%,-60px);z-index:60;background:var(--c,#007baf);color:#fff;border-radius:20px;padding:6px 16px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.18);transition:transform .25s;pointer-events:none}
 #swr-bar.show{transform:translate(-50%,0)}#swr-bar.fresh{pointer-events:auto;cursor:pointer;background:#2e7d32}
+#bel{position:relative}#bel b{position:absolute;top:-7px;inset-inline-start:-7px;background:#c0392b;color:#fff;border-radius:11px;min-width:20px;height:20px;line-height:20px;font-size:12px;padding:0 5px;box-shadow:0 0 0 2px var(--c)}#bel b.soft{background:#e67e22}
+.al{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--ln);align-items:flex-start}.al:last-child{border-bottom:none}.al .ic{font-size:21px;line-height:1.3;flex:0 0 auto}.al .tx{flex:1;min-width:0;font-size:15px;line-height:1.6}.al .tx small{display:block;color:var(--m);font-size:13px}.al .bt{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.al.hot .tx b{color:var(--bad)}.al.mini{padding:8px 0}.al.mini .tx{display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:center;line-height:1.5}.al.mini .tx small{grid-column:1}.al.mini .bt{grid-column:2;grid-row:1/3;margin:0;flex-direction:column;gap:2px}.al.done{opacity:.65}
+.tkc{border:1px solid var(--ln);border-radius:12px;padding:10px 11px;margin:8px 0}.tkc b small,.tkr small{color:var(--m);font-weight:normal;font-size:12.5px}.tkr{padding:8px 0;border-top:1px dashed var(--ln);font-size:14.5px;margin-top:8px}.tkr small{display:block}.tko{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.tko button{border:1.5px solid var(--ln);background:#fff;border-radius:10px;padding:8px 2px;font-family:inherit;font-size:13.5px;color:var(--t);cursor:pointer}.tko .sg{border:2px dashed var(--ok)}.tko .l.sg{border-color:#e67e22}.tko .y.on{background:var(--ok);border-color:var(--ok);color:#fff}.tko .l.on{background:#e67e22;border-color:#e67e22;color:#fff}.tko .n.on{background:var(--bad);border-color:var(--bad);color:#fff}#tk-old summary{cursor:pointer;color:var(--c);font-weight:600;padding:8px 0}@media(min-width:600px){.tkr{display:flex;justify-content:space-between;align-items:center;gap:12px}.tko{margin:0;flex:0 0 330px}}
+.stp{margin:8px 0 0;padding-inline-start:22px;font-size:14.5px;line-height:1.9}
 </style>
 </head>
 <body>
@@ -123,7 +128,7 @@ input.bad{border-color:var(--bad)!important;background:#fdecea!important}
   </div>
   <div class="hidden" id="v-app">
     <div class="top"><div style="display:flex;align-items:center;gap:10px"><span class="brand" id="brand"></span><div><h2 id="hello"></h2><div class="s" id="hello-s"></div></div></div>
-      <div><a class="hidden" id="site-sw" style="font-size:13px;margin-inline-end:6px;text-decoration:none;border:1px solid #cfd8dc;border-radius:16px;padding:4px 10px;color:inherit"></a><button type="button" id="hlp" style="background:var(--g);color:#23420a;font-weight:bold">❓ إزاي؟</button> <button type="button" id="snd" title="الأصوات">🔊</button> <button type="button" id="out">خروج</button></div></div>
+      <div><a class="hidden" id="site-sw" style="font-size:13px;margin-inline-end:6px;text-decoration:none;border:1px solid #cfd8dc;border-radius:16px;padding:4px 10px;color:inherit"></a><button type="button" id="bel" class="hidden" title="الإشعارات">🔔</button> <button type="button" id="hlp" style="background:var(--g);color:#23420a;font-weight:bold">❓ إزاي؟</button> <button type="button" id="snd" title="الأصوات">🔊</button> <button type="button" id="out">خروج</button></div></div>
     <div class="tabs" id="tabs"></div>
     <div id="term-bar"></div>
     <div id="abs-bar"></div>
@@ -132,6 +137,12 @@ input.bad{border-color:var(--bad)!important;background:#fdecea!important}
 </div>
 <div class="toast" id="toast"></div>
 <script>
+// v8.0: نسخة التدريب (training.html): بيانات وهمية جوه المتصفح. لا بتكلم السيرفر، ولا بتقرا أو بتكتب حاجة محفوظة على الجهاز
+var DEMO = /[?&]demo=1(&|$)/.test(location.search);
+if (DEMO) { if (window.parent === window) location.replace('training.html');
+  Date = (function (D) { function F() { var a = arguments, n = parent.mkNow ? parent.mkNow() : D.now(); return !(this instanceof F) ? new D(n).toString() : a.length ? new (Function.prototype.bind.apply(D, [null].concat([].slice.call(a))))() : new D(n); } F.prototype = D.prototype; F.now = function () { return parent.mkNow ? parent.mkNow() : D.now(); }; F.parse = D.parse; F.UTC = D.UTC; return F; })(Date);   // ساعة التدريب
+  (function () { var m = {}, d = function (k, f) { Object.defineProperty(m, k, { value: f }); }; d('getItem', function (k) { return Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null; }); d('setItem', function (k, v) { m[k] = String(v); }); d('removeItem', function (k) { delete m[k]; });
+    Object.defineProperty(window, 'localStorage', { value: m, configurable: true }); })(); }
 // v5.50: نسختين منفصلتين، كل واحدة بسيرفرها وبياناتها. ?site=dar = دار مشكاة (والأونلاين فرع جواها)
 var SITES = {
   teens: { api: 'https://bggmcvxhcnmyubqhgoqj.supabase.co/functions/v1/portal', name: 'مشكاة Teens', url: './' },
@@ -145,6 +156,7 @@ var OTHER = { teens: 'dar', dar: 'teens' }[SITE];
 var API_URL = SITES[SITE].api;
 // v7.6: السيرفر القديم على جوجل (?api=gas) اتقفل
 try { localStorage.removeItem('mk_api_' + SITE); } catch (e) {}
+if (SITE === 'dar') { document.getElementById('mnf').href = 'app-dar.webmanifest'; document.getElementById('ati').href = 'icon-dar-180.png'; }
 var LOGOS = { teens: 'logo-teens.svg', dar: 'logo-dar.svg' };
 var ME = null, VIEW = '', ST = {};
 var VIEWS = { hours: '🧮 الحلقات والساعات', coach: '📋 مجموعاتي', follow: '📊 المتابعة', asmt: '📝 التقييمات', meet: '👤 المربين', complaints: '📞 الشكاوى', qplans: '📗 خطط القرآن', cert: '📜 الشهادات', quran: '📖 القرآن', acad: '🎓 الأكاديمي', quality: '✅ الجودة', board: '📈 تقدّم الأطفال', desk: '🛎️ التسجيل والمجموعات', admin: '⚙️ الأدمن' };
@@ -190,7 +202,7 @@ document.addEventListener('click', function (e) { if (e.target.closest('[data-go
 // النسخة دي بتتمسح عند الخروج، وبعد 12 ساعة، وبعد أي حفظ/تعديل (علشان ما تشوفش حاجة قديمة بعد ما عدّلت).
 var SWR = { login: 1, followDashboard: 1, asmtHome: 1, certClasses: 1, quranHome: 1, progress: 1, coordBoard: 1, qualityBoard: 1, casesHome: 1, meetHome: 1, myTodo: 1, followClass: 1, myWarns: 1, myMeetings: 1, myQuranEvals: 1, classSubs: 1, classWarns: 1 };
 var SWR_TTL = 12 * 3600 * 1000, SWR_PFX = SITE === 'dar' ? 'mkd_c|' : SITE === 'online' ? 'mko_c|' : 'mk_c|', NAV = 0, TIMES = {};
-var WRITE_RE = /^(desk(Save|Enroll|Fee|Pay|Class)|slot(Save|Open|Reject|Cancel)|class(Assign|Drop)|carrySave|mergeStudents|apolDetails|subEvalSave|cfgSave|coachSurveySave|parentSurveySave|save|set|add|cancel|correct|ack|assign|move|rename|request|update|adminSave|adminSet|adminDrop|asmtSave|asmtScore|asmtSetStatus|caseSave|caseFollow|caseClose|caseMgmt|certDateSave|certTplSave|certValsSave|certDesignSave|meetSave|qformSave|qualityNote|parentEmailsBulk|followSetTask|asmtMinZero|correctEval|split(Save|Cancel)|session(Delete|Restore)|kpi(Weights|ItemSave|Mark)|holiday(Save|Undo))/;
+var WRITE_RE = /^(desk(Save|Enroll|Fee|Pay|Class)|slot(Save|Open|Reject|Cancel)|class(Assign|Drop)|carrySave|mergeStudents|apolDetails|subEvalSave|cfgSave|coachSurveySave|parentSurveySave|save|set|add|cancel|correct|ack|assign|move|rename|request|update|adminSave|adminSet|adminDrop|asmtSave|asmtScore|asmtSetStatus|caseSave|caseFollow|caseClose|caseMgmt|certDateSave|certTplSave|certValsSave|certDesignSave|meetSave|qformSave|qualityNote|parentEmailsBulk|followSetTask|asmtMinZero|correctEval|split(Save|Cancel)|session(Delete|Restore)|kpi(Weights|ItemSave|Mark)|holiday(Save|Undo)|taskSent)/;
 document.addEventListener('input', function () { NAV++; }, true);
 document.addEventListener('click', function (e) { if (!e.target.closest('#swr-bar')) NAV++; }, true);
 function swrKey(fn, args) { return SWR_PFX + fn + '|' + JSON.stringify(args); }
@@ -234,8 +246,7 @@ function call(fn, args, ok, fail) {
   }
   var t0 = Date.now(), key = SWR[fn] ? swrKey(fn, args) : null, hit = key && swrGet(key), nav = -1, live = false;
   if (hit) { try { ok(hit.d); } catch (e) {} nav = NAV; swrBar(true); }
-  fetch(API_URL, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args, tok: TOK }) })
-    .then(function (r) { return r.json(); })
+  (DEMO ? parent.mkDemo(SITE, fn, args) : fetch(API_URL, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args, tok: TOK }) }).then(function (r) { return r.json(); }))
     .then(function (r) {
       live = true; timeOf(fn, Date.now() - t0, r.ms);
       if (hit) swrBar(false);
@@ -282,6 +293,7 @@ function helpOpen() {
 function helpClose() { var f = $('help-f'); if (f) { f.remove(); document.documentElement.style.overflow = ''; } }
 window.addEventListener('popstate', function () { if (!(history.state && history.state.mkHelp)) helpClose(); });
 window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.mkHelp === 'close' && $('help-f')) { helpClose(); history.go(-(Number(e.data.d) || 0) - 1); } });
+if (DEMO) window.addEventListener('load', function () { parent.mkReady(window); });
 $('hlp').addEventListener('click', helpOpen); $('hlp0').addEventListener('click', helpOpen);
 
 // ---------- هوية القسم ----------
@@ -315,7 +327,7 @@ function login(silent) {
   call('login', [code], function (r) {
     busy(b);
     if (!r.success) { if (ME) logout(); store('mk_code', null); msg.textContent = r.message; msg.classList.add('show'); Sound.play('err'); return; }
-    ME = r; ME.code = code; store('mk_code', code); Sound.play('ok'); absLoad();
+    ME = r; ME.code = code; store('mk_code', code); Sound.play('ok'); absLoad(); alLoad(true);
     $('hello').textContent = 'أهلاً، ' + r.name;
     $('v-login').classList.add('hidden'); $('v-app').classList.remove('hidden');
     $('tabs').innerHTML = r.views.map(function (v) { return '<button type="button" data-v="' + v + '">' + VIEWS[v] + '</button>'; }).join('');
@@ -324,12 +336,14 @@ function login(silent) {
     var sw = $('site-sw'); if (sw) sw.classList.toggle('hidden', (r.roles || []).indexOf('أدمن') === -1);   // v5.50: الأدمن يتنقل بين تينز ودار
     if (!r.views.length) { main('<div class="panel empty">حسابك ملوش صلاحيات لسه — كلّم الأدمن.</div>'); return; }
     go(r.views[0]);
+    if (/[?&]go=alerts(&|$)/.test(location.search) && !LINKED) { LINKED = true; alertsView(); }   // v8.0: جاي من إشعار على الموبايل
   }, function (e) { busy(b); msg.textContent = e.message; msg.classList.add('show'); Sound.play('err'); });
 }
-function logout() { ME = null; TV = null; $('term-bar').innerHTML = ''; $('abs-bar').innerHTML = ''; swrClear(); store('mk_code', null); TOK = ''; store('mk_tok', null); $('code').value = ''; $('v-app').classList.add('hidden'); $('v-login').classList.remove('hidden'); }
+function logout() { ME = null; TV = null; $('bel').classList.add('hidden'); $('term-bar').innerHTML = ''; $('abs-bar').innerHTML = ''; swrClear(); store('mk_code', null); TOK = ''; store('mk_tok', null); $('code').value = ''; $('v-app').classList.add('hidden'); $('v-login').classList.remove('hidden'); }
 function go(v) {
   VIEW = HPAGE = v; if (TV && !TV_TABS[v]) TV = null; termBar();
   [].forEach.call($('tabs').children, function (b) { b.classList.toggle('on', b.dataset.v === v); });
+  alLoad();
   if (v === 'coach') { coachHome(); absLoad(); } else if (v === 'hours') { ST.sesBack = null; sessionsView(); } else if (v === 'follow') followHome(0); else if (v === 'admin') adminHome();
   else if (v === 'quran') quranHome(); else if (v === 'acad') { ST.caseBack = acadHome; acadHome(); } else if (v === 'quality') qualityHome(); else if (v === 'board') boardHome(); else if (v === 'asmt') asmtHome(); else if (v === 'meet') meetHome(); else if (v === 'cert') certHome(); else if (v === 'desk') deskHome();
   else if (v === 'complaints') caseListView('complaint', 'open', function () { go('complaints'); }); else if (v === 'qplans') caseListView('quran', 'open', function () { go('qplans'); });
@@ -371,7 +385,7 @@ function coachHome() {
   var card = function (c) {
     return '<div class="cls ok" data-cls="' + esc(c.name) + '"><h4>' + esc(c.name) + '</h4><div class="m">' + [String(c.soon || c.term || '').indexOf(c.program) === 0 ? '' : esc(c.program), esc(c.level || ''), (c.mates || []).length ? '👥 معاك: <b>' + esc(c.mates.join('، ')) + '</b>' : '',
       c.past ? '🔒 ' + esc(c.past) : c.soon ? '<span class="pill c">' + esc(c.soon) + '</span>' : c.hasTerm ? esc(c.term) : '<span class="pill wait">مفيش ترم حالي</span>'].filter(Boolean).join(' • ') + '</div></div>'; };
-  main((shut ? '' : drBox()) + '<div id="extra">' + extraHTML() + '</div><div class="panel"><h3>📋 مجموعاتي' + (shut && !TV && nx ? ' في «' + esc(nx.name) + '»' : '') + '</h3>' +
+  main((shut ? '' : drBox()) + '<div id="al-box">' + alBox() + '</div><div id="extra">' + extraHTML() + '</div><div class="panel"><h3>📋 مجموعاتي' + (shut && !TV && nx ? ' في «' + esc(nx.name) + '»' : '') + '</h3>' +
     (now.length ? now.map(card).join('') : '<div class="empty">' + (old.length || !TV && ME.term && (ME.term.old || []).some(function (x) { return (x.mine || []).length; }) ? 'لسه مفيش مجموعات ليك في ' + (ME.term && ME.term.now ? '«' + esc(ME.term.now) + '»' : 'الترم الجديد') + '. المنسق بيحددها.' : 'مفيش مجموعات مسجلة باسمك.') + '</div>') +
     (TV ? '' : (ME.weakReport ? '<button class="btn sec" type="button" id="weak-btn">📉 تقرير الضعاف (أسبوع 3) والمتابعة</button> ' : '') +
     (shut ? '' : '<button class="btn sec" type="button" id="sub-btn">🔁 أنا مربي بديل النهارده</button> ') + '<button class="btn sec" type="button" id="myq-btn">🕌 تقييماتي من قسم القرآن</button> <button class="btn sec" type="button" id="mym-btn">🗓️ حضوري في الاجتماعات</button> <button class="btn ' + (ME.myWarns ? '' : 'sec') + '" type="button" id="myw-btn">⚠️ التنبيهات' + (ME.myWarns ? ' (' + ME.myWarns + ' جديد)' : '') + '</button>') + '</div>' +
@@ -379,6 +393,7 @@ function coachHome() {
   loadTodo();
   call('myExtra', [ME.code], function (x) { ME.subs = x.subs; ME.joins = x.joins; if ($('extra')) $('extra').innerHTML = extraHTML(); }, function () {});   // v7.1
   $('main').onclick = function (e) {
+    if (alClick(e)) return;   // v8.0
     var dr = e.target.closest('[data-dro]'); if (dr) { Sound.play('tap'); drOpen(drs[Number(dr.dataset.dro)]); return; }   // v7.3
     var c = e.target.closest('[data-cls]'); if (c) { Sound.play('tap'); openSession(c.dataset.cls, c.dataset.n ? Number(c.dataset.n) : null, c.dataset.sub === '1'); return; }
     if (e.target.id === 'myq-btn') { myQuranEvals(); return; }
@@ -670,13 +685,15 @@ function updateStudent(code) {
 }
 
 function guestBox() {
-  $('guest-box').innerHTML = '<div class="f" style="margin-top:10px"><input type="text" id="gq" placeholder="اكتب اسم الطالب واضغط برّه الخانة"></div><div id="gres"></div>';
+  $('guest-box').innerHTML = '<div class="f" style="margin-top:10px"><input type="text" id="gq" placeholder="اكتب اسم الطالب"></div><div id="gres"></div>';
+  var gt; $('gq').oninput = function () { clearTimeout(gt); var v = this.value; gt = setTimeout(function () { findGuest(v); }, 450); };   // v8.0: بيدوّر وإنت بتكتب
   $('gq').focus();
 }
 function findGuest(q) {
-  if (q.trim().length < 2) return;
+  if (q.trim().length < 2 || !$('gres') || findGuest.q === q && $('gres').innerHTML) return; findGuest.q = q;
   $('gres').innerHTML = '<div class="loading">بدوّر…</div>';
   call('findStudents', [ME.code, q, ST.s.cls], function (list) {
+    if (findGuest.q !== q || !$('gres')) return;
     list = list.filter(function (s) { return !ST.rows[s.code] && !ST.guests.some(function (g) { return g.code === s.code; }); });
     $('gres').innerHTML = list.length ? list.map(function (s) { return '<div class="ur"><span>' + esc(s.name) + ' <small style="color:var(--m)">' + esc(s.cls) + '</small></span><button class="btn sm" type="button" data-act="addguest" data-code="' + esc(s.code) + '" data-name="' + esc(s.name) + '" data-cls="' + esc(s.cls) + '" data-age="' + esc(s.age || '') + '" data-band="' + esc(s.band || '') + '">إضافة</button></div>'; }).join('') : '<div class="empty">مفيش نتايج</div>';
   });
@@ -815,6 +832,88 @@ function sessHistory() {
 }
 
 // ======================================================================
+//   v8.0: 🔔 الإشعارات — المربي والمنسق. الجرس فوق، وكارت في «مجموعاتي»، وعلى الموبايل لو فعّلها
+// ======================================================================
+var LINKED = false, AL_AT = 0;
+function alLoad(force) {
+  if (!ME || TV || !force && Date.now() - AL_AT < 60000) return; AL_AT = Date.now(); var me = ME;
+  call('myAlerts', [ME.code], function (d) { if (ME !== me) return; ME.al = d; alBadge(); if ($('al-box')) $('al-box').innerHTML = alBox(); }, function () {});
+}
+function alBadge() {
+  var b = $('bel'), l = (ME && ME.al || {}).list || [], hot = l.filter(function (x) { return x.hot; }).length; b.classList.toggle('hidden', !(ME && ME.al && ME.al.on));
+  b.innerHTML = '🔔' + (l.length ? '<b' + (hot ? '' : ' class="soft"') + '>' + (hot || l.length) + '</b>' : ''); b.title = 'الإشعارات' + (l.length ? ' (' + l.length + ')' : '');
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden) alLoad(); });
+function alRow(x, i, mini) {
+  return '<div class="al' + (mini ? ' mini' : '') + (x.hot ? ' hot' : '') + (x.done ? ' done' : '') + '"><span class="ic">' + x.icon + '</span><div class="tx"><b>' + esc(x.title) + '</b><small>' + esc(x.text) + '</small><div class="bt">' +
+    (x.done ? '<span class="pill ok">✅ اتسجل إنك بعتها</span><button class="btn ghost" type="button" data-al="undo" data-i="' + i + '">↩️ تراجع</button>'
+      : x.act ? '<button class="btn sm" type="button" data-al="sent" data-i="' + i + '">✅ بعتها</button>' + (x.tk === 'familyAsk' && !mini ? '<button class="btn sm sec" type="button" data-al="msg" data-i="' + i + '">📋 انسخ رسالة للأهالي</button>' : '')
+      : '<button class="btn sm sec" type="button" data-al="go" data-i="' + i + '">افتح ←</button>') + '</div></div></div>';
+}
+// كارت المربي في أول صفحته: من غير الغياب (ليه شريط أحمر) والبديل والانضمام (ليهم كارت)
+function alBox() {
+  var l = (ME.al || {}).list || [], top = []; if (TV || termShut()) return ''; l.forEach(function (x, i) { if (/^(log|task|asmt|exam|warn|weak)\|/.test(x.key) && top.length < 4) top.push(alRow(x, i, true)); });
+  return top.length ? '<div class="panel" style="border:2px solid var(--g)"><h3>🔔 مطلوب منك دلوقتي</h3>' + top.join('') + (l.length > top.length ? '<button class="btn ghost" type="button" data-al="all">كل الإشعارات (' + l.length + ')</button>' : '') + '</div>' : '';
+}
+function askMsg(cls) { return 'السلام عليكم ورحمة الله وبركاته 🌿\nأهالينا الكرام في «' + cls + '»،\nتذكير بتسجيل تسميع أطفالنا للجزء المطلوب هذا الأسبوع وإرساله هنا.\nتسجيل قصير بصوت الطفل يكفي، وأي صعوبة تقابلكم اكتبوا لي.\nجزاكم الله خيرًا 🤍'; }
+function alClick(e, back) {
+  var b = e.target.closest('[data-al]'); if (!b) return false; var k = b.dataset.al, x = ((ME.al || {}).list || [])[Number(b.dataset.i)], redraw = function () { if (back) alDraw(); else $('al-box').innerHTML = alBox(); alBadge(); }; Sound.play('tap');
+  if (k === 'all') { alertsView(); return true; } if (!x) return true;
+  if (k === 'go') alGo(x.go);
+  if (k === 'msg') { var t = askMsg(x.act.cls); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('اتنسخت ✅ الزقها في جروب الأهالي'); }, function () { prompt('انسخ الرسالة:', t); }); }
+  if (k === 'sent' || k === 'undo') { busy(b, '⏳'); call('taskSent', [ME.code, x.act.cls, x.act.n, x.act.k, k === 'undo'], function () { x.done = k === 'sent'; Sound.play('ok'); toast(x.done ? 'تمام ✅ ظهرت عند المنسق' : 'رجعت زي ما كانت'); redraw(); }, function (er) { busy(b); failed(er); }); }
+  return true;
+}
+function alGo(g) {
+  var has = function (v) { return (ME.views || []).indexOf(v) !== -1; };
+  if (g.v === 'session') openSession(g.cls, g.n || null, !!g.sub); else if (g.v === 'class') followClass(g.cls); else if (g.v === 'abs') absCoachView(); else if (g.v === 'weak') caseListView('weak', 'open', coachHome);
+  else if (g.v === 'warn') { go('coach'); myWarnsView(); setTimeout(function () { if ($('sub-list')) $('sub-list').scrollIntoView({ block: 'center' }); }, 700); } else go(has(g.v) ? g.v : ME.views[0]);
+}
+function alertsView() {
+  HPAGE = 'alerts'; loading(); alLoadNow(function () { alDraw(); pushState(); });
+}
+function alLoadNow(cb) { AL_AT = Date.now(); call('myAlerts', [ME.code], function (d) { ME.al = d; alBadge(); cb(); }, function (e) { failed(e); go(ME.views[0]); }); }
+function alDraw() {
+  var d = ME.al, hot = [], soft = []; d.list.forEach(function (x, i) { (x.hot ? hot : soft).push(alRow(x, i)); }); var y = window.scrollY, keep = $('push-card') ? $('push-card').innerHTML : '';
+  $('main').innerHTML = '<button class="back" type="button" data-alb="1">→ رجوع</button><div class="panel"><h3>🔔 الإشعارات</h3>' + (d.list.length ? (hot.length ? '<div class="lb" style="color:var(--bad)">مهم دلوقتي</div>' + hot.join('') : '') + (soft.length ? '<div class="lb" style="margin-top:' + (hot.length ? 14 : 0) + 'px">تذكير</div>' + soft.join('') : '') : '<div class="empty">مفيش حاجة مستنياك 👏</div>') + '</div>' +
+    (d.next.length ? '<div class="panel"><h3>📅 الجاي</h3>' + d.next.map(function (n) { return '<div class="al"><span class="ic">' + n.icon + '</span><div class="tx">' + esc(n.title) + ': <b>' + esc(n.when) + '</b><small>' + esc(n.text) + '</small></div></div>'; }).join('') + '</div>' : '') + '<div class="panel" id="push-card">' + (keep || '<h3>📱 على الموبايل</h3><div class="sub" style="margin:0">⏳</div>') + '</div>';
+  window.scrollTo(0, keep ? y : 0);
+  $('main').onclick = function (e) { if (e.target.closest('[data-alb]')) { AL_AT = 0; go(VIEW || ME.views[0]); return; } var p = e.target.closest('[data-push]'); if (p) { pushDo(p); return; } alClick(e, true); };
+}
+$('bel').addEventListener('click', function () { Sound.play('tap'); alertsView(); });
+if (navigator.serviceWorker && !DEMO) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.mkGo === 'alerts' && ME) alertsView(); });   // داس على إشعار والسيستم مفتوح
+
+// ---------- إشعارات الموبايل (Web Push). كل سيستم ليه اشتراكه، والسيرفر = دالة notify ----------
+var PUSH_API = API_URL.replace(/portal$/, 'notify'), PUSH_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+function pushApi(o) { o.code = ME.code; return fetch(PUSH_API, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o) }).then(function (r) { return r.json(); }).then(function (r) { if (!r.ok) throw new Error(r.error); return r.data; }); }
+function pushReg() { return navigator.serviceWorker.register('sw.js', { scope: './push-' + SITE + '/' }).then(function (r) { if (r.active) return r;
+  return new Promise(function (ok) { var w = r.installing || r.waiting; w.addEventListener('statechange', function () { if (w.state === 'activated') ok(r); }); if (r.active) ok(r); }); }); }
+function pushCard(h) { if ($('push-card')) $('push-card').innerHTML = '<h3>📱 على الموبايل</h3>' + h; }
+function pushState() {
+  var able = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window, app = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (DEMO) { pushCard('<div class="sub">في السيستم الحقيقي بيبقى هنا زرار يخلّي الإشعارات توصلك على الموبايل حتى والسيستم مقفول.</div><button class="btn" type="button" data-push="demo">🔔 فعّل الإشعارات على الموبايل ده</button>'); return; }
+  if (PUSH_IOS && !app) { pushCard('<div class="sub" style="margin:0">على الآيفون لازم السيستم يبقى أيقونة على الشاشة الأول:</div><ol class="stp"><li>افتح السيستم من <b>Safari</b>.</li><li>دوس زرار المشاركة ⬆️ واختار «إضافة إلى الشاشة الرئيسية».</li><li>افتح السيستم من الأيقونة الجديدة وادخل بالكود.</li><li>ارجع هنا من 🔔 ودوس «فعّل الإشعارات».</li></ol>'); return; }
+  if (!able) { pushCard('<div class="sub" style="margin:0">المتصفح ده مش بيوصّل إشعارات. افتح السيستم من <b>Chrome</b> على الموبايل وجرّب تاني. الجرس 🔔 هنا شغال عادي.</div>'); return; }
+  if (Notification.permission === 'denied') { pushCard('<div class="sub" style="margin:0">الإشعارات مقفولة للموقع ده من المتصفح. افتحها كده: دوس علامة القفل جنب العنوان، بعدها «الأذونات»، بعدها «الإشعارات» واختار سماح. وارجع افتح الصفحة دي.</div>'); return; }
+  navigator.serviceWorker.getRegistration('./push-' + SITE + '/').then(function (r) { return r ? r.pushManager.getSubscription() : null; }).then(function (s) {
+    if (s) pushCard('<div class="line"><span class="pill ok">✅ شغالة على الجهاز ده</span></div><div class="sub" style="margin:8px 0">بتوصلك من 10 الصبح لـ 9 بالليل، حتى والسيستم مقفول.</div><div class="row"><button class="btn sm" type="button" data-push="test">📨 ابعتلي إشعار تجربة</button><button class="btn sm sec" type="button" data-push="off">🔕 اقفلها</button></div>');
+    else pushCard('<div class="sub">' + (ME.al.coach ? 'يوصلك تذكير بالنيوزليتر ولينكات المراجعة وتسميع الأطفال في يومهم، وأي حاجة مهمة، حتى والسيستم مقفول.' : 'توصلك الحاجات المهمة في مجموعاتك حتى والسيستم مقفول.') + '</div><button class="btn" type="button" data-push="on">🔔 فعّل الإشعارات على الموبايل ده</button>');
+  }).catch(function () { pushCard('<div class="sub" style="margin:0">مش قادرين نوصل لإشعارات الجهاز ده. الجرس 🔔 هنا شغال عادي.</div>'); });
+}
+function b64u(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); var r = atob(s + '==='.slice((s.length + 3) % 4)), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
+function pushDo(b) {
+  var k = b.dataset.push, fail = function (e) { busy(b); toast('⚠️ ' + (e && e.message || 'حصلت مشكلة، جرّب تاني')); pushState(); };
+  if (k === 'demo') { toast('في التدريب مفيش إشعارات حقيقية'); return; }
+  if (k === 'on') { busy(b, '⏳ بنفعّلها…');
+    Promise.resolve(Notification.requestPermission()).then(function (p) { if (p !== 'granted') throw new Error('لازم تدوس «سماح» لما الموبايل يسألك');
+      return Promise.all([pushReg(), pushApi({ a: 'key' })]); }).then(function (x) { return x[0].pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(x[1].key) }); })
+      .then(function (s) { return pushApi({ a: 'sub', sub: s.toJSON() }).catch(function (e) { s.unsubscribe(); throw e; }); }).then(function () { Sound.play('ok'); toast('اتفعّلت ✅ جرّبها من الزرار'); pushState(); }).catch(fail); return; }
+  navigator.serviceWorker.getRegistration('./push-' + SITE + '/').then(function (r) { return r && r.pushManager.getSubscription(); }).then(function (s) { if (!s) { pushState(); return; } busy(b, '⏳');
+    if (k === 'test') return pushApi({ a: 'test', ep: s.endpoint }).then(function () { busy(b); toast('اتبعت ✅ هيوصلك في ثواني'); });
+    return pushApi({ a: 'unsub', ep: s.endpoint }).catch(function () {}).then(function () { return s.unsubscribe(); }).then(function () { toast('اتقفلت على الجهاز ده'); pushState(); }); }).catch(fail);
+}
+
+// ======================================================================
 //                          المتابعة (منسق / مدير / جودة)
 // ======================================================================
 var FW = 0;
@@ -890,6 +989,7 @@ function nudgeText(x) {
     if (log.length) out.push((log.length === 1 ? 'حلقة ' : 'حلقات ') + log.map(function (i) { return i.lab + (i.date ? ' (' + pd(i.date) + ')' : '') + (i.as ? ' [' + (i.as === 'ضم' ? 'الأطفال اللي معاك' : i.as) + ']' : ''); }).join('، ') + (log.length === 1 ? ': لسه ما اتسجلتش.' : ': لسه ما اتسجلوش.'));
     l.forEach(function (i) {
       if (i.k === 'abs') out.push((i.n === 1 ? 'فيه طفل غاب' : i.n === 2 ? 'فيه طفلين غابوا' : 'فيه ' + kidsN(i.n) + ' غابوا') + ' مرتين ورا بعض: محتاجين مكالمة للأهل من عند الفرونت ديسك، ونوت على السيستم.');
+      if (i.k === 'task') out.push('حلقة ' + i.lab + ': لسه مستنيين منك ' + i.what.join(' و') + '. لو بعتّهم دوس «✅ بعتها» على السيستم.');
       if (i.k === 'asmt') out.push('«' + i.name + '»: لسه ما اتسلّمش. ' + (i.late ? 'الميعاد كان ' : 'آخر ميعاد ') + pd(i.due) + '.');
       if (i.k === 'exam') out.push('درجات ال' + i.name + ': ناقص ' + kidsN(i.n) + '. ' + (i.late ? 'الميعاد كان ' : 'آخر ميعاد ') + pd(i.due) + '.'); });
     return '📌 ' + c + '\n' + out.map(function (o) { return '- ' + o; }).join('\n'); });
@@ -991,29 +1091,54 @@ var TIMING_LEGEND = '<div class="sub" style="margin:6px 0 0">ألوان الحل
 // v5.31: لو edit = {n, k} الخانة بتبقى زرار (المنسق / الإدارة بيسجّلوا بدل المربي)
 // v5.33: حالة المهمة: فاضي = لسه المنسق ما راجعش • تم • لم يتم (= ما اتبعتش)
 function sN(s) { return s.part ? s.week + '.' + s.part : s.n; }   // v6.4: رقم الحلقة (أسبوع.جزء للحلقة اللي على جزئين)
-function taskTxt(v) { return v === 'تم' ? '✓ اتبعت' : v === 'لم يتم' ? '✗ ما اتبعتش' : v === 'مش مطلوب' ? '— مش مطلوب في الحلقة دي' : '⏳ لسه ما اتراجعش'; }
+function taskTxt(v) { return v === 'تم' ? '✓ اتبعت' : v === 'اتأخر' ? '🕐 اتبعت متأخر' : v === 'لم يتم' ? '✗ ما اتبعتش' : v === 'مش مطلوب' ? '— مش مطلوب في الحلقة دي' : '⏳ لسه ما اتراجعش'; }
 function taskCls(v) { return v === 'تم' || v === 'مش مطلوب' ? 'ok' : v === 'لم يتم' ? 'no' : 'wait'; }
-function taskCell(x, edit) {
-  var who = x && x.at ? '<br><small style="color:var(--m)">' + (x.sup ? 'سجّلها ' + esc(x.by) + ' ' : 'اتأكدت ') + esc(x.at) + '</small>' : '';
-  var pill = !x || !x.v ? '—' : x.v === 'لم يتم' ? '<span class="pill wait">⏳</span>' : '<span class="pill ok">✓</span>';
-  if (x && x.v === 'مش مطلوب') return '<td><small style="color:var(--m)">—</small></td>';   // v6.4: الجزء ده مالوش المهمة دي
-  if (!edit) return '<td>' + pill + who + '</td>';
-  var v = x && x.v || '';   // v5.33: المنسق بيختار
-  return '<td><select data-tsel="1" data-n="' + edit.n + '" data-k="' + esc(edit.k) + '" style="min-width:110px;padding:4px">' +
-    [['', '⏳ لسه'], ['تم', '✓ اتبعت'], ['لم يتم', '✗ ما اتبعتش']].map(function (o) { return '<option value="' + o[0] + '"' + (v === o[0] ? ' selected' : '') + (o[0] === '' && v ? ' disabled' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' + who + '</td>'; }
+function pd_(d) { return d ? Number(d.slice(8, 10)) + '/' + Number(d.slice(5, 7)) : ''; }
+function lateD_(n) { return n === 1 ? 'يوم' : n === 2 ? 'يومين' : n + (n > 10 ? ' يوم' : ' أيام'); }
+// v8.0: كارت لكل حلقة بتلات زراير لكل مهمة (بدل الجدول العريض). اللي مستني مراجعة فوق، والباقي مقفول تحته
+var TASK_OPT = [['تم', '✓ اتبعت', 'y'], ['اتأخر', '🕐 اتأخر', 'l'], ['لم يتم', '✗ ما اتبعتش', 'n']];
+function taskMeta(x) {
+  var o = [];
+  if (x.sent) o.push('<span style="color:' + (x.off ? 'var(--warn)' : 'var(--ok)') + '">👤 المربي بعتها ' + pd_(x.sent) + (x.off ? '، بعد ميعادها بـ' + lateD_(x.off) : ' في ميعادها') + '</span>'); else if (!x.v && x.due) o.push('ميعادها ' + pd_(x.due) + (x.wait ? ' (لسه جاي)' : ''));
+  if (x.at && x.v) o.push((x.sup ? 'سجّلها ' + esc(x.by) + ' ' : 'اتأكدت ') + pd_(x.at.slice(0, 10))); return o.length ? '<small>' + o.join(' • ') + '</small>' : '';
+}
+function taskCard(x, ro) {
+  var ts = ME.tasks.filter(function (t) { return (x.tasks[t[0]] || {}).v !== 'مش مطلوب'; }), left = ts.filter(function (t) { var y = x.tasks[t[0]] || {}; return !y.v && !y.wait; }).length;
+  return '<div class="tkc"><div class="row" style="justify-content:space-between;align-items:center"><b>حلقة ' + esc(x.lab || x.n) + ' <small>' + pd_(x.sched || x.date) + ' • ' + esc(x.coach) + (x.mode === 'بديل' ? ' (بديل)' : '') + '</small></b><span class="pill ' + timingCls(x.timing) + '" style="flex:0 0 auto">التسجيل ' + esc(x.timing || '—') + '</span></div>' +
+    ts.map(function (t) { var y = x.tasks[t[0]] || {}, sg = !y.v && y.sent ? (y.off ? 'اتأخر' : 'تم') : '';
+      return '<div class="tkr"><div>' + esc(t[1]) + taskMeta(y) + '</div>' + (ro ? '<span class="pill ' + (y.v || !y.wait ? taskCls(y.v) : '') + '">' + (y.v || !y.wait ? taskTxt(y.v) : 'لسه بدري') + '</span>'
+        : '<div class="tko">' + TASK_OPT.map(function (o) { return '<button type="button" class="' + o[2] + (y.v === o[0] ? ' on' : '') + (sg === o[0] ? ' sg' : '') + '" data-ts="' + o[0] + '" data-n="' + x.n + '" data-k="' + t[0] + '">' + o[1] + '</button>'; }).join('') + '</div>') + '</div>'; }).join('') +
+    (!ro && left > 1 ? '<button class="btn ghost" type="button" data-tsall="' + x.n + '">✓ الكل اتبعت في ميعاده</button>' : '') + '</div>';
+}
+function tasksBox(d, ro) {
+  var l = d.tasksLog || []; if (!l.length) return '<h3>✅ مهام الحلقات</h3><div class="empty">لسه مفيش حلقات متسجلة.</div>';
+  var need = function (x) { return ME.tasks.some(function (t) { var y = x.tasks[t[0]]; return y && !y.v && !y.wait; }); }, a = l.filter(need), b = l.filter(function (x) { return !need(x); }), open = $('tk-old') && $('tk-old').open;
+  var say = ME.tasks.map(function (t) { return esc(t[1]) + ' ' + (t[2] === 1 ? 'تاني يوم' : 'بعد ' + lateD_(t[2])); }).join('، ');
+  return '<h3>✅ مهام الحلقات' + (a.length && !ro ? ' <span class="pill wait">' + (a.length === 1 ? 'حلقة' : a.length === 2 ? 'حلقتين' : a.length + (a.length > 10 ? ' حلقة' : ' حلقات')) + ' مستنية مراجعتك</span>' : '') + '</h3><div class="sub" style="margin-bottom:8px">المواعيد بعد الحلقة: ' + say + '.' + (ro ? '' : ' الزرار المنقّط هو اللي المربي سجّله، وإنت اللي بتعتمد. لو مراجعتك اتأخرت شوية عادي: آخرها ' + esc(String(ME.tasksDays || 10)) + ' أيام من الحلقة.') + '</div>' +
+    a.slice().reverse().map(function (x) { return taskCard(x, ro); }).join('') + (a.length ? '' : '<div class="line"><span class="pill ok">✅ كله متراجع</span></div>') +
+    (b.length ? '<details id="tk-old"' + (open || ro && !a.length ? ' open' : '') + '><summary>' + (a.length ? 'باقي الحلقات' : 'الحلقات') + ' (' + b.length + ')</summary>' + b.slice().reverse().map(function (x) { return taskCard(x, ro); }).join('') + '</details>' : '');
+}
+// بيحفظ كل اختيار في مكانه من غير ما الصفحة تقفز لفوق
+function taskSet(cls, b) {
+  var d = ST.fc, n = b.dataset.n || b.dataset.tsall, x = d.tasksLog.filter(function (y) { return String(y.n) === n; })[0], ks = b.dataset.k ? [b.dataset.k] : ME.tasks.map(function (t) { return t[0]; }).filter(function (k) { var y = x.tasks[k]; return y && !y.v && !y.wait; }), v = b.dataset.ts || 'تم';
+  var box = $('tk-box'); if (!x || b.dataset.k && x.tasks[b.dataset.k].v === v) return; [].forEach.call(box.querySelectorAll('button'), function (z) { z.disabled = true; });
+  var end = function () { if ($('tk-box')) $('tk-box').innerHTML = tasksBox(d, false); }, next = function () { var k = ks.shift(); if (!k) { Sound.play('ok'); toast('حلقة ' + (x.lab || n) + ': اتسجلت ✅'); AL_AT = 0; end(); return; }
+    call('followSetTask', [ME.code, cls, n, k, v], function () { var y = x.tasks[k]; y.v = v; y.at = ''; next(); }, function (er) { failed(er); end(); }); };
+  next();
+}
 function classCardHTML(c) {
   if (c.noTerm) return '<div class="cls" data-fc="' + esc(c.name) + '"><h4>' + esc(c.name) + '</h4><div class="m">' + esc(c.program) + ' • <span class="pill wait">مفيش ترم حالي</span></div></div>';
   c.sessions = (c.sessions || []).filter(function (s) { return s.status !== 'before'; });
   var ss = c.sessions.filter(function (s) { return s.status !== 'future'; });
   var missing = ss.some(function (s) { return s.status === 'open' && !s.log; });
-  var tasksPend = ss.some(function (s) { return s.log && ME.tasks.some(function (t) { return !s.log.tasks[t[0]]; }); }) || c.oldPendingTasks > 0;   // v5.33: مستنية مراجعة المنسق
+  var tasksPend = ss.some(function (s) { return s.log && s.log.wait.length; }) || c.oldPendingTasks > 0;   // v5.33: مستنية مراجعة المنسق
   if (termShut()) tasksPend = false;   // v7.6: ترم مقفول، مفيش مطلوب
   var cls = missing ? 'late' : (tasksPend || c.pending ? 'warn' : 'ok');
   return '<div class="cls ' + cls + '" data-fc="' + esc(c.name) + '"><h4>' + esc(c.name) + '</h4><div class="m">' + esc(c.program) + ' • ' + esc(c.level || '') + ' • أسبوع ' + c.week + ' • 👤 ' + esc(c.coaches.join(' • ') || '—') + '</div>' +
     '<div class="line"><span class="k">الحلقات</span>' + (c.sessions.length ? c.sessions.map(function (s) {
       if (s.status === 'cancelled') return '<span class="pill">🚫 ح' + sN(s) + '</span>';
-      if (s.log) { var tp = ME.tasks.filter(function (t) { return !s.log.tasks[t[0]]; });
-        return '<span class="pill ' + timingCls(s.log.timing) + '" title="' + esc('اتسجلت ' + (s.log.timing || '') + (tp.length ? ' — مهام مستنية مراجعتك: ' + tp.map(function (t) { return t[1]; }).join('، ') : ' — المهام اتراجعت')) + '">✓ ح' + sN(s) + ' (' + s.log.present + '/' + (s.log.present + s.log.absent) + ')' + (s.log.mode === 'بديل' ? ' بديل' : '') + (tp.length ? ' 📋⏳' : '') + '</span>'; }
+      if (s.log) { var tp = s.log.wait;   // v8.0: اللي ميعادها جه بس
+        return '<span class="pill ' + timingCls(s.log.timing) + '" title="' + esc('اتسجلت ' + (s.log.timing || '') + (tp.length ? ' — مهام مستنية مراجعتك: ' + tp.join('، ') : ' — المهام اتراجعت')) + '">✓ ح' + sN(s) + ' (' + s.log.present + '/' + (s.log.present + s.log.absent) + ')' + (s.log.mode === 'بديل' ? ' بديل' : '') + (tp.length ? ' 📋⏳' : '') + '</span>'; }
       return '<span class="pill ' + (s.status === 'open' ? 'no' : '') + '">' + (s.status === 'open' ? '⏳' : '…') + ' ح' + sN(s) + '</span>'; }).join('') : '—') + '</div>' +
     (tasksPend ? '<div class="line"><span class="k">المهام</span><span class="pill wait">📋 مهام مستنية مراجعتك</span></div>' : '') +
     (c.pending ? '<div class="line"><span class="k">طلاب</span><span class="pill wait">' + c.pending + ' مستني تأكيد</span></div>' : '') +
@@ -1052,26 +1177,20 @@ function followClass(cls) {
           (ro ? '' : '<select data-qc="' + esc(k.code) + '" style="width:auto;max-width:44vw;padding:5px;font-size:13px" title="حلقة القرآن للطفل ده">' + [{ v: '', l: 'تلقائي (' + (k.auto ? k.auto : 'مع مربيه') + ')' }, { v: cls, l: 'مع مربيه' }].concat(qp.mates.filter(function (m) { return m.cls !== cls; }).map(function (m) { return { v: m.cls, l: m.cls + ' — ' + (m.coach || '') + (m.teach ? ' (' + m.teach + ')' : '') }; })).map(function (o) { return '<option value="' + esc(o.v) + '"' + (o.v === k.qc ? ' selected' : '') + '>' + esc(o.l) + '</option>'; }).join('') + '</select>') + '</span></div>'; }).join('') +
         '<div class="sub" style="margin-top:6px">التوزيع تلقائي حسب مستوى القرآن. لو طفل رايح لمربي غير التلقائي (زي جدول قسم القرآن)، اختار حلقته من القايمة اللي جنبه.</div>' +
         ((d.qPending || []).length ? '<div class="sub" style="margin-top:8px"><b>قرآن لسه ما اتسجلش:</b> ' + d.qPending.map(function (p) { return esc(p.name) + ' ح' + p.n + ' (عند ' + esc(p.to) + ')'; }).join('، ') + '</div>' : '') + '</div>'; }
-    var tl = d.tasksLog || [];
-    h += '<div class="panel"><h3>✅ مهام الحلقات</h3>' + (tl.length ? '<div class="tw"><table style="font-size:13px"><thead><tr><th>الحلقة</th><th>التسجيل</th>' + ME.tasks.map(function (t) { return '<th>' + esc(t[1]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-      tl.map(function (x) { return '<tr><td>ح' + x.n + '<br><small style="color:var(--m)">' + esc(x.sched || x.date) + '</small>' + (x.sched && x.saved && x.saved !== x.sched ? '<br><small style="color:var(--m)">اتسجلت ' + esc(x.saved) + '</small>' : '') + '</td><td><span class="pill ' + timingCls(x.timing) + '">' + esc(x.timing || '—') + '</span><br><small style="color:var(--m)">' + esc(x.coach) + (x.mode === 'بديل' ? ' (بديل)' : '') + '</small></td>' +
-        ME.tasks.map(function (t) { return taskCell(x.tasks[t[0]], ro ? null : { n: x.n, k: t[0] }); }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' +
-      '<div class="sub">المهام دي مسؤولية المنسق: بعد كل حلقة اختار لكل مهمة «اتبعت» أو «ما اتبعتش». ⏳ = لسه ما اتراجعتش (بتظهر في المطلوب منك لو عدّى ' + esc(String(ME.tasksDays || 7)) + ' أيام). الحلقات القديمة قبل التعديل فيها اللي المربي كان سجّله.' + (ME.qualityOnly ? '' : '') + '</div>' : '<div class="empty">لسه مفيش حلقات متسجلة.</div>') + '</div>';
+    h += '<div class="panel" id="tk-box">' + tasksBox(d, ro) + '</div>';
     h += '<div class="panel"><h3>🏫 الزيارات الصفية</h3><div id="vhist" class="sub">جاري التحميل…</div></div>';
     h += '<div class="panel"><h3>⚠️ التنبيهات والإنذارات</h3><div id="whist" class="sub">جاري التحميل…</div></div>';
     h += '<div class="panel"><h3>🔁 المربي البديل</h3><div id="sbox" class="sub">جاري التحميل…</div></div>';
     h += '<div class="panel"><h3>🗓️ الحلقات المسجلة</h3>' + (done.length ? done.map(function (s) { return '<button class="btn sm sec" type="button" data-a="sess" data-n="' + s.n + '" style="margin:3px">ح' + sN(s) + '</button>'; }).join('') : '<div class="empty">لسه مفيش.</div>') + '</div><div id="fbox"></div>';
     main(h); visitHistoryBox(cls); warnBox(cls); subBox(cls);
     var m = $('main');
-    m.onclick = function (e) { var b = e.target.closest('[data-a]'); if (!b) return; e.preventDefault(); var a = b.dataset.a;
+    m.onclick = function (e) { var tb = e.target.closest('[data-ts],[data-tsall]'); if (tb) { if (!ro) taskSet(cls, tb); return; }   // v8.0
+      var b = e.target.closest('[data-a]'); if (!b) return; e.preventDefault(); var a = b.dataset.a;
       if (a === 'back') followHome(FW);
       else if (a === 'confirm' || a === 'reject') call('setEnrollment', [ME.code, cls, b.dataset.c, a], function () { Sound.play('ok'); followClass(cls); });
       else if (a === 'withdraw') { var n = prompt('انسحب من أنهي حلقة؟ (رقم الحلقة)'); if (n) call('setEnrollment', [ME.code, cls, b.dataset.c, 'withdraw', n], function () { toast('اتسجل الانسحاب'); followClass(cls); }); }
       else if (a === 'report') report(b.dataset.c, cls);
       else if (a === 'xl') excelExport(cls, b);
-      else if (false && a === 'tset') { var tn = (ME.tasks.filter(function (t) { return t[0] === b.dataset.k; })[0] || [])[1], to = b.dataset.v === 'تم' ? 'لم يتم' : 'تم';   // v5.31
-        if (!confirm('ح' + b.dataset.n + ' — ' + tn + ': تتسجل «' + to + '» باسمك؟')) return;
-        call('followSetTask', [ME.code, cls, b.dataset.n, b.dataset.k, to], function () { Sound.play('ok'); toast('اتسجلت ✅'); followClass(cls); }, failed); }
       else if (ME.qualityOnly && /^(birth|confirm|reject|withdraw|visit|cancel|addst|ren|move|mvgo|asgo)$/.test(a)) return;
       else if (a === 'addst') { $('stbox').innerHTML = '<div class="info" style="margin:8px 0"><b>➕ طالب جديد</b><div class="f" style="margin:6px 0 0"><input type="text" id="as-name" placeholder="اسم الطالب بالكامل"></div>' +
           '<div class="row wr"><div class="f" style="margin:6px 0 0"><input type="text" id="as-birth" placeholder="الميلاد: 2014-05-20 أو السنة"></div><div class="f" style="margin:6px 0 0"><select id="as-q">' + opts(d.quranLevels, '', 'مستوى القرآن') + '</select></div><div class="f" style="margin:6px 0 0"><select id="as-g">' + opts([{ v: 'ولد', l: '👦 ولد' }, { v: 'بنت', l: '👧 بنت' }], '', 'ولد/بنت') + '</select></div></div>' +
@@ -1129,11 +1248,7 @@ function followClass(cls) {
       else if (a === 'vsave') saveVisit(cls);
       else if (a === 'cell') correctCell(cls, b);
     };
-    var taskChange = function (e) { var t = e.target; if (!t.dataset.tsel || ro || !t.value) return false;   // v5.33: المنسق بيراجع مهام الحلقة
-      var tn = (ME.tasks.filter(function (x) { return x[0] === t.dataset.k; })[0] || [])[1];
-      t.disabled = true;
-      call('followSetTask', [ME.code, cls, t.dataset.n, t.dataset.k, t.value], function () { Sound.play('ok'); toast('ح' + t.dataset.n + ' — ' + tn + ': اتسجلت ✅'); followClass(cls); }, function (er) { t.disabled = false; failed(er); }); return true; };
-    m.onchange = function (e) { if (taskChange(e)) return; var q = e.target.dataset.q, qc = e.target.dataset.qc, gd = e.target.dataset.gd;
+    m.onchange = function (e) { var q = e.target.dataset.q, qc = e.target.dataset.qc, gd = e.target.dataset.gd;
       if (gd !== undefined) call('setEnrollment', [ME.code, cls, gd, 'gender', e.target.value], function () { toast('اتحفظ ✅'); }, failed); if (q !== undefined) call('setEnrollment', [ME.code, cls, q, 'quran', e.target.value], function () { toast('اتحفظ مستوى القرآن'); }, failed);
       if (qc !== undefined) call('setEnrollment', [ME.code, cls, qc, 'qclass', e.target.value], function () { Sound.play('ok'); toast('اتحفظت حلقة القرآن ✅'); followClass(cls); }, failed); };
   });
@@ -2931,7 +3046,7 @@ function kpiView(period) {
       '<details class="scl" style="margin-top:8px"><summary>ⓘ كل بند بيتحسب إزاي؟</summary>' +   // v5.44
         '<div><b style="width:auto">تسجيل الحلقات وتقييمها</b> كل حلقة اتسجلت في ميعادها = درجة كاملة، متأخرة = نص، فائتة أو ما اتسجلتش = صفر. ده تقييم الطلاب الأسبوعي في كل حلقة.</div>' +
         '<div><b style="width:auto">تقييم الميد / الفاينال</b> التقييمات اللي بتتعمل من «📝 التقييمات» — اتسلّم قبل الـ deadline ولا لأ. في دار: درجات الميد والفاينال نفسها، كل طفل اتسجل في الميعاد = كامل، متأخر = نص، ناقص = صفر.</div>' +
-        '<div><b style="width:auto">مهام الحلقة</b> النيوزليتر ولينكات المراجعة اللي المنسق علّم عليها «اتبعت» ÷ اللي راجعها.</div>' +
+        '<div><b style="width:auto">مهام الحلقة</b> النيوزليتر ولينكات المراجعة والتذكير بالتسميع: اللي المنسق علّم عليها «اتبعت» ÷ اللي راجعها. و«اتأخر» بنص.</div>' +
         '<div><b style="width:auto">الاجتماعات</b> حضر ÷ (حضر + غاب). الاعتذار ما بيتحسبش عليه.</div>' +
         '<div><b style="width:auto">الزيارات الصفية</b> متوسط الزيارات ÷ 4. <b style="width:auto">تقييم المنسق</b> متوسط التقييمات ÷ 4.</div>' +
         '<div><b style="width:auto">حضور الطلاب</b> حضور طلاب مجموعته في الحلقات ÷ (حضور + غياب).</div>' +

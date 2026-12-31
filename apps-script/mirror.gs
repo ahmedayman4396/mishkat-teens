@@ -18,3 +18,5 @@ if (!T.criteria.cols.some(function (c) { return c[0] === 'active'; })) T.criteri
 if (!T.programs.cols.some(function (c) { return c[0] === 'parts'; })) T.programs.cols.push(['parts', 'الحلقة على أجزاء (نعم / لا)']);
 // أعمدة اختبارات دار (v6.7) اللي كانت ناقصة من النسخة الليلية
 [['topics', 'مواضيع الأسئلة'], ['t1', 'تجويد س1'], ['t2', 'تجويد س2'], ['t3', 'تجويد س3']].forEach(function (x) { if (!T.exams.cols.some(function (c) { return c[0] === x[0]; })) T.exams.cols.push(x); });
+// v8.0: التذكير بالتسميع، وإمتى المربي قال إنه بعت كل مهمة
+[['familyAsk', 'تذكير الأهالي بالتسميع'], ['coachSent', 'المربي قال إنه بعت (تفاصيل)']].forEach(function (x) { if (!T.classLog.cols.some(function (c) { return c[0] === x[0]; })) T.classLog.cols.push(x); });

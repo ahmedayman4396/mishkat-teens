@@ -380,6 +380,12 @@
 <div id="toast"></div>
 
 <script>
+// v8.0: نسخة التدريب (training.html): بيانات وهمية جوه المتصفح، ولا بتكلم السيرفر ولا بتلمس حاجة محفوظة
+const DEMO = /[?&]demo=1(&|$)/.test(location.search);
+if(DEMO){ if(window.parent === window) location.replace('training.html');
+  const m = {}; Object.defineProperty(window, 'localStorage', {configurable:true, value:{getItem:k => k in m ? m[k] : null, setItem:(k,v) => { m[k] = String(v); }, removeItem:k => { delete m[k]; }}});
+  window.Date = class extends Date { constructor(...a){ if(a.length) super(...a); else super(parent.mkNow()); } static now(){ return parent.mkNow(); } };
+  window.addEventListener('load', () => parent.mkReady(window)); }
 const KEY = 'hr_code';
 const ALL = 'الكل';
 let CODE = '', B = null, sessRows = [], mqRows = [], editingCoach = null;
@@ -387,6 +393,7 @@ let CODE = '', B = null, sessRows = [], mqRows = [], editingCoach = null;
 /* ---------- API ---------- */
 const API_URL = 'https://script.google.com/macros/s/AKfycbycfOf4aezq3b2ORdo9_WsBi3iHdP6VZtFznJF-yubtRhMIOYpGORPqLx-c5soE2x49_g/exec';
 function call(action, payload){
+  if(DEMO) return parent.mkDemo('hr', action, payload, CODE).then(r => { if(!r.ok) throw new Error(r.error); return r.data; });
   return fetch(API_URL, { method:'POST', credentials:'omit', headers:{'Content-Type':'text/plain;charset=utf-8'},
       body: JSON.stringify({code: CODE, action, payload: payload || {}}) })
     .then(r => { if(!r.ok) throw new Error('السيرفر مش بيرد، جرّب تاني'); return r.json(); },
