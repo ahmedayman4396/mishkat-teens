@@ -20,3 +20,6 @@ if (!T.programs.cols.some(function (c) { return c[0] === 'parts'; })) T.programs
 [['topics', 'مواضيع الأسئلة'], ['t1', 'تجويد س1'], ['t2', 'تجويد س2'], ['t3', 'تجويد س3']].forEach(function (x) { if (!T.exams.cols.some(function (c) { return c[0] === x[0]; })) T.exams.cols.push(x); });
 // v8.0: التذكير بالتسميع، وإمتى المربي قال إنه بعت كل مهمة
 [['familyAsk', 'تذكير الأهالي بالتسميع'], ['coachSent', 'المربي قال إنه بعت (تفاصيل)']].forEach(function (x) { if (!T.classLog.cols.some(function (c) { return c[0] === x[0]; })) T.classLog.cols.push(x); });
+// v8.1: نوع الحلقة ومعاييره
+if (!T.classLog.cols.some(function (c) { return c[0] === 'stype'; })) T.classLog.cols.push(['stype', 'نوع الحلقة (فاضي = عادية)']);
+for (var y81 = 1; y81 <= 8; y81++) if (!T.evals.cols.some(function (c) { return c[0] === 'y' + y81; })) T.evals.cols.push(['y' + y81, 'نوع الحلقة: معيار ' + y81]);

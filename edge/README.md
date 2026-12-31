@@ -1,4 +1,4 @@
-# السيرفر (Supabase Edge) — v8.0
+# السيرفر (Supabase Edge) — v8.1
 
 نفس كود Apps Script (`Code.gs`) بيشتغل جوه Supabase Edge Function اسمها `portal`، من غير إعادة كتابة.
 
@@ -8,4 +8,4 @@
 - `golden.gs`: اختبار البصمة (كل شاشات القراية لكل مستخدم) عشان نقارن القديم بالجديد.
 
 `Code.gs` هنا هو الأصل، ومكان `AUTH_SECRET` و`SHEET_ID` فيه علامات `__AUTH_SECRET__` و`__SHEET_ID__` (القيم الحقيقية في `portal.code` بس، وما تتكتبش في الريبو: الريبو عام).
-النشر: نسخة الريبو + ثوابت كل مشروع (APP_NAME، SHEET_ID، PORTAL_URL، AUTH_SECRET) + `golden.gs` في الآخر ← جدول `portal.code` (body وsha256)، والسيرفر بيحمّلها لوحده.
+النشر: `edge/deploy.mjs` (الخطوات في [DEVELOPER.md](../DEVELOPER.md)). بياخد نسخة الريبو + ثوابت كل مشروع (APP_NAME، SHEET_ID، PORTAL_URL، AUTH_SECRET) من الكود الشغال + `golden.gs` في الآخر، ويكتبها في `portal.code` (body وsha256)، والسيرفر بيحمّلها لوحده.
