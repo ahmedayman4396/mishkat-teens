@@ -39,8 +39,8 @@ async function push(s: any, msg: unknown) {
 }
 const log = async (who: string, ks: string[]) => { if (ks.length) await sql`insert into portal.push_log (who, k) select ${who}, x from unnest(${ks}::text[]) x on conflict do nothing`; };
 
-async function run() {
-  const h = hourCairo(Date.now()); if (h < FROM || h > TO) return { quiet: true };
+async function run(force = false) {   // force: للتجربة بالليل
+  const h = hourCairo(Date.now()); if (!force && (h < FROM || h > TO)) return { quiet: true };
   const subs = await sql`select id, who, endpoint, p256dh, auth from portal.push_subs`; if (!subs.length) return { sent: 0 };
   const who = [...new Set(subs.map((s) => s.who as string))], due = (await app()).inner('due', who) as Record<string, { k: string; t: string; b: string; hot: number }[] | null>, name = await siteName(); let sent = 0;
   for (const w of who) {
@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
     const b = JSON.parse((await req.text()).slice(0, 6000));
     if (b.a === 'run') {
       const [r] = await sql`select decrypted_secret = ${String(b.key || '')} as ok from vault.decrypted_secrets where name = 'notify_cron'`;
-      if (!r || !r.ok) { status = 403; throw new Error('no'); } out = { ok: true, data: await run() };
+      if (!r || !r.ok) { status = 403; throw new Error('no'); } out = { ok: true, data: await run(b.force === true) };
     } else {
       const who = String((await app()).inner('who', String(b.code || ''), ip(req)));   // بيرمي خطأ لو الكود غلط، وبنفس قفل المحاولات
       if (b.a === 'key') out = { ok: true, data: { key: (await keys()).pub } };
