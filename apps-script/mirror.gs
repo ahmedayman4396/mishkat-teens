@@ -22,4 +22,6 @@ if (!T.programs.cols.some(function (c) { return c[0] === 'parts'; })) T.programs
 [['familyAsk', 'تذكير الأهالي بالتسميع'], ['coachSent', 'المربي قال إنه بعت (تفاصيل)']].forEach(function (x) { if (!T.classLog.cols.some(function (c) { return c[0] === x[0]; })) T.classLog.cols.push(x); });
 // v8.1: نوع الحلقة ومعاييره
 if (!T.classLog.cols.some(function (c) { return c[0] === 'stype'; })) T.classLog.cols.push(['stype', 'نوع الحلقة (فاضي = عادية)']);
+// v8.3
+if (!T.meetAtt.cols.some(function (c) { return c[0] === 'hours'; })) T.meetAtt.cols.push(['hours', 'ساعاته (لو غير مدة الاجتماع)']);
 for (var y81 = 1; y81 <= 8; y81++) if (!T.evals.cols.some(function (c) { return c[0] === 'y' + y81; })) T.evals.cols.push(['y' + y81, 'نوع الحلقة: معيار ' + y81]);

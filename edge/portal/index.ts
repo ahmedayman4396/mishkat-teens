@@ -98,7 +98,9 @@ Deno.serve(async (req) => {
   // deno-lint-ignore no-explicit-any
   let body: any = {}, app: any = null;
   try {
-    body = JSON.parse(await req.text());
+    if (req.method === 'GET') body = { fn: '__ping' };   // فتح اللينك في المتصفح = «السيرفر شغال»، من غير أي بيانات
+    else { try { body = JSON.parse(await req.text()); } catch { body = null; } }
+    if (!body || typeof body !== 'object') return new Response('{"ok":false,"error":"طلب غير معروف"}', { status: 400, headers: { ...h, 'Content-Type': 'application/json; charset=utf-8' } });
     if (body.fn === '__ping') { const hd = await heads(), s = await getSnap(hd.v); return new Response(JSON.stringify({ ok: true, v: s.version, n: s.n, stat: STAT, ms: Date.now() - t0 }), { headers: { ...h, 'Content-Type': 'application/json; charset=utf-8' } }); }
     let tries = 0;
     while (true) {
