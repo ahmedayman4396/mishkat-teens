@@ -82,7 +82,7 @@ const team = (R1, o) => (app, w) => { const g = (now, who, fn, ...a) => ok(go(ap
   g(w.now, 'coord', 'sesMemoSave', o.p, tm[0][2], 3, { status: 'محتاجة تعديل', note: 'نشاط واحد بس بدل اتنين، ونبدأ بالقصة' }); g(w.now, 'coord', 'sesMemoSave', o.p, tm[0][2], o.n + 1, { status: 'اتعدّلت', note: 'ابدأ بالسؤال قبل الآية، والنشاط 10 دقايق بالكتير' });
   o.left(app, w, { g, row, nr }); };
 // تلات أطفال ما كملوش: اتنين الفرونت ديسك كتب سببهم، وواحد لسه
-const gone3 = (g, w, ks, t) => { g(w.now, 'desk', 'leftSave', t, ks[0], { reason: 'المواعيد مش مناسبة', note: 'الميعاد بيتعارض مع التمرين، وميعاد السبت يناسبهم', back: 'أيوه' }); g(w.now, 'desk', 'leftSave', t, ks[1], { reason: 'دراسة وامتحانات', note: '', back: 'ممكن' }); };
+const gone3 = (g, w, ks, t) => { g(w.now, 'desk', 'leftSave', t, ks[0], { reason: 'المواعيد مش مناسبة', note: 'الميعاد بيتعارض مع التمرين، وميعاد السبت يناسبهم', back: 'أيوه' }); g(w.now, 'desk', 'leftSave', t, ks[1], { reason: 'دراسة وامتحانات', note: '', back: 'ممكن' }); g(w.now, 'coord', 'leftSave', t, ks[1], { co: 'نكلمهم تاني بعد الامتحانات' }); g(w.now, 'coord', 'leftSend', t); };
 const teamT = team(R, { p: 'teens-main', t: 'T27-1', n: 7, past: '2027-01-08', c2: R.coach2, teams: (w) => [[w.c1, R.coach, 'السنة الأولى'], [w.c2, R.coach2, 'السنة الأولى']],
   left(app, w, { g, row }) { const ks = row('تسجيل_الترم').filter((e) => e[1].term === 'T27-1' && e[1].cls === w.c2).slice(-3), del = new Set(ks.map((e) => e[0])); w.b['تسجيل_الترم'] = row('تسجيل_الترم').filter((e) => !del.has(e[0])); gone3(g, w, ks.map((e) => e[1].student), 'T27-1'); } });
 const teamD = team(RD, { p: 'dar-main', t: 'D27-1', n: 4, past: '2027-01-12', c2: '70010004', teams: (w) => [[w.c1, RD.coach, 'أول'], [w.c4, '70010004', 'تالت']],
