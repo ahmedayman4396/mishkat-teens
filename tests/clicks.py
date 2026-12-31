@@ -16,10 +16,12 @@ with sync_playwright() as p:
             g.goto(f'http://localhost:{port}/{Q}'); g.wait_for_timeout(250)
             if g.locator('#code').is_visible(): g.fill('#code',R[role]); g.click('#login-btn')
             g.wait_for_timeout(700)
-        login(); tabs=g.eval_on_selector_all('#tabs button','e=>e.map(x=>x.dataset.v)')
+        login(); tabs=g.eval_on_selector_all('#tabs button[data-v]','e=>e.map(x=>x.dataset.v)')
         for v in (tabs or ['_']):
             def open_tab():
-                if len(tabs)>1: g.click(f'#tabs [data-v={v}]'); g.wait_for_timeout(450)
+                if len(tabs)>1:
+                    if not g.locator(f'#tabs [data-v={v}]').is_visible(): g.click('#tabs [data-more]'); g.wait_for_timeout(120)
+                    g.click(f'#tabs [data-v={v}]'); g.wait_for_timeout(450)
             open_tab(); k=g.locator('#main button:visible, #main [data-n]:visible, #main .cls:visible').count(); seen=set()
             for i in range(min(k,45)):
                 L=g.locator('#main button:visible, #main [data-n]:visible, #main .cls:visible')

@@ -4,14 +4,9 @@
 //   CAP=/tmp/cap node help/build.mjs     بيحفظ كمان لقطات نضيفة لكل خطوة، وبعدها node help/video.mjs بيعمل منها الفيديوهات
 // أي زرار أو كلام اتغيّر في الواجهة = الخطوة هتفشل هنا بدل ما المانيوال يفضل غلط.
 import { createRequire } from 'module'; import { spawn } from 'child_process'; import crypto from 'crypto'; import fs from 'fs'; import path from 'path';
-import { GROUPS, TASKS } from './tasks.mjs';
+import { CODES, GROUPS, TASKS, VARS } from './tasks.mjs';
 const req = createRequire(process.env.MODS || import.meta.url), { chromium } = req('playwright-core'), sharp = req('sharp');
 const ROOT = new URL('..', import.meta.url).pathname, SITES = process.argv[2] ? process.argv[2].split(',') : ['teens', 'dar', 'hr'], ONLY = process.argv[3] ? process.argv[3].split(',') : null, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const CODES = { admin: '99999999', gm: '90000001', bm: '90000002', quality: '90000003', academic: '90000004', content: '90000005', coord: '60606060', coordONL: '62626262', quranHead: '90000006', quranCoord: '90000007', behavior: '90000008', desk: '90000009', hr: '90000010', coach: '70010001', coachONL: '70010003', director: '90000001' };
-const VARS = {
-  teens: { G: 'T1_السبت_بنات03', K: 'ليلى سامح فؤاد', hi: 4, n: 8, n1: 7, guest: 'عمر', birth: '2013-05-20', h1: '2027-03-20', h2: '2027-03-26', month: '2027-02' },
-  dar: { G: 'أول – السبت 9.00 – أكتوبر', K: 'ليلى سامح فؤاد', hi: 4, n: 5, n1: 4, guest: 'كنزي', birth: '2020-05-20', h1: '2027-03-20', h2: '2027-03-26', month: '2027-01' },
-  hr: {} };
 const WORLD = { teens: 'help', dar: 'help-dar', hr: 'hr' }, servers = {}; let port = 9000 + (process.pid * 10) % 20000;
 async function server(mode) { if (servers[mode]) return servers[mode]; const p = ++port, c = spawn('node', [ROOT + 'tests/server.mjs', mode, String(p)], { stdio: ['ignore', 'pipe', 'inherit'] }); await new Promise((r, j) => { c.stdout.on('data', (d) => /localhost/.test(d) && r()); c.on('exit', () => j(new Error('server ' + mode))); }); c.removeAllListeners('exit'); return servers[mode] = { p, c }; }
 
@@ -37,11 +32,11 @@ for (const site of SITES) {
     const ctx = await browser.newContext({ viewport: HR ? { width: 460, height: 1500 } : { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'en-GB', timezoneId: 'Africa/Cairo' }), pg = await ctx.newPage(); if (!t.bar) await pg.addInitScript(() => { try { for (const s of ['teens', 'dar']) localStorage.setItem('mk_push_no_' + s, '9e15'); } catch (e) {} }); pg.setDefaultTimeout(5000); pg.on('dialog', (d) => d.accept('')); pg.on('pageerror', (e) => bad.push(`${site}/${t.id}: JS ${e.message.slice(0, 120)}`));
     await pg.clock.setFixedTime(new Date(info.now)); let k = 0;
     try {
-      await pg.goto(base + { teens: '/', dar: '/?site=dar', hr: '/hr.html' }[site]); await pg.addStyleTag({ content: '.sticky,th{position:static!important}.toast,#toast,#swr-bar{display:none!important}.scroll{max-height:none!important}.modal .card{max-height:none!important}' + (HR ? CAIRO : '') });
+      await pg.goto(base + { teens: '/', dar: '/?site=dar', hr: '/hr.html' }[site]); await pg.addStyleTag({ content: '.sticky,.csv,th{position:static!important}.toast,#toast,#swr-bar{display:none!important}.scroll{max-height:none!important}.modal .card{max-height:none!important}' + (HR ? CAIRO : '') });
       if (t.open !== 'login') { await pg.fill('#code', CODES[as]); await pg.click(HR ? '#login button' : '#login-btn'); await pg.waitForSelector(HR ? '#app:not(.hide)' : '#v-app:not(.hidden)'); await sleep(900); }
       for (const s of steps) { k++;
         for (const [op, a, b, c] of s.do || []) { const sel = fill(a), val = fill(b);
-          if (op === 'tab') { const b = pg.locator(`#tabs [data-v=${a}]`); if (await b.isVisible()) { await b.click(); await sleep(900); } } else if (op === 'click') { await pg.locator(sel).first().click(); await sleep(typeof b === 'number' ? b : 250); } else if (op === 'fill') { await pg.fill(sel, String(val)); await sleep(c || 150); } else if (op === 'select') { await pg.locator(sel).first().selectOption(typeof val === 'number' ? { index: val } : String(val)); await sleep(c || 200); } else if (op === 'js') { await pg.evaluate(sel); await sleep(typeof b === 'number' ? b : 200); } else if (op === 'wait') await sleep(a); }
+          if (op === 'tab') { const b = pg.locator(`#tabs [data-v=${a}]`); if (!await b.isVisible() && await b.count() && await pg.locator('#tabs [data-more]').isVisible()) { await pg.click('#tabs [data-more]'); await sleep(200); } if (await b.isVisible()) { await b.click(); await sleep(900); } } else if (op === 'click') { if (a.startsWith('#ftools:not') && !await pg.locator(sel).count()) continue; await pg.locator(sel).first().click(); await sleep(typeof b === 'number' ? b : 250); } else if (op === 'fill') { await pg.fill(sel, String(val)); await sleep(c || 150); } else if (op === 'select') { await pg.locator(sel).first().selectOption(typeof val === 'number' ? { index: val } : String(val)); await sleep(c || 200); } else if (op === 'js') { await pg.evaluate(sel); await sleep(typeof b === 'number' ? b : 200); } else if (op === 'wait') await sleep(a); }
         if (!s.hi) { rec.steps.push({ t: s.t }); cap.steps.push({ t: s.t }); continue; }
         await pg.evaluate(() => document.querySelectorAll('textarea').forEach((e) => { if (e.value.includes(location.origin)) e.value = e.value.split(location.origin).join('https://ahmedayman4396.github.io/mishkat-teens'); }));   // اللينك في رسايل الواتساب
         const R = await ring(pg, [].concat(s.hi).map(fill)); if (process.env.ROLES) { made++; continue; }

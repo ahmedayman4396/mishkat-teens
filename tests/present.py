@@ -1,13 +1,13 @@
 # بيمشي على كل شرايح العروض وكل خطوات اللايف، ويطلّع أي خطأ أو شريحة كلامها أكبر من الشاشة:
-#   node tests/server.mjs help 8200   وبعدين   python3 tests/present.py 8200 board,coach [1280x720] [teens|dar|both] [full|short] [/tmp/صور]
+#   node tests/server.mjs help 8200   وبعدين   python3 tests/present.py 8200 board,coach [1280x720] [teens|dar|both] [full|short] [/tmp/صور] [show|train]
 import sys
 from playwright.sync_api import sync_playwright as P
-a=sys.argv+['']*9; port=a[1]; who=a[2].split(','); W,H=map(int,(a[3] or '1280x720').split('x')); site=a[4] or 'both'; ln=a[5] or 'full'; out=a[6] or '/tmp/present'
+a=sys.argv+['']*9; port=a[1]; who=a[2].split(','); W,H=map(int,(a[3] or '1280x720').split('x')); site=a[4] or 'both'; ln=a[5] or 'full'; out=a[6] or '/tmp/present'; md=a[7] or 'show'
 with P() as p:
     b=p.chromium.launch(); c=b.new_context(viewport={'width':W,'height':H},device_scale_factor=1,locale='ar',has_touch=W<700,is_mobile=W<700); g=c.new_page(); errs=[]; g.on('pageerror',lambda e:errs.append(str(e))); g.on('console',lambda m:errs.append(m.text) if m.type in('warning','error') and 'fonts' not in m.text else None)
     for w in who:
-        if w=='pick': g.goto('http://localhost:'+port+'/present.html'); g.wait_for_timeout(500); g.screenshot(path=f'{out}_pick.png',full_page=W<700); continue
-        g.goto('http://localhost:'+port+f'/present.html?who={w}&s={site}&len={ln}'); g.wait_for_timeout(500); n=g.evaluate('S.list.length')
+        if w=='pick': g.goto('http://localhost:'+port+'/present.html?m='+md); g.wait_for_timeout(500); g.screenshot(path=f'{out}_pick.png',full_page=W<700); continue
+        g.goto('http://localhost:'+port+f'/present.html?m={md}&who={w}&s={site}&len={ln}'); g.wait_for_function('S.list.length'); n=g.evaluate('S.list.length')
         for i in range(n):
             g.evaluate(f'S.i={i};show()'); k=g.evaluate('S.list[S.i].k'); g.wait_for_timeout(350)
             if k=='live':

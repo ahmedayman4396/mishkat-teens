@@ -67,10 +67,14 @@ export function helpDar(app) {
 
 // مواقف صغيرة فوق العالم المليان، لصور المانيوال: /reset?scene=…
 // «🩺 صحة السيستم» في النسخة الوهمية: السجل الحقيقي في قاعدة البيانات، وهنا مثال (أسامي متألفة)
-export const healthSample = (now) => { const at = (m) => new Date(now - m * 6e4).toISOString(); return { size: 51 * 1048576, rows: 1751, devices: 9, backup: at(640), push: at(25), days: [{ kind: 'client', d1: 1, d7: 1 }, { kind: 'msg', d1: 4, d7: 9 }],
+export const healthSample = (now) => { const at = (m) => new Date(now - m * 6e4).toISOString(); return { nights: [1, 2, 3, 4].map((d) => ({ day: new Date(now - d * 864e5).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), n: 1751 - d * 6, at: at(d * 1440) })), size: 51 * 1048576, rows: 1751, devices: 9, backup: at(640), push: at(25), days: [{ kind: 'client', d1: 1, d7: 1 }, { kind: 'msg', d1: 4, d7: 9 }],
   errors: [{ id: 3, at: at(95), n: 1, kind: 'client', fn: 'followClass', msg: 'الصفحة وقفت وهي بتفتح المجموعة', stack: 'index.html:2210:14', name: 'كريم عادل', role: 'مربي', page: 'coach/session', ua: 'Android Chrome', ms: null }, { id: 2, at: at(140), n: 4, kind: 'msg', fn: 'saveSession', msg: 'تقييم ناقص في «الحفظ»', stack: '', name: 'هدى سالم', role: 'مربي', page: '', ua: '', ms: 90 }] }; };
+// v8.4: قبل التسجيل: طفل لسه من غير طلب، وطفلة جاية تجربة مع مربي c1، وولد مستني مكان وتحديد مستوى
+const leads = (R1, T, desk, coordCap) => (app, w) => { const g = (who, fn, ...a) => ok(go(app, w.b, w.now, R1[who] || who, fn, ...a), fn), kid = (name, gender, birth) => g(desk, 'deskSaveStudent', { name, gender, birth, branch: 'OCT', force: true }).code;
+  const c = w.b['المجموعات'].find((e) => e[1].name === w.c1)[1]; c.capacity = c.capacity || 12; kid('يحيى كريم سعد', 'ولد', T.b); const a = kid('تالا عمرو سامي', 'بنت', T.b), n = g(desk, 'leadGet', a, T.t).trials.find((x) => x.cls === w.c1); g(desk, 'leadSave', a, T.t, { wait: 1, tCls: w.c1, tSession: n.n, note: 'صاحبتها معانا في المجموعة' }); const z = kid('زين فادي مراد', 'ولد', T.b); g(desk, 'leadSave', z, T.t, { wait: 1, place: 1, note: 'كان في دار تحفيظ قبل كده' }); };
 export const SCENES = {
   help: {
+    lead: leads(R, { t: 'T27-1', b: '2013-05-05' }, 'desk'),
     record: (app, w) => ok(record(app, w.b, '2027-03-06T20:15:00+02:00', 'coach', w.c1, 8, pick(null, 1)), 'record'),
     pending: (app, w) => ok(go(app, w.b, w.now, 'coach', 'requestStudent', w.c1, 'ريتاج أحمد سمير', 8, ''), 'pending'),
     subme: (app, w) => ok(go(app, w.b, w.now, 'coordTG', 'assignSub', w.c3, 8, R.coach, 'ظرف عائلي'), 'subme'),
@@ -79,6 +83,7 @@ export const SCENES = {
     qhour: (app, w) => { const set = (n, o) => Object.assign(w.b['المجموعات'].find((e) => e[1].name === n)[1], { quranSlot: 'بنات – السبت', ...o }), lv = (c, from, to) => w.b['تسجيل_الترم'].filter((e) => e[1].cls === c && e[1].term === 'T27-1').slice(from, to).forEach((e) => { e[1].quran = 'سورة الممتحنة'; }); set(w.c1, { quranTeach: 'جزء عم' }); set(w.c3, { quranTeach: 'سورة الممتحنة' }); lv(w.c1, 4, 6); lv(w.c3, 2, 7); },
   },
   'help-dar': {
+    lead: leads(RD, { t: 'D27-1', b: '2019-05-05' }, 'desk'),
     record: (app, w) => ok(record(app, w.b, '2027-02-13T20:15:00+02:00', RD.coach, w.c1, 5, pick(null, 1)), 'record'),
     pending: (app, w) => ok(go(app, w.b, w.now, RD.coach, 'requestStudent', w.c1, 'ريتاج أحمد سمير', 5, ''), 'pending'),
     subme: (app, w) => ok(go(app, w.b, w.now, RD.coordTG, 'assignSub', w.c2, 5, RD.coach, 'ظرف عائلي'), 'subme'),
