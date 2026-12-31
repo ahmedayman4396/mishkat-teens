@@ -72,8 +72,26 @@ export const healthSample = (now) => { const at = (m) => new Date(now - m * 6e4)
 // v8.4: قبل التسجيل: طفل لسه من غير طلب، وطفلة جاية تجربة مع مربي c1، وولد مستني مكان وتحديد مستوى
 const leads = (R1, T, desk, coordCap) => (app, w) => { const g = (who, fn, ...a) => ok(go(app, w.b, w.now, R1[who] || who, fn, ...a), fn), kid = (name, gender, birth) => g(desk, 'deskSaveStudent', { name, gender, birth, branch: 'OCT', force: true }).code;
   const c = w.b['المجموعات'].find((e) => e[1].name === w.c1)[1]; c.capacity = c.capacity || 12; kid('يحيى كريم سعد', 'ولد', T.b); const a = kid('تالا عمرو سامي', 'بنت', T.b), n = g(desk, 'leadGet', a, T.t).trials.find((x) => x.cls === w.c1); g(desk, 'leadSave', a, T.t, { wait: 1, tCls: w.c1, tSession: n.n, note: 'صاحبتها معانا في المجموعة' }); const z = kid('زين فادي مراد', 'ولد', T.b); g(desk, 'leadSave', z, T.t, { wait: 1, place: 1, note: 'كان في دار تحفيظ قبل كده' }); };
+// v8.5: كو-كوتش مع مربي c1، تدريب فات وتدريب جاي، آراء المربيين في الحلقات، وأطفال ما كملوش
+const team = (R1, o) => (app, w) => { const g = (now, who, fn, ...a) => ok(go(app, w.b, now, R1[who] || who, fn, ...a), fn), row = (t) => (w.b[t] = w.b[t] || []), nr = (t) => Math.max(1, ...row(t).map((e) => e[0])) + 1, day = (n) => new Date(Date.parse(w.now) + n * 864e5).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+  const co = '70010009', u0 = w.b['المستخدمين'].find((e) => e[1].code === R1.coach)[1]; row('المستخدمين').push([nr('المستخدمين'), { ...u0, code: co, pin: '', name: 'نور الدين هشام', gender: 'ذكر', branch: 'OCT' }]);
+  g(day(-20) + 'T12:00:00+02:00', 'coord', 'coSet', w.c1, co, true); g(day(-12) + 'T21:00:00+02:00', 'coach', 'coNote', co, w.c1, { did: ['استقبال الأطفال', 'قرآن مع مجموعة صغيرة'], good: 'صبور مع الأطفال وعارف أساميهم', next: 'يقدّم جزء صغير من المحتوى المرة الجاية' }); g(day(-5) + 'T21:00:00+02:00', 'coord', 'coNote', co, w.c1, { did: ['قدّم جزء من المحتوى'], good: 'بدأ بسؤال شد الأطفال', next: 'ياخد باله من الوقت', ready: 'قرّب' });
+  const tr = { kind: 'تدريب', branch: 'OCT', mode: 'حضور', notes: '' }; g(o.past + 'T20:00:00+02:00', 'coord', 'meetSave', { ...tr, date: o.past, title: 'أهداف الترم ومحاوره', hours: 2, track: 'المنهج', at: '18:00', content: 'كل حلقة ليها هدف واحد واضح. ابدأ بسؤال من حياة الأطفال، وبعده الآية.', rows: [{ coach: R1.coach, att: 'حضر' }, { coach: o.c2, att: 'اعتذر', note: 'سفر' }] }); g(w.now, 'coord', 'meetSave', { ...tr, date: day(3), title: 'التعلم باللعب والسؤال', hours: 2, track: 'استراتيجيات التعلم', at: '18:00', content: '', rows: [] });
+  const say = { 2: ['القصة شدتهم جدًا', ''], 3: ['النشاط التاني أخد نص الوقت', 'محتاجين وقت أطول للنشاط'], 5: ['', 'الكلمات صعبة على الصغيرين'] }, up = (r) => row('ردود_الاستبيانات').push([nr('ردود_الاستبيانات'), r]);
+  const tm = o.teams(w); tm.forEach(([cls, coach, lv], k) => { for (let n = 1; n <= o.n; n++) up({ time: { $d: Date.parse(day(-60 + n * 7) + 'T21:00:00+02:00') }, survey: 'coach', term: o.t, cls, session: n, level: lv, branch: 'OCT', coachCode: coach, coachName: '', child: '', answers: JSON.stringify({ overall: n === 3 ? 3 - k : 4 + ((n + k) % 2), fit: n === 5 ? 3 : 4 + (n % 2), plan: 4 + (k % 2), ppt: n === 3 ? '3' : '5', time: n === 3 ? 'لا' : 'نعم', ...(say[n] && say[n][k] ? { note: say[n][k] } : {}) }) }); });
+  g(w.now, 'coord', 'sesMemoSave', o.p, tm[0][2], 3, { status: 'محتاجة تعديل', note: 'نشاط واحد بس بدل اتنين، ونبدأ بالقصة' }); g(w.now, 'coord', 'sesMemoSave', o.p, tm[0][2], o.n + 1, { status: 'اتعدّلت', note: 'ابدأ بالسؤال قبل الآية، والنشاط 10 دقايق بالكتير' });
+  o.left(app, w, { g, row, nr }); };
+// تلات أطفال ما كملوش: اتنين الفرونت ديسك كتب سببهم، وواحد لسه
+const gone3 = (g, w, ks, t) => { g(w.now, 'desk', 'leftSave', t, ks[0], { reason: 'المواعيد مش مناسبة', note: 'الميعاد بيتعارض مع التمرين، وميعاد السبت يناسبهم', back: 'أيوه' }); g(w.now, 'desk', 'leftSave', t, ks[1], { reason: 'دراسة وامتحانات', note: '', back: 'ممكن' }); };
+const teamT = team(R, { p: 'teens-main', t: 'T27-1', n: 7, past: '2027-01-08', c2: R.coach2, teams: (w) => [[w.c1, R.coach, 'السنة الأولى'], [w.c2, R.coach2, 'السنة الأولى']],
+  left(app, w, { g, row }) { const ks = row('تسجيل_الترم').filter((e) => e[1].term === 'T27-1' && e[1].cls === w.c2).slice(-3), del = new Set(ks.map((e) => e[0])); w.b['تسجيل_الترم'] = row('تسجيل_الترم').filter((e) => !del.has(e[0])); gone3(g, w, ks.map((e) => e[1].student), 'T27-1'); } });
+const teamD = team(RD, { p: 'dar-main', t: 'D27-1', n: 4, past: '2027-01-12', c2: '70010004', teams: (w) => [[w.c1, RD.coach, 'أول'], [w.c4, '70010004', 'تالت']],
+  left(app, w, { g, row, nr }) { row('الترمات').push([nr('الترمات'), { ...row('الترمات').find((e) => e[1].code === 'D27-1')[1], code: 'D26-2', name: 'الترم الأول 2026/2027', start: { $d: Date.parse('2026-09-19T00:00:00+02:00') }, status: 'مقفول' }]);
+    const kids = [['سيف علاء منير', 'ولد'], ['ليان مازن شكري', 'بنت'], ['عبد الله طارق فهمي', 'ولد']].map(([name, gender]) => g(w.now, 'desk', 'deskSaveStudent', { name, gender, birth: '2020-06-10', branch: 'OCT', force: true }).code), nm = Object.fromEntries(row('الطلاب').map((e) => [e[1].code, e[1].name]));
+    [...w.kids, ...kids].forEach((k) => row('تسجيل_الترم').push([nr('تسجيل_الترم'), { term: 'D26-2', cls: w.c1, student: k, studentName: nm[k], quran: '', from: 1, status: 'مسجل', by: '' }])); gone3(g, w, kids, 'D27-1'); } });
 export const SCENES = {
   help: {
+    team: teamT,
     lead: leads(R, { t: 'T27-1', b: '2013-05-05' }, 'desk'),
     record: (app, w) => ok(record(app, w.b, '2027-03-06T20:15:00+02:00', 'coach', w.c1, 8, pick(null, 1)), 'record'),
     pending: (app, w) => ok(go(app, w.b, w.now, 'coach', 'requestStudent', w.c1, 'ريتاج أحمد سمير', 8, ''), 'pending'),
@@ -83,6 +101,7 @@ export const SCENES = {
     qhour: (app, w) => { const set = (n, o) => Object.assign(w.b['المجموعات'].find((e) => e[1].name === n)[1], { quranSlot: 'بنات – السبت', ...o }), lv = (c, from, to) => w.b['تسجيل_الترم'].filter((e) => e[1].cls === c && e[1].term === 'T27-1').slice(from, to).forEach((e) => { e[1].quran = 'سورة الممتحنة'; }); set(w.c1, { quranTeach: 'جزء عم' }); set(w.c3, { quranTeach: 'سورة الممتحنة' }); lv(w.c1, 4, 6); lv(w.c3, 2, 7); },
   },
   'help-dar': {
+    team: teamD,
     lead: leads(RD, { t: 'D27-1', b: '2019-05-05' }, 'desk'),
     record: (app, w) => ok(record(app, w.b, '2027-02-13T20:15:00+02:00', RD.coach, w.c1, 5, pick(null, 1)), 'record'),
     pending: (app, w) => ok(go(app, w.b, w.now, RD.coach, 'requestStudent', w.c1, 'ريتاج أحمد سمير', 5, ''), 'pending'),
