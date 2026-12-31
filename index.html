@@ -703,7 +703,7 @@ function bindSession() {
     else if (a === 'addext') { addExtGuest(); return; }
     else if (a === 'age') { ST.openAge = ST.openAge === b.dataset.s ? null : b.dataset.s; }
     else if (a === 'score') { row.scores[b.dataset.c] = b.dataset.v === 'na' ? ME.notObserved : b.dataset.v === 'NA' ? 'NA' : Number(b.dataset.v); Sound.play(/^[1-9]$/.test(b.dataset.v) ? 'lv' + b.dataset.v : 'tap'); updateStudent(b.dataset.s); drSess(); return; }
-    else if (a === 'stype') { if ((ST.stype || '') === b.dataset.v) return; ST.stype = b.dataset.v; ST.noQ = ((ST.s.types || []).filter(function (t) { return t.key === ST.stype; })[0] || {}).noQ || false; Sound.play('tap'); keepScroll(renderSession); return; }   // v8.1
+    else if (a === 'stype') { if ((ST.stype || '') === b.dataset.v) return; ST.stype = b.dataset.v; ST.noQ = ((ST.s.types || []).filter(function (t) { return t.key === ST.stype; })[0] || {}).noQ; if (ST.noQ === undefined) ST.noQ = ST.stype === 'trip'; Sound.play('tap'); keepScroll(renderSession); return; }   // v8.1
     else if (a === 'noq') { ST.noQ = !ST.noQ; Sound.play('tap'); keepScroll(renderSession); return; }
     else if (a === 'notyet') { var ty = typeNow(), off = !notYet(row, ty); ty.criteria.forEach(function (c) { row.scores[c.key] = off ? 'NA' : ''; }); }
     else if (a === 'naall') { ST.naAll = ST.naAll || {}; ST.naAll[b.dataset.c] = !ST.naAll[b.dataset.c]; Sound.play('tap'); keepScroll(renderSession); return; }
@@ -3466,10 +3466,10 @@ function admBack(t) { return '<button class="back" type="button" data-admb="1">�
 function adminHome(open) {
   loading();
   Promise.all(['adminData', 'cfgList'].map(function (f) { return new Promise(function (ok, no) { call(f, [ME.code], ok, no); }); })).then(function (z) {
-    ST.ad = z[0]; ST.cfgL = z[1]; if (open) { adminOpen(open); return; }
+    ST.ad = z[0]; ST.cfgL = cfgOld(z[1]); z[1] = ST.cfgL; if (open) { adminOpen(open); return; }
     var L = z[1], G = L.filter(function (x) { return x.id === '_grp'; })[0].list, one = function (k, p) { var x = ADM[k]; return admItem(k, x[0], x[1], x[2], p); };
     main('<div id="cnews"></div><div id="hl-box"></div><div class="panel"><div class="f" style="margin:0 0 8px"><input type="text" id="adq" placeholder="🔎 بتدوّر على إيه؟ زي: أسباب الغياب، النيوزليتر، فرع"></div><div class="mgrid">' +
-      one('users', '<span class="pill">' + ST.ad.users.filter(function (u) { return u.active; }).length + '</span>') + one('terms') + one('psv') + one('data') + '</div></div>' +
+      one('users', '<span class="pill">' + ST.ad.users.filter(function (u) { return u.active; }).length + '</span>') + one('terms') + one('psv') + (L.old ? '' : one('data')) + '</div></div>' +
       '<div class="panel"><h3 style="margin:0">⚙️ إعدادات النظام</h3><div class="sub" style="margin:0">أي حاجة تتغيّر من هنا، وكل تعديل بيتسجل باسمك.</div>' + G.map(function (g) { var l = L.filter(function (x) { return x.grp === g[0]; }); return l.length ? '<div class="mh"><b>' + esc(g[1]) + '</b></div><div class="mgrid">' + l.map(function (x) { return admItem('c:' + x.id, x.ic, x.title, x.say, x.n ? '<span class="pill">' + x.n + '</span>' : ''); }).join('') + '</div>' : ''; }).join('') + '</div>' +
       '<div class="panel"><div class="mgrid">' + one('health') + one('speed') + '</div></div><div class="panel empty hidden" id="adq0">مفيش حاجة بالاسم ده. جرّب كلمة تانية.</div>');
     classNewsBox(); healthBox();
@@ -3478,6 +3478,13 @@ function adminHome(open) {
     $('main').oninput = $('main').onchange = null;
     $('main').onclick = function (e) { var b = e.target.closest('[data-adm]'); if (b) { Sound.play('tap'); ST.adY = window.scrollY; adminOpen(b.dataset.adm); } };
   }, failed);
+}
+// السيرفر قبل v8.4 ما كانش بيبعت وصف الجداول: بنكمّله هنا علشان نفس الشاشة تشتغل عليه
+function cfgOld(L) { if (L.some(function (x) { return x.id === '_grp'; })) return L; var o = L.map(function (x) { var t = String(x.title), i = t.indexOf(' '); return { id: x.id, ic: t.slice(0, i), title: t.slice(i + 1), say: '', grp: 'all', n: x.id === 'config' ? 0 : x.n }; }); o.push({ id: '_grp', list: [['all', '⚙️ كل الإعدادات']] }); o.old = true; return o; }
+function cfgOldDef(d) {
+  if (d.head) return d; var has = function (k) { return d.cols.some(function (c) { return c.k === k; }); }, t = String(d.title), i = t.indexOf(' '); d.ic = t.slice(0, i); d.title = t.slice(i + 1); d.say = d.note || ''; d.note = ''; d.head = ['name', 'text', 'value', 'program', 'exam', 'from'].filter(has).slice(0, 1); if (!d.head.length) d.head = [d.cols[0].k]; d.sub = []; d.off = has('active') ? 'active' : ''; d.by = ['list', 'band', 'section', 'form', 'survey'].filter(has)[0] || '';
+  d.cols.forEach(function (c) { c.t = c.k === 'active' ? 'yn' : /^d\d$|^text$|^hint$|^note$|^cognitive$|^social$|^measure$|^selfQ$|^q\d$|^options$|^portion$/.test(c.k) ? 'long' : ''; if (c.k === 'list' && d.lists) c.o = Object.keys(d.lists).map(function (k) { return [k, d.lists[k]]; }); });
+  if (d.id === 'config') { d.groups = [['⚙️ كل الإعدادات', d.rows.map(function (r) { return r.key; })]]; d.kinds = {}; } d.noadd = d.nodel = !!d.fixed; return d;
 }
 function adminOpen(id) {
   var m = $('main'); m.oninput = m.onchange = null; m.onclick = function (e) { if (e.target.closest('[data-admb]')) { var y = ST.adY || 0; adminHome(); if (y) setTimeout(function () { window.scrollTo(0, y); }, 700); } };
@@ -3515,6 +3522,7 @@ function agoT(v) { if (!v) return '—'; var m = Math.max(0, Math.round((Date.no
 function healthBox(open) {
   call('sysHealth', [ME.code], function (d) {
     var el = $('hl-box'); if (!el) return;
+    if (!d.errors) { el.innerHTML = open ? '<div class="panel empty">سجل الأعطال لسه مش متفعّل على السيستم ده.</div>' : ''; return; }   // السيرفر القديم
     var real = d.errors.filter(function (e) { return e.kind !== 'msg'; }), says = d.errors.filter(function (e) { return e.kind === 'msg'; }), n = function (ks, k) { return d.days.filter(function (x) { return ks.indexOf(x.kind) !== -1; }).reduce(function (a, x) { return a + x[k]; }, 0); };
     var RK = ['crash', 'db', 'client', 'busy', 'slow'], today = n(RK, 'd1'), old = d.backup && Date.now() - new Date(d.backup) > 36 * 36e5, mb = Math.round(d.size / 1048576), full = mb > 400, okAll = !today && !old && !full;
     var row = function (e) { var k = ERR_KIND[e.kind] || [e.kind, '']; return '<details class="scl"><summary><span class="pill ' + k[1] + '">' + esc(k[0]) + '</span> ' + esc(e.msg) + (e.n > 1 ? ' <b>×' + e.n + '</b>' : '') + '<br><small style="color:var(--m)">' + esc([e.name, e.role, agoT(e.at)].filter(Boolean).join(' • ')) + '</small></summary><div style="direction:ltr;text-align:left;font-size:11px;white-space:pre-wrap;word-break:break-word">' + esc([e.fn, e.page, e.ms ? e.ms + ' ms' : '', e.ua, e.stack].filter(Boolean).join('\n')) + '</div></details>'; };
@@ -3604,7 +3612,7 @@ function saveUser() {
 // ======================================================================
 function cfgPage(id, keep) {
   if (!keep) ST.cfgBy = ST.cfgBy || {}; main(admBack('<div class="panel loading">جاري التحميل…</div>'));
-  call('cfgGet', [ME.code, id], function (d) { ST.cfg = { d: d, open: null, q: '', ch: {} }; if (keep && keep.by !== undefined) ST.cfgBy[id] = keep.by; if (d.groups || d.sum) cfgQuick(); else cfgCards(); }, function (e) { failed(e); adminHome(); });
+  call('cfgGet', [ME.code, id], function (d) { ST.cfg = { d: cfgOldDef(d), open: null, q: '', ch: {} }; if (keep && keep.by !== undefined) ST.cfgBy[id] = keep.by; if (d.groups || d.sum) cfgQuick(); else cfgCards(); }, function (e) { failed(e); adminHome(); });
 }
 function cfgCol(k) { return ST.cfg.d.cols.filter(function (c) { return c.k === k; })[0] || {}; }
 function cfgTxt(k, v) { var c = cfgCol(k), o = (c.o || []).filter(function (x) { return String(x[0]) === String(v); })[0]; return o ? o[1] : v === undefined ? '' : String(v); }
@@ -3650,7 +3658,7 @@ function cfgForm(r, box) {
   f.onclick = function (e) { var b; e.stopPropagation();
     if ((b = e.target.closest('[data-yn] button'))) { [].forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); }); return; } if ((b = e.target.closest('[data-ico]'))) { $('cx-icon').value = b.dataset.ico; return; }
     if (e.target.closest('[data-cx]')) { if (isNew) box.innerHTML = ''; else { f.remove(); box.firstElementChild.classList.remove('hidden'); } return; }
-    var id = r ? r._r ? { _r: r._r } : { _d: r._d } : {}, done = function (msg) { return function (res) { Sound.play('ok'); toast(msg); ME.coachSurveyQs = null; cfgAfter(d, res); var y = window.scrollY; call('cfgGet', [ME.code, d.id], function (nd) { ST.cfg.d = nd; cfgCards(); window.scrollTo(0, y); if (isNew && d.id === 'stypes') cfgTypeNext(nd.rows[nd.rows.length - 1]); }); }; };
+    var id = r ? r._r ? { _r: r._r } : { _d: r._d } : {}, done = function (msg) { return function (res) { Sound.play('ok'); toast(msg); ME.coachSurveyQs = null; cfgAfter(d, res); var y = window.scrollY; call('cfgGet', [ME.code, d.id], function (nd) { ST.cfg.d = cfgOldDef(nd); cfgCards(); window.scrollTo(0, y); if (isNew && d.id === 'stypes') cfgTypeNext(nd.rows[nd.rows.length - 1]); }); }; };
     if ((b = e.target.closest('[data-cd]'))) { if (!confirm('تمسح «' + cfgHead(r) + '» نهائيًا؟')) return; busy(b, '⏳'); call('cfgSave', [ME.code, d.id, [Object.assign(id, { del: true })]], done('اتمسح'), function (er) { busy(b); failed(er); }); return; }
     if ((b = e.target.closest('[data-cs]'))) { var o = id; if (isNew && d.by) o[d.by] = v[d.by]; [].forEach.call(f.querySelectorAll('[data-k]'), function (x) { o[x.dataset.k] = x.value; }); [].forEach.call(f.querySelectorAll('[data-yn]'), function (x) { var on = x.querySelector('.on'); o[x.dataset.yn] = on ? on.dataset.v : ''; }); [].forEach.call(f.querySelectorAll('[data-mu]'), function (x) { o[x.dataset.mu] = [].filter.call(x.querySelectorAll('input'), function (i) { return i.checked; }).map(function (i) { return i.value; }).join('، '); });
       busy(b, 'جاري الحفظ… ⏳'); call('cfgSave', [ME.code, d.id, [o]], done(isNew ? 'اتضاف ✅' : 'اتحفظ ✅'), function (er) { busy(b); failed(er); }); } };
@@ -3662,7 +3670,7 @@ function cfgTypeNext(t) { var el = $('cb-new'), sec = String(t.section || '').sp
 function cfgCopy() {
   var el = $('cb-new'), d = ST.cfg.d; el.innerHTML = '<div class="cf"><h4>🎓 قسم جديد بنسخة</h4><div class="sub" style="margin:0 0 10px">بياخد المستويات، مستويات القرآن، المعايير وأنواع الحلقات، والاختبارات. من غير أطفال ولا مجموعات، وبعدها عدّل فيه براحتك.</div><div class="f"><label class="lb" for="cc-n">اسم القسم الجديد</label><input type="text" id="cc-n" maxlength="60"></div><div class="f"><label class="lb" for="cc-f">انسخ من</label><select id="cc-f">' + opts(d.rows.map(function (r) { return { v: r.code, l: r.name }; }), '') + '</select></div><div class="f"><label class="lb" for="cc-c">لونه</label><input type="color" id="cc-c" value="#2e8b57" style="width:74px;height:44px;padding:3px"></div><div class="row"><button class="btn" type="button" id="cc-go">اعمل القسم ✅</button><button class="btn sec" type="button" id="cc-x">إلغاء</button></div></div>'; el.scrollIntoView({ behavior: 'smooth' });
   $('cc-x').onclick = function (e) { e.stopPropagation(); el.innerHTML = ''; };
-  $('cc-go').onclick = function (e) { e.stopPropagation(); var b = this; busy(b, '⏳'); call('sectionCopy', [ME.code, $('cc-f').value, { name: $('cc-n').value.trim(), color: $('cc-c').value }], function (r) { Sound.play('ok'); toast('اتعمل ✅ اتنسخ ' + r.copied.join('، ')); cfgAfter({ id: 'sections' }); call('cfgGet', [ME.code, 'sections'], function (nd) { ST.cfg.d = nd; cfgCards(); $('cb-new').innerHTML = '<div class="panel" style="border:2px solid var(--g)"><b>«' + esc(r.name) + '» جاهز ✅</b><div class="sub" style="margin:4px 0 0">اتنسخ: ' + esc(r.copied.join('، ')) + '. الخطوة الجاية: «البرامج والترمات ← ➕ برنامج جديد» وتختار القسم ده.</div></div>'; }); }, function (er) { busy(b); failed(er); }); };
+  $('cc-go').onclick = function (e) { e.stopPropagation(); var b = this; busy(b, '⏳'); call('sectionCopy', [ME.code, $('cc-f').value, { name: $('cc-n').value.trim(), color: $('cc-c').value }], function (r) { Sound.play('ok'); toast('اتعمل ✅ اتنسخ ' + r.copied.join('، ')); cfgAfter({ id: 'sections' }); call('cfgGet', [ME.code, 'sections'], function (nd) { ST.cfg.d = cfgOldDef(nd); cfgCards(); $('cb-new').innerHTML = '<div class="panel" style="border:2px solid var(--g)"><b>«' + esc(r.name) + '» جاهز ✅</b><div class="sub" style="margin:4px 0 0">اتنسخ: ' + esc(r.copied.join('، ')) + '. الخطوة الجاية: «البرامج والترمات ← ➕ برنامج جديد» وتختار القسم ده.</div></div>'; }); }, function (er) { busy(b); failed(er); }); };
 }
 // صفحة الأرقام: كل اللي في المجموعة تحت بعضه، وحفظ مرة واحدة
 function cfgQuick() {
@@ -3675,7 +3683,7 @@ function cfgQuick() {
   m.onchange = null; m.oninput = function (e) { var el = e.target.closest('[data-qr]'); if (el) set(el, e.target.value.trim()); };
   m.onclick = function (e) { var b, n = Object.keys(C.ch).length; if (e.target.closest('[data-admb]')) { if (n && !confirm('فيه تعديلات ما اتحفظتش. تخرج من غيرها؟')) return; cfgLeave(); return; }
     if ((b = e.target.closest('.yn button'))) { [].forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); }); set(b.closest('[data-qr]'), b.dataset.v); return; } if (e.target.id === 'cq-x') { C.ch = {}; cfgQuick(); return; }
-    if (e.target.id === 'cq-s') { b = e.target; busy(b, '⏳'); var og = document.querySelector('.tools[open][data-qg]'); call('cfgSave', [ME.code, d.id, Object.keys(C.ch).map(function (k) { var o = { _r: Number(k) }; o[key] = C.ch[k]; return o; })], function () { Sound.play('ok'); toast('اتحفظ ✅'); var y = window.scrollY; call('cfgGet', [ME.code, d.id], function (nd) { ST.cfg = { d: nd, ch: {}, og: og ? Number(og.dataset.qg) : null }; cfgQuick(); window.scrollTo(0, y); }); }, function (er) { busy(b); failed(er); }); } };
+    if (e.target.id === 'cq-s') { b = e.target; busy(b, '⏳'); var og = document.querySelector('.tools[open][data-qg]'); call('cfgSave', [ME.code, d.id, Object.keys(C.ch).map(function (k) { var o = { _r: Number(k) }; o[key] = C.ch[k]; return o; })], function () { Sound.play('ok'); toast('اتحفظ ✅'); var y = window.scrollY; call('cfgGet', [ME.code, d.id], function (nd) { ST.cfg = { d: cfgOldDef(nd), ch: {}, og: og ? Number(og.dataset.qg) : null }; cfgQuick(); window.scrollTo(0, y); }); }, function (er) { busy(b); failed(er); }); } };
 }
 // v6.4: 🗳️ لينك استبيان أولياء الأمور (فتح وقفل + رسالة الواتساب)
 var PSV_MSG = 'السلام عليكم ورحمة الله وبركاته،\nأولياء أمورنا الكرام،\nمع ختام الفصل الدراسي، نشكر لكم ثقتكم ومشاركتكم رحلة أبنائكم في ' + (SITES[SITE] || {}).name + '.\nيسعدنا أن تشاركونا رأيكم في تجربة هذا الفصل عبر استبيان قصير لا يستغرق أكثر من ثلاث دقائق؛ فملاحظاتكم هي ما نبني عليه خطة الفصل القادم.\nرابط الاستبيان: {link}\nنرجو تعبئة استبيان مستقل لكل طفل.\nجزاكم الله خيرًا، وبارك في أبنائكم.\nإدارة ' + (SITES[SITE] || {}).name;

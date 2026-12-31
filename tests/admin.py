@@ -31,7 +31,7 @@ with P() as p:
             if g.locator('.cf').count(): bad.append(i+': الإضافة ما نجحتش: '+tst())
             else: chk(i+' بعد الإضافة')
             if i=='c:stypes' and not g.locator('#cb-tc').count(): bad.append('stypes: مفيش «اكتب معاييره»')
-        if i=='c:config': g.locator('[data-qg] summary').first.click(); g.locator('.cn input').first.fill('20'); g.click('#cq-s'); g.wait_for_timeout(900); chk(i+' بعد الحفظ'); (bad.append('config ما اتحفظش') if g.locator('#cq-b:visible').count() else None)
+        if i=='c:config': (None if g.locator('.cn input').first.is_visible() else g.locator('[data-qg] summary').first.click()); g.locator('.cn input').first.fill('20'); g.click('#cq-s'); g.wait_for_timeout(900); chk(i+' بعد الحفظ'); (bad.append('config ما اتحفظش') if g.locator('#cq-b:visible').count() else None)
         if i=='users': g.click('[data-a=new]'); g.wait_for_timeout(300); chk('مستخدم جديد'); g.fill('#u-name','ندى خالد'); g.click('#uform .chk label:has-text("مربي")'); g.click('#usave'); g.wait_for_timeout(1300); (None if g.locator('#u-msg').count() else bad.append('المستخدم ما اتضافش: '+tst()))
         g.click('[data-admb]'); g.wait_for_selector('[data-adm]'); g.wait_for_timeout(500)
     # بحث، وزرار الرجوع بتاع الموبايل

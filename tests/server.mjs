@@ -1,10 +1,11 @@
 // بوابة تجربة على جهازك ببيانات وهمية:  node tests/server.mjs [الموقف] [المنفذ]   ← وبعدين افتح http://localhost:8200
 //   open = الترم الأول شغال • closed = اتقفل • term2 = الثاني بدأ • ramadan = الثاني ومعاه برنامج رمضان • program = نفسه باسم «البرنامج الشتوي» (المانيوال)
+//   GS=ملف Code.gs قديم  ← نفس الواجهة على سيرفر قديم (علشان نتأكد إن الواجهة الجديدة ما بتوقعش قبل ما السيرفر يتحدّث)
 //   help = تينز في نص الترم وفيها أمثلة لكل حاجة (المانيوال والتدريب) • help-dar = دار والأونلاين زيها (افتح ?site=dar) • hr = حضور المربين (افتح /hr.html)
 // الأكواد: admin 99999999 • منسق 60606060 • مربي 70010001 • جودة 90000003 • HR 90000010 • فرونت 90000009 (الباقي في tests/world.mjs)
 // /reset بيرجّع البيانات زي الأول • /reset?scene=record&now=2027-02-19T20:30:00%2B02:00 = موقف وتاريخ تاني (لصور المانيوال)
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { build } from './world.mjs'; import { load, call } from './lib.mjs'; import { term2, ramadan, record } from './scenes.mjs'; import { helpTeens, helpDar, healthSample, SCENES } from './world-help.mjs'; import { hrApp, NOW_HR } from './world-hr.mjs';
-const [, , mode = 'open', port = '8200'] = process.argv, app = load(), ROOT = new URL('..', import.meta.url).pathname;
+const [, , mode = 'open', port = '8200'] = process.argv, app = load(process.env.GS), ROOT = new URL('..', import.meta.url).pathname;
 function make() {
   if (mode === 'hr') return [{}, NOW_HR];
   if (mode === 'help' || mode === 'help-dar') { const w = (mode === 'help' ? helpTeens : helpDar)(app); return [w.b, w.now, w]; }
