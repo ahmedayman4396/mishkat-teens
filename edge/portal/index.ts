@@ -5,6 +5,7 @@
 // ======================================================================
 import postgres from 'npm:postgres@3.4.5';
 import { compile, instantiate, makeStore } from './runtime.mjs';
+import { deltaSnap, errKind, fullSnap } from './snap.mjs';
 
 const ORIGINS = ['https://ahmedayman4396.github.io'];
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 4, idle_timeout: 20 });
@@ -18,27 +19,57 @@ async function getCode(sha: string) {
   return code;
 }
 
-// نسخة البيانات في ذاكرة السيرفر: بتتحدّث لما رقم النسخة يتغيّر
-let snap: { version: number; base: Record<string, [number, unknown][]> } | null = null;
-let loading: Promise<typeof snap> | null = null;
+// نسخة البيانات في ذاكرة السيرفر. v8.3: بعد أي حفظ بنقرا اللي اتغيّر بس (snap.mjs)، ولو العدد ما ظبطش بنحمّل كله
+type Snap = { version: number; n: number; base: Record<string, [number, unknown][]> };
+let snap: Snap | null = null;
+let loading: Promise<Snap> | null = null;
+const STAT = { full: 0, delta: 0, hit: 0, rows: 0 };
 
 async function heads(): Promise<{ v: number; sha: string }> {
   const r = await sql`select (select version from portal.meta where id = 1) as v, (select sha from portal.code where id = 1) as sha`;
   return { v: Number(r[0].v), sha: r[0].sha };
 }
-async function loadSnap() {
+async function loadSnap(old: Snap | null): Promise<Snap> {
   return await sql.begin('isolation level repeatable read read only', async (tx) => {
-    const v = await tx`select version from portal.meta where id = 1`;
-    const rows = await tx`select tab, r, data from portal.rows order by tab, r`;
-    const base: Record<string, [number, unknown][]> = {};
-    for (const x of rows) (base[x.tab] ||= []).push([x.r, x.data]);
-    return { version: Number(v[0].version), base };
-  });
+    const v = Number((await tx`select version from portal.meta where id = 1`)[0].version);
+    if (old && old.version <= v) {
+      if (old.version === v) return old;
+      const rows = await tx`select tab, r, data from portal.rows where ver > ${old.version}`, dels = await tx`select tab, r from portal.dels where ver > ${old.version}`, [c] = await tx`select count(*)::int as n from portal.rows`;
+      const s = deltaSnap(old, v, rows, dels, c.n); if (s) { STAT.delta++; STAT.rows += rows.length; return s as Snap; }
+      console.log('delta mismatch', old.version, v);
+    }
+    STAT.full++; return fullSnap(v, await tx`select tab, r, data from portal.rows order by tab, r`) as Snap;
+  }) as Snap;
 }
-async function getSnap(v: number | null) {
-  if (snap && v !== null && v === snap.version) return snap;
-  if (!loading) loading = loadSnap().then((s) => { snap = s; loading = null; return s; }, (e) => { loading = null; throw e; });
-  return await loading;
+async function getSnap(v: number | null): Promise<Snap> {
+  if (snap && v !== null && v === snap.version) { STAT.hit++; return snap; }
+  if (!loading) loading = loadSnap(snap).then((s) => { snap = s; loading = null; return s; }, (e) => { loading = null; throw e; });
+  const s = await loading;
+  if (v !== null && s.version < v) return await getSnap(v);   // التحميل بدأ قبل آخر حفظ
+  return s;
+}
+
+// v8.3: سجل الأخطاء (portal.errors). «msg» = السيستم رفض وقال السبب، والباقي مشاكل حقيقية بتوصل للأدمن. مفيش بيانات من الطلب نفسه بتتسجل.
+let budget = 40, budgetAt = 0;
+async function logErr(o: Record<string, unknown>) {
+  const now = Date.now(); if (now - budgetAt > 60000) { budget = 40; budgetAt = now; } if (budget-- <= 0) return;
+  try { await sql`select portal.log_error(${sql.json(o as never)})`; } catch (e) { console.log('log_error', (e as Error).message); }
+}
+const cut = (v: unknown, n: number) => String(v ?? '').slice(0, n);
+// deno-lint-ignore no-explicit-any
+function whoIs(app: any, code: unknown): { who: string; name: string; role: string } {
+  try { return app.evalIn('(function (c) { CACHE_ = {}; var u = userByCode_(c); return u ? { who: "~U" + u._r, name: u.name, role: u.roles.join("، ") } : null; })')(code) || { who: '', name: '', role: '' }; } catch { return { who: '', name: '', role: '' }; }
+}
+// «🩺 صحة السيستم»: الأرقام اللي في القاعدة نفسها. الصلاحية (أدمن بس) اتأكدت في Code.gs قبل ما نوصل هنا
+async function health() {
+  const [d] = await sql`select pg_database_size(current_database())::bigint as size, (select count(*)::int from portal.rows) as rows, (select updated_at from portal.code where id = 1) as code_at, (select count(*)::int from portal.push_subs) as devices`;
+  const errors = await sql`select id, at, first, n, kind, fn, msg, stack, name, role, page, ua, ms from portal.errors where at > now() - interval '14 days' order by (kind = 'msg'), at desc limit 60`;
+  const days = await sql`select kind, coalesce(sum(n) filter (where at > now() - interval '1 day'), 0)::int as d1, coalesce(sum(n) filter (where at > now() - interval '7 days'), 0)::int as d7 from portal.errors where at > now() - interval '7 days' group by kind`;
+  let backup: Date | null = null, push: Date | null = null;
+  const [t] = await sql`select to_regclass('public.teens_sync_runs') is not null as teens`;
+  const [b] = t.teens ? await sql`select max(finished_at) as at from public.teens_sync_runs where status = 'ok'` : await sql`select max(finished_at) as at from public.dar_sync_runs where status = 'ok'`; backup = b.at;
+  try { const [p] = await sql`select max(end_time) as at from cron.job_run_details where status = 'succeeded'`; push = p.at; } catch { /* من غير cron */ }
+  return { size: Number(d.size), rows: d.rows, codeAt: d.code_at, devices: d.devices, errors, days, backup, push };
 }
 
 function cors(req: Request) {
@@ -64,29 +95,41 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: h });
   const t0 = Date.now();
   let out: Record<string, unknown>;
+  // deno-lint-ignore no-explicit-any
+  let body: any = {}, app: any = null;
   try {
-    const body = JSON.parse(await req.text());
+    body = JSON.parse(await req.text());
+    if (body.fn === '__ping') { const hd = await heads(), s = await getSnap(hd.v); return new Response(JSON.stringify({ ok: true, v: s.version, n: s.n, stat: STAT, ms: Date.now() - t0 }), { headers: { ...h, 'Content-Type': 'application/json; charset=utf-8' } }); }
     let tries = 0;
     while (true) {
       const hd = await heads();
       const c = await getCode(hd.sha);
       const s = await getSnap(tries > 0 ? null : hd.v);
       const store = makeStore(s.base);
-      const app = instantiate(c.factory, { store, props: { schema: c.schema } });
+      app = instantiate(c.factory, { store, props: { schema: c.schema } });
       const data = app.call(body.fn, body.args || [], body.tok || '', clientIp(req));
       if (store.ops.length) {
         const r = await sql`select public.portal_apply(${s.version}, ${sql.json(store.ops)}) as v`;
         const nv = Number(r[0].v);
         if (nv === -1) {   // حد تاني كتب في نفس اللحظة: نعيد الطلب على البيانات الجديدة
-          if (++tries >= 4) throw new Error('السيستم مشغول، جرّب تاني');
+          if (++tries >= 8) throw new Error('السيستم مشغول، جرّب تاني');
+          await new Promise((ok) => setTimeout(ok, 40 * tries + Math.random() * 120));   // v8.3: فرق بسيط علشان الاتنين ما يخبطوش في بعض تاني
           continue;
         }
       }
-      out = { ok: true, data, ms: Date.now() - t0, edge: true };
+      if (body.fn === 'sysHealth') Object.assign(data, await health());
+      if (body.fn === 'clientErr') { const x = (body.args || [])[1] || {}; await logErr({ kind: 'client', fn: cut(x.fn, 60), msg: cut(x.m, 300), stack: cut(x.at, 600), page: cut(x.page, 60), ua: cut(req.headers.get('user-agent'), 180), ...whoIs(app, (body.args || [])[0]) }); }
+      const ms = Date.now() - t0;
+      if (ms > 5000) await logErr({ kind: 'slow', fn: cut(body.fn, 60), msg: 'الطلب أخد وقت طويل', ms, ...whoIs(app, (body.args || [])[0]) });
+      out = { ok: true, data, ms, edge: true };
       break;
     }
   } catch (err) {
-    out = { ok: false, error: (err as Error)?.message || String(err) };
+    const e = err as Error, kind = errKind(e); let msg = e?.message || String(err);
+    const w = app ? whoIs(app, (body.args || [])[0]) : { who: '', name: '', role: '' };
+    if (kind !== 'msg' || w.who) await logErr({ kind, fn: cut(body.fn, 60), msg: cut(msg, 300), stack: kind === 'msg' ? '' : cut(e?.stack, 900), ua: cut(req.headers.get('user-agent'), 180), ms: Date.now() - t0, ...w });
+    if (kind === 'crash' || kind === 'db') msg = 'حصلت مشكلة عندنا واتسجلت للأدمن. جرّب تاني بعد شوية';
+    out = { ok: false, error: msg };
   }
   return new Response(JSON.stringify(out), { headers: { ...h, 'Content-Type': 'application/json; charset=utf-8' } });
 });

@@ -20,7 +20,7 @@
 h2{color:var(--c);margin:0 0 4px;font-size:21px}h3{color:var(--c);margin:0 0 10px;font-size:16px}
 .sub{color:var(--m);font-size:13.5px;margin:0 0 16px}
 .f{text-align:right;margin-bottom:12px}.lb{display:block;font-weight:600;margin-bottom:5px;color:var(--c);font-size:13.5px}
-input[type=text],input[type=date],input[type=email],input[type=number],input[type=password],select,textarea{width:100%;padding:11px;border:2px solid #eef1f5;border-radius:10px;font-size:16px;background:#f9fbfd;font-family:inherit}
+input[type=text],input[type=date],input[type=time],input[type=email],input[type=number],input[type=password],select,textarea{width:100%;padding:11px;border:2px solid #eef1f5;border-radius:10px;font-size:16px;background:#f9fbfd;font-family:inherit}
 textarea{min-height:60px;resize:vertical}input:focus,select:focus,textarea:focus{border-color:var(--g);background:#fff;outline:none}
 .btn{background:linear-gradient(135deg,var(--g) 0%,var(--gd) 100%);color:#fff;border:none;padding:13px 16px;font-size:16px;font-weight:bold;border-radius:10px;cursor:pointer;width:100%;font-family:inherit}
 .btn:disabled{opacity:.6;cursor:default}.btn.sec{background:#fff;color:var(--c);border:2px solid var(--c)}.btn.sm{width:auto;padding:7px 12px;font-size:13px}
@@ -239,6 +239,14 @@ function termBar() {
   if ($('tv-x')) $('tv-x').onclick = function () { TV = null; go(VIEW); };
   if ($('tv-s')) $('tv-s').onchange = function () { var c = this.value; TV = old.filter(function (x) { return x.code === c; })[0] || null; go(VIEW); };
 }
+// v8.3: أي عطل في الصفحة نفسها بيوصل لسجل الأخطاء عند الأدمن (من غير بيانات الأطفال ولا اللي اتكتب)
+var OOPS = {}, OOPS_N = 0;
+function oops(m, at, fn) {
+  m = String(m || '').slice(0, 300); if (DEMO || !ME || !m || OOPS[m] || OOPS_N >= 8 || /^Script error|ResizeObserver|extension:\/\//.test(m + ' ' + at)) return; OOPS[m] = 1; OOPS_N++;
+  try { fetch(API_URL, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'clientErr', args: [ME.code, { m: m, at: String(at || '').slice(0, 600), fn: fn || '', page: (VIEW || '') + '/' + (HPAGE || '') }], tok: '' }) }).catch(function () {}); } catch (e) {}
+}
+window.addEventListener('error', function (e) { if (e.message) oops(e.message, e.error && e.error.stack || e.filename + ':' + e.lineno + ':' + e.colno); });
+window.addEventListener('unhandledrejection', function (e) { var r = e.reason; if (r && r.stack && !/Failed to fetch|NetworkError|Load failed|AbortError/.test(r.message)) oops(r.message, r.stack); });
 function call(fn, args, ok, fail) {
   if (HFN[fn]) HPAGE = HFN[fn]; else if (fn === 'caseList') HPAGE = { weak: 'weak', complaint: 'complaints', quran: 'qplans' }[args[1]] || 'acad';
   if (TV && ME && ME.viewFns) {
@@ -251,6 +259,7 @@ function call(fn, args, ok, fail) {
     .then(function (r) {
       live = true; timeOf(fn, Date.now() - t0, r.ms);
       if (hit) swrBar(false);
+      if (r.ok === undefined) { oops('السيرفر وقف قبل ما يرد: ' + (r.code || '') + ' ' + (r.message || ''), '', fn); r = { ok: false, error: 'السيرفر مشغول دلوقتي، جرّب تاني بعد ثواني' }; }   // v8.3: Supabase قفلت الطلب
       if (!r.ok) { if (key) try { localStorage.removeItem(key); } catch (e) {} (fail || failed)(new Error(r.error)); return; }
       if (WRITE_RE.test(fn)) swrClear();
       if (!key) { ok(r.data); return; }
@@ -261,7 +270,8 @@ function call(fn, args, ok, fail) {
       if (NAV === nav) { var y = window.scrollY; ok(r.data); window.scrollTo(0, y); }   // لسه ما لمستش حاجة: نحدّث في مكانه
       else swrBar(true, function () { ok(r.data); });
     })
-    .catch(function () { if (hit) { swrBar(false); if (!live) { toast('📴 بتشوف آخر نسخة محفوظة — مفيش إنترنت'); return; } } (fail || failed)(new Error('تعذر الاتصال، اتأكد من الإنترنت وجرب تاني')); });
+    .catch(function (er) { if (live && er && er.stack) { oops(er.message, er.stack, fn); if (hit) swrBar(false); (fail || failed)(new Error('حصلت مشكلة في الصفحة دي واتبعتت للأدمن. حدّث الصفحة وجرّب تاني')); return; }   // v8.3: كانت بتطلع «اتأكد من الإنترنت»
+      if (hit) { swrBar(false); if (!live) { toast('📴 بتشوف آخر نسخة محفوظة — مفيش إنترنت'); return; } } (fail || failed)(new Error('تعذر الاتصال، اتأكد من الإنترنت وجرب تاني')); });
 }
 function failed(e) {
   Sound.play('err');
@@ -1546,9 +1556,9 @@ function sessionsView(ym, back) {
           (x.missing ? '<small style="color:var(--bad)">⏳ ' + x.missing + ' لسه ما اتسجلتش</small>' : '') + (mk.length ? '<small>🎓 ' + mk.map(function (k) { return esc(k) + ' ' + x.meets[k].yes + '/' + x.meets[k].all + (x.meets[k].h ? ' (' + x.meets[k].h + ' س)' : ''); }).join(' • ') + '</small>' : '') + '</span><span class="n"><b>' + x.total + '</b><small>حلقة</small>' + (H ? '<b style="font-size:16px;margin-top:4px">' + x.hours + '</b><small>ساعة</small>' : '') + '</span></summary>' +
           (H && x.hours ? '<div class="line"><span class="pill c">الحلقات: ' + x.hS + ' ساعة</span><span class="pill c">المقرأة والاجتماعات والتدريب: ' + x.hM + ' ساعة</span></div>' : '') +
           (x.groups.length > 1 ? '<div class="line">' + x.groups.map(function (g) { return '<span class="pill">' + esc(g.cls) + ': ' + g.n + '</span>'; }).join('') + '</div>' : '') +
-          (x.rows.length ? x.rows.map(function (w) { return '<div class="ur"><span>' + dm(w.date) + (w.kind === 'meet' ? ' • ' + esc(w.cls) : ' • ح' + esc(w.lab) + ' <small style="color:var(--m)">' + esc(w.cls) + (w.kind === 'join' ? ' — ' + kidsN(w.kids) : '') + '</small>') + (w.why ? '<br><small style="color:var(--m)">السبب: ' + esc(w.why) + '</small>' : '') + '</span><span class="pill ' + (w.kind === 'meet' ? (w.att === 'حضر' ? 'ok' : w.att === 'اعتذر' ? 'wait' : 'no') + '">' + esc(w.att) + (w.h ? ' • ' + w.h + ' س' : '') + '</span></div>' : (w.miss ? 'no' : w.kind === 'apol' ? 'wait' : w.kind === 'sub' || w.kind === 'join' ? 'c' : 'ok') + '">' + (w.miss ? '⏳ ما اتسجلتش' + (w.kind === 'sub' ? ' (بديل)' : w.kind === 'join' ? ' (ضم)' : '') : KN[w.kind] + (w.online ? ' (أونلاين)' : '') + (w.h ? ' • ' + w.h + ' س' : '')) + '</span></div>'); }).join('') : '<div class="empty" style="padding:8px">مفيش حلقات في الفترة دي.</div>') + '</details>'; }).join('') : '<div class="empty">مفيش مربين في نطاقك.</div>') + '</div>' +
+          (x.rows.length ? x.rows.map(function (w) { return '<div class="ur"><span>' + dm(w.date) + (w.kind === 'meet' ? ' • ' + esc(w.cls) : ' • ح' + esc(w.lab) + ' <small style="color:var(--m)">' + esc(w.cls) + (w.kind === 'join' ? ' — ' + kidsN(w.kids) : '') + '</small>') + (w.why ? '<br><small style="color:var(--m)">السبب: ' + esc(w.why) + '</small>' : '') + '</span><span class="pill ' + (w.kind === 'meet' ? (w.att === 'حضر' ? 'ok' : w.att === 'اعتذر' ? 'wait' : 'no') + '">' + esc(w.att) + (w.h ? ' • ' + w.h + ' س' : '') + '</span></div>' : (w.miss ? 'no' : w.kind === 'apol' ? 'wait' : w.kind === 'sub' || w.kind === 'join' ? 'c' : 'ok') + '">' + (w.miss ? '⏳ ما اتسجلتش' + (w.kind === 'sub' ? ' (بديل)' : w.kind === 'join' ? ' (ضم)' : '') : KN[w.kind] + (w.online ? ' (أونلاين)' : '') + (w.h ? ' • ' + w.h + ' س' : w.trip ? ' • 🚌 ساعاتها في يوم النزول' : '')) + '</span></div>'); }).join('') : '<div class="empty" style="padding:8px">مفيش حلقات في الفترة دي.</div>') + '</details>'; }).join('') : '<div class="empty">مفيش مربين في نطاقك.</div>') + '</div>' +
       (d.ext.length ? '<div class="panel"><b>🔁 نزل بديل مش على السيستم</b><div class="sub">الحلقات دي مش محسوبة لحد: ' + d.ext.map(function (w) { return esc(w.cls) + ' ح' + esc(w.lab) + ' (' + dm(w.date) + ')'; }).join('، ') + '. علشان تتحسب: صفحة المجموعة ← المربي البديل ← «مربي خارجي»، واكتب اسمه.</div></div>' : '') +
-      '<div class="panel"><button class="btn sec" type="button" data-sx="1">⬇️ Excel</button><details class="scl" style="margin-top:8px"><summary>ⓘ الحلقات والساعات بتتحسب إزاي؟</summary>' + (H ? '<div>الساعات = عدد الحلقات × مدة الحلقة في الترم + مدة كل مقرأة أو ليسون بلان أو اجتماع أو تدريب حضره. التدريب قبل بداية الترم بيتحسب عادي.</div><div>«ضم» = أطفال من مجموعة تانية انضموا عليه وقت مجموعته. ' + (d.joinCounts ? 'بتتحسب له حلقة وساعاتها زيادة.' : 'بتظهر لوحدها ومش بتزوّد الحلقات ولا الساعات (بيتغيّر من الإعدادات: joinCounts).') + '</div>' : '') + '<div>بتتحسب للي نزلها: لو فيه بديل فهي للبديل، واللي اعتذر ما بتتحسبلوش.</div><div>مجموعة فيها أساسي ومساعد: بتتحسب للاتنين، إلا اللي اعتذر.</div><div>في الأونلاين كل جزء حلقة لوحده. الحلقات الملغية مش محسوبة.</div><div>اليوم بيتاخد من جدول المجموعة، مش من يوم التسجيل.</div></details></div>');
+      '<div class="panel"><button class="btn sec" type="button" data-sx="1">⬇️ Excel</button><details class="scl" style="margin-top:8px"><summary>ⓘ الحلقات والساعات بتتحسب إزاي؟</summary>' + (H ? '<div>الساعات = عدد الحلقات × مدة الحلقة في الترم + مدة كل مقرأة أو ليسون بلان أو اجتماع أو تدريب حضره. التدريب قبل بداية الترم بيتحسب عادي.</div><div>يوم النزول 🚌: ساعات اليوم الفعلية بتتحسب بدل مدة الحلقة، والحلقة بتفضل محسوبة في العدد.</div><div>«ضم» = أطفال من مجموعة تانية انضموا عليه وقت مجموعته. ' + (d.joinCounts ? 'بتتحسب له حلقة وساعاتها زيادة.' : 'بتظهر لوحدها ومش بتزوّد الحلقات ولا الساعات (بيتغيّر من الإعدادات: joinCounts).') + '</div>' : '') + '<div>بتتحسب للي نزلها: لو فيه بديل فهي للبديل، واللي اعتذر ما بتتحسبلوش.</div><div>مجموعة فيها أساسي ومساعد: بتتحسب للاتنين، إلا اللي اعتذر.</div><div>في الأونلاين كل جزء حلقة لوحده. الحلقات الملغية مش محسوبة.</div><div>اليوم بيتاخد من جدول المجموعة، مش من يوم التسجيل.</div></details></div>');
     $('main').onclick = function (e) { var b;
       if (e.target.closest('[data-sb]')) { (ST.sesBack || function () { go(VIEW); })(); return; }
       if ((b = e.target.closest('[data-sm]')) && !b.disabled) { sessionsView(step(Number(b.dataset.sm))); return; }
@@ -3037,14 +3047,14 @@ function attPill(a) { return '<span class="pill ' + (a === 'حضر' ? 'ok' : a =
 function meetHome() {
   loading();
   call('meetHome', [ME.code, ST.mper || ''], function (d) {
-    ST.mh = d; var ps = d.periods || [];
-    var h = '<div class="panel"><div class="row"><h3 style="margin:0">🗓️ حضور المربين</h3>' + (d.canEdit ? '<button class="btn sm" type="button" data-mn="1" style="flex:0 0 auto">➕ سجّل حضور</button>' : '') + '</div>' +
+    ST.mh = d; var ps = d.periods || [], cols = d.kinds.filter(function (k) { return k !== d.trip || d.summary.some(function (c) { return c.kinds[k]; }); });
+    var h = '<div class="panel"><div class="row"><h3 style="margin:0">🗓️ حضور المربين</h3>' + (d.canEdit ? '<button class="btn sm" type="button" data-mn="1" style="flex:0 0 auto">➕ سجّل حضور</button>' : '') + '</div>' + (d.tripTodo || []).map(function (t, i) { return '<div class="info" style="margin-top:8px">🚌 فيه نزول يوم ' + dm(t.date) + ' (' + esc(t.cls.join('، ')) + ')، وحضور المربيين لسه ما اتسجلش.<br><button class="btn sm" type="button" data-mt="' + i + '" style="width:auto;margin-top:6px">🚌 سجّل حضور المربيين</button></div>'; }).join('') +
       '<div class="sub">المقرأة، ميتينج الـ Lesson Plan، التدريبات وأي اجتماع تاني — مين حضر ومين لأ. اضغط على اسم المربي علشان تفتح ملفه.</div>' +
-      (d.canKpi ? '<button class="btn sec" type="button" data-kpi="1" style="margin-top:8px">📊 KPIs المربين (الشهر / الترم)</button> <button class="btn sec" type="button" data-ses="1" style="margin-top:8px">🧮 حلقات وساعات كل مربي</button>' : '') + '</div>' +   // v5.42
+      (d.canKpi ? '<button class="btn sec" type="button" data-kpi="1" style="margin-top:8px">📊 KPIs المربين (الشهر / الترم)</button> <button class="btn sec" type="button" data-ses="1" style="margin-top:8px">🧮 حلقات وساعات كل مربي</button>' : '') + (d.trip && d.canEdit ? ' <button class="btn sec" type="button" data-mt="-1" style="margin-top:8px">🚌 يوم نزول</button>' : '') + '</div>' +   // v5.42 / v8.3
       (ps.length ? '<div class="panel"><div class="chips">' + ps.map(function (p) { return '<button type="button" class="chip' + (d.period === p.key ? ' on' : '') + '" data-mp="' + esc(p.key) + '">' + esc(p.name) + ' (' + p.n + ')</button>'; }).join('') + '<button type="button" class="chip' + (d.period === 'all' ? ' on' : '') + '" data-mp="all">الكل</button></div>' +
         '<div class="sub" style="margin:6px 0 0">' + ps.filter(function (p) { return p.key === d.period; }).map(function (p) { return (p.from ? 'من ' + dm(p.from) : 'من الأول') + (p.to ? ' لـ ' + dm(p.to) : '') + (p.start ? '. بداية الحلقات ' + dm(p.start) : '') + '. '; }).join('') + 'التدريب والمقرأة قبل بداية الترم بيتحسبوا عليه لوحدهم.</div></div>' : '');
-    h += '<div class="panel"><h3>👥 المربين</h3>' + (d.summary.length ? '<div class="tw"><table style="table-layout:fixed;min-width:' + (120 + d.kinds.length * 54) + 'px"><thead><tr><th style="width:120px;text-align:right">المربي</th>' + d.kinds.map(function (k) { return '<th style="white-space:normal;font-size:11.5px;line-height:1.25;vertical-align:bottom">' + esc(k) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-      d.summary.map(function (c) { return '<tr><td style="text-align:right;white-space:normal;word-break:break-word"><a href="#" data-cp="' + esc(c.code) + '">👤 ' + esc(c.name) + '</a>' + (c.cls ? '<br><small style="color:var(--m)">' + esc(c.cls) + '</small>' : '') + '</td>' + d.kinds.map(function (k) { var x = c.kinds[k];
+    h += '<div class="panel"><h3>👥 المربين</h3>' + (d.summary.length ? '<div class="tw"><table style="table-layout:fixed;min-width:' + (120 + cols.length * 54) + 'px"><thead><tr><th style="width:120px;text-align:right">المربي</th>' + cols.map(function (k) { return '<th style="white-space:normal;font-size:11.5px;line-height:1.25;vertical-align:bottom">' + esc(k) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      d.summary.map(function (c) { return '<tr><td style="text-align:right;white-space:normal;word-break:break-word"><a href="#" data-cp="' + esc(c.code) + '">👤 ' + esc(c.name) + '</a>' + (c.cls ? '<br><small style="color:var(--m)">' + esc(c.cls) + '</small>' : '') + '</td>' + cols.map(function (k) { var x = c.kinds[k];
         return '<td>' + (x ? '<b class="' + (x.yes === x.total ? 's5' : x.yes ? 's3' : 's1') + '">' + x.yes + '/' + x.total + '</b>' + (x.excused ? '<br><small>اعتذر ' + x.excused + '</small>' : '') : '—') + '</td>'; }).join('') + '</tr>'; }).join('') +
       '</tbody></table></div><div class="sub">الرقم = حضر كام مرة من كام اجتماع اتسجل.</div>' : '<div class="empty">مفيش مربين في نطاقك.</div>') + '</div>';
     h += '<div class="panel"><h3>🗂️ الاجتماعات المسجلة</h3>' + (d.meetings.length ? d.meetings.map(function (m) {
@@ -3052,6 +3062,7 @@ function meetHome() {
     main(h);
     $('main').onclick = function (e) { var b;
       if (e.target.closest('[data-mn]')) { meetForm(null); return; }
+      if ((b = e.target.closest('[data-mt]'))) { meetForm(null, d.tripTodo[b.dataset.mt] || {}); return; }   // v8.3
       if (e.target.closest('[data-ses]')) { sessionsView(null, meetHome); return; }
       if ((b = e.target.closest('[data-mp]'))) { ST.mper = b.dataset.mp; meetHome(); return; }
       if (e.target.closest('[data-kpi]')) { kpiView(ST.kpiP || 'term'); return; }
@@ -3203,28 +3214,34 @@ function coachProfileView(code) {
     };
   }, function (er) { failed(er); meetHome(); });
 }
-function meetForm(m) {
-  var d = ST.mh, x = { id: m ? m.id : '', date: m ? m.date : d.today, kind: m ? m.kind : d.kinds[0], title: m ? m.title || '' : '', notes: m ? m.notes || '' : '', att: {}, note: {},
+function meetForm(m, trip) {   // trip = افتح على «يوم نزول» (v8.3)
+  var d = ST.mh, isTrip = function () { return !!d.trip && x.kind === d.trip; }, x = { id: m ? m.id : '', date: m ? m.date : d.today, kind: m ? m.kind : d.kinds[0], title: m ? m.title || '' : '', notes: m ? m.notes || '' : '', att: {}, note: {},
     branch: m ? m.branch || '' : (d.branches.length === 1 && !d.allBranches ? d.branches[0].code : ''), mode: m ? m.mode || '' : '', hours: m ? (m.hours == null ? '' : m.hours) : '' };   // v5.33: الفرع + حضور / أونلاين
   var last = d.lastHours || {}, auto = !m; if (auto) x.hours = last[x.kind] == null ? '' : last[x.kind];   // v7.1: آخر مدة لنفس النوع
   var shown = function () { return d.coaches.filter(function (c) { return !x.branch || !(c.br || []).length || c.br.indexOf(x.branch) !== -1; }); };
-  if (m) m.rows.forEach(function (r) { x.att[r.coach] = r.att; x.note[r.coach] = r.note || ''; });
+  x.h = {}; x.from = x.to = '';
+  if (m) m.rows.forEach(function (r) { x.att[r.coach] = r.att; x.note[r.coach] = r.note || ''; if (r.hours != null) x.h[r.coach] = r.hours; });
+  if (trip) { x.kind = d.trip; if (trip.date) x.date = trip.date; if (trip.branch) x.branch = trip.branch; x.hours = ''; }
+  if (isTrip()) x.mode = 'حضور';
   var canEdit = d.canEdit && (!m || m.canEdit);
+  var tripSum = function () { var n = 0, h = 0; shown().forEach(function (c) { if (x.att[c.code] !== 'حضر') return; n++; h += Number(x.h[c.code] || x.hours) || 0; }); return n ? 'حضر ' + n + '، إجمالي ' + Math.round(h * 100) / 100 + ' ساعة.' : ''; };
   var draw = function () {
-    var cs = shown(), done = cs.filter(function (c) { return x.att[c.code]; }).length;
-    var h = '<button class="back" type="button" data-b="1">→ رجوع</button><div class="panel"><h3>' + (x.id ? '✏️ ' + esc(x.id) + ' — ' + esc(x.kind) : '➕ اجتماع جديد') + '</h3>' +
+    var cs = shown(), done = cs.filter(function (c) { return x.att[c.code]; }).length, tr = isTrip();
+    var h = '<button class="back" type="button" data-b="1">→ رجوع</button><div class="panel"><h3>' + (x.id ? '✏️ ' + esc(x.id) + ' — ' + esc(x.kind) : tr ? '🚌 يوم نزول' : '➕ اجتماع جديد') + '</h3>' + (tr ? '<div class="sub">قايمة واحدة لكل مربيين الفرع، حتى اللي من غير مجموعة. ساعات اليوم بتتحسب بدل مدة الحلقة العادية، فمش هتتكرر.</div>' : '') +
       '<div class="row"><div class="f"><label class="lb">النوع:</label><select id="mt-kind"' + (canEdit ? '' : ' disabled') + '>' + opts(d.kinds, x.kind) + '</select></div>' +
       '<div class="f"><label class="lb">التاريخ:</label><input type="date" id="mt-date" value="' + esc(x.date) + '" max="' + esc(d.today) + '"' + (canEdit ? '' : ' disabled') + '></div></div>' +
-      '<div class="row"><div class="f"><label class="lb">اسم الاجتماع' + (x.kind === d.other ? '' : ' (اختياري)') + ':</label><input type="text" id="mt-title" value="' + esc(x.title) + '" placeholder="مثلًا: تدريب إدارة الحلقة"' + (canEdit ? '' : ' disabled') + '></div>' +
+      (tr ? '<div class="row"><div class="f"><label class="lb">من الساعة:</label><input type="time" id="mt-from" value="' + esc(x.from) + '"' + (canEdit ? '' : ' disabled') + '></div><div class="f"><label class="lb">لحد الساعة:</label><input type="time" id="mt-to" value="' + esc(x.to) + '"' + (canEdit ? '' : ' disabled') + '></div></div>' : '') +
+      '<div class="row"><div class="f"><label class="lb">' + (tr ? 'المكان أو اسم اليوم' : 'اسم الاجتماع' + (x.kind === d.other ? '' : ' (اختياري)')) + ':</label><input type="text" id="mt-title" value="' + esc(x.title) + '" placeholder="' + (tr ? 'مثلًا: زيارة دار مسنين' : 'مثلًا: تدريب إدارة الحلقة') + '"' + (canEdit ? '' : ' disabled') + '></div>' +
       (d.lastHours ? '<div class="f" style="flex:0 0 120px"><label class="lb">المدة (ساعات):</label><input type="number" id="mt-hours" min="0.25" max="24" step="0.25" inputmode="decimal" placeholder="زي 1.5" value="' + esc(x.hours) + '"' + (canEdit ? '' : ' disabled') + '></div>' : '') + '</div>' +
       '<div class="row"><div class="f"><label class="lb">الفرع:</label><select id="mt-branch"' + (canEdit ? '' : ' disabled') + '>' + (d.allBranches ? '<option value="">كل الفروع</option>' : (d.branches.length > 1 && !x.branch ? '<option value="">— اختار الفرع —</option>' : '')) +
         d.branches.map(function (b) { return '<option value="' + esc(b.code) + '"' + (x.branch === b.code ? ' selected' : '') + '>' + esc(b.name) + '</option>'; }).join('') + '</select></div>' +
-      '<div class="f"><label class="lb">الشكل:</label><div class="chips">' + d.modes.map(function (t) { return '<button type="button" class="chip' + (x.mode === t ? ' on' : '') + '" data-mmode="' + esc(t) + '"' + (canEdit ? '' : ' disabled') + '>' + (t === 'أونلاين' ? '💻 ' : '🏫 ') + esc(t) + '</button>'; }).join('') + '</div></div></div></div>';
+      (tr ? '' : '<div class="f"><label class="lb">الشكل:</label><div class="chips">' + d.modes.map(function (t) { return '<button type="button" class="chip' + (x.mode === t ? ' on' : '') + '" data-mmode="' + esc(t) + '"' + (canEdit ? '' : ' disabled') + '>' + (t === 'أونلاين' ? '💻 ' : '🏫 ') + esc(t) + '</button>'; }).join('') + '</div></div>') + '</div></div>';
     h += '<div class="panel"><div class="row"><h3 style="margin:0">👥 الحضور</h3>' + (canEdit ? '<button class="btn sm sec" type="button" data-all="1" style="flex:0 0 auto">✅ الكل حضر</button>' : '') + '</div>' +
-      '<div class="sub">اتحدد ' + done + ' من ' + cs.length + (x.branch ? ' (مربين الفرع ده)' : '') + ' — اللي ما تحددلوش حاجة مش هيتسجل.</div>' +
+      '<div class="sub">اتحدد ' + done + ' من ' + cs.length + (x.branch ? ' (مربين الفرع ده)' : '') + ' — اللي ما تحددلوش حاجة مش هيتسجل.' + (tr ? ' <b id="mt-sum">' + tripSum() + '</b>' : '') + '</div>' +
       cs.map(function (c) { var a = x.att[c.code] || '';
         return '<div class="st" style="margin:8px 0 0"><div class="st-h"><b>' + esc(c.name) + '</b><small style="color:var(--m)">' + esc(c.cls || '') + '</small></div><div class="chips">' +
           d.att.map(function (t) { return '<button type="button" class="chip' + (a === t ? ' on' + (t !== 'حضر' ? ' absent' : '') : '') + '" data-ma="' + esc(c.code) + '" data-v="' + esc(t) + '"' + (canEdit ? '' : ' disabled') + '>' + esc(t) + '</button>'; }).join('') + '</div>' +
+          (tr && a === 'حضر' ? '<div class="row" style="margin-top:6px;align-items:center"><small style="flex:1;color:var(--m)">ساعاته (لو غير باقي المربيين):</small><input type="number" data-mh="' + esc(c.code) + '" min="0.25" max="24" step="0.25" inputmode="decimal" value="' + esc(x.h[c.code] == null ? '' : x.h[c.code]) + '" placeholder="' + esc(x.hours || 'زي اليوم') + '" style="flex:0 0 100px;text-align:center"' + (canEdit ? '' : ' disabled') + '></div>' : '') +
           (a && a !== 'حضر' ? '<input type="text" data-mnote="' + esc(c.code) + '" value="' + esc(x.note[c.code] || '') + '" placeholder="السبب (اختياري)" style="margin-top:6px"' + (canEdit ? '' : ' disabled') + '>' : '') + '</div>'; }).join('') + '</div>';
     h += '<div class="panel"><div class="f"><textarea id="mt-notes" placeholder="ملاحظات على الاجتماع (اختياري)"' + (canEdit ? '' : ' disabled') + '>' + esc(x.notes) + '</textarea></div>' +
       (canEdit ? '<button class="btn" type="button" id="mt-save">حفظ ✅</button>' : '') + '</div>';
@@ -3232,18 +3249,20 @@ function meetForm(m) {
   };
   draw();
   var mm = $('main');
-  mm.oninput = function (e) { var t = e.target; if (t.id === 'mt-hours') { x.hours = t.value; auto = false; } else if (t.id === 'mt-title') x.title = t.value; else if (t.id === 'mt-notes') x.notes = t.value; else if (t.dataset.mnote) x.note[t.dataset.mnote] = t.value; };
-  mm.onchange = function (e) { var t = e.target; if (t.id === 'mt-kind') { x.kind = t.value; if (auto) x.hours = last[x.kind] == null ? '' : last[x.kind]; draw(); } else if (t.id === 'mt-date') x.date = t.value; else if (t.id === 'mt-branch') { x.branch = t.value; draw(); } };
+  mm.oninput = function (e) { var t = e.target; if (t.id === 'mt-hours') { x.hours = t.value; auto = false; if ($('mt-sum')) $('mt-sum').textContent = tripSum(); } else if (t.dataset.mh) { x.h[t.dataset.mh] = t.value; if ($('mt-sum')) $('mt-sum').textContent = tripSum(); } else if (t.id === 'mt-title') x.title = t.value; else if (t.id === 'mt-notes') x.notes = t.value; else if (t.dataset.mnote) x.note[t.dataset.mnote] = t.value; };
+  mm.onchange = function (e) { var t = e.target; if (t.id === 'mt-kind') { x.kind = t.value; if (isTrip()) x.mode = 'حضور'; if (auto) x.hours = last[x.kind] == null || isTrip() ? '' : last[x.kind]; draw(); }
+    else if (t.id === 'mt-from' || t.id === 'mt-to') { x[t.id === 'mt-from' ? 'from' : 'to'] = t.value; if (x.from && x.to) { var mn = function (v) { return Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5)); }, df = mn(x.to) - mn(x.from); if (df > 0) { x.hours = Math.round(df / 15) / 4; auto = false; draw(); } else toast('وقت النهاية قبل البداية'); } } else if (t.id === 'mt-date') x.date = t.value; else if (t.id === 'mt-branch') { x.branch = t.value; draw(); } };
   mm.onclick = function (e) { var b;
     if (e.target.closest('[data-b]')) { meetHome(); return; }
     if ((b = e.target.closest('[data-ma]')) && !b.disabled) { var c = b.dataset.ma; x.att[c] = x.att[c] === b.dataset.v ? '' : b.dataset.v; Sound.play('tap'); draw(); return; }
     if ((b = e.target.closest('[data-mmode]')) && !b.disabled) { x.mode = b.dataset.mmode; Sound.play('tap'); draw(); return; }
     if (e.target.closest('[data-all]')) { shown().forEach(function (c) { if (!x.att[c.code]) x.att[c.code] = 'حضر'; }); draw(); return; }
     if (e.target.id === 'mt-save') {
+      if (isTrip() && !x.title.trim()) { Sound.play('err'); toast('اكتب المكان أو اسم اليوم'); $('mt-title').focus(); return; }
       if (!x.mode) { Sound.play('err'); toast('اختار الاجتماع حضور ولا أونلاين'); return; }
       if (!x.branch && !d.allBranches) { Sound.play('err'); toast('اختار الفرع'); return; }
       if (d.lastHours && !(Number(x.hours) > 0)) { Sound.play('err'); toast('اكتب المدة بالساعات (زي 1 أو 1.5)'); $('mt-hours').focus(); return; }
-      var rows = shown().filter(function (c) { return x.att[c.code]; }).map(function (c) { return { coach: c.code, att: x.att[c.code], note: x.att[c.code] === 'حضر' ? '' : x.note[c.code] || '' }; });
+      var rows = shown().filter(function (c) { return x.att[c.code]; }).map(function (c) { return { coach: c.code, att: x.att[c.code], note: x.att[c.code] === 'حضر' ? '' : x.note[c.code] || '', hours: isTrip() && x.att[c.code] === 'حضر' && Number(x.h[c.code]) > 0 ? x.h[c.code] : undefined }; });
       if (!rows.length) { Sound.play('err'); toast('حدد حضور مربي واحد على الأقل'); return; }
       var btn = e.target; busy(btn, 'جاري الحفظ… ⏳');
       call('meetSave', [ME.code, { id: x.id, date: x.date, kind: x.kind, title: x.title, notes: x.notes, branch: x.branch, mode: x.mode, rows: rows, hours: d.lastHours ? x.hours : undefined }], function (r) { busy(btn); Sound.play('ok'); toast('اتحفظ ✅ ' + r.id + ' — ' + r.saved + ' مربي'); meetHome(); }, function (er) { busy(btn); failed(er); });
@@ -3256,7 +3275,7 @@ function myMeetingsView() {
     var ks = Object.keys(d.kinds);
     main('<button class="back" type="button" data-b="1">→ رجوع</button><div class="panel"><h3>🗓️ حضوري في الاجتماعات</h3>' +
       (ks.length ? '<div class="line">' + ks.map(function (k) { return '<span class="pill c">' + esc(k) + ': ' + d.kinds[k].yes + '/' + d.kinds[k].total + '</span>'; }).join('') + '</div>' : '') +
-      (d.list.length ? d.list.map(function (x) { return '<div class="ur"><span><b>' + esc(x.kind) + '</b>' + (x.title ? ' — ' + esc(x.title) : '') + ' <small style="color:var(--m)">' + esc(x.date) + (x.mode ? ' • ' + esc(x.mode) : '') + '</small>' + (x.note ? '<br><small>' + esc(x.note) + '</small>' : '') + '</span>' + attPill(x.att) + '</div>'; }).join('')
+      (d.list.length ? d.list.map(function (x) { return '<div class="ur"><span><b>' + esc(x.kind) + '</b>' + (x.title ? ' — ' + esc(x.title) : '') + ' <small style="color:var(--m)">' + esc(x.date) + (x.mode ? ' • ' + esc(x.mode) : '') + (x.hours != null ? ' • ⏱️ ' + x.hours + ' ساعة' : '') + '</small>' + (x.note ? '<br><small>' + esc(x.note) + '</small>' : '') + '</span>' + attPill(x.att) + '</div>'; }).join('')
         : '<div class="empty">لسه مفيش اجتماعات متسجلة ليك.</div>') + '</div>');
     $('main').onclick = function (e) { if (e.target.closest('[data-b]')) coachHome(); };
   });
@@ -3371,10 +3390,10 @@ function adminHome() {
   loading();
   call('adminData', [ME.code], function (d) {
     ST.ad = d;
-    main('<div id="cnews"></div><div class="panel"><div class="row"><h3 style="margin:0">👥 المستخدمين (' + d.users.length + ')</h3><button class="btn sm" type="button" data-a="new" style="flex:0 0 auto">➕ مستخدم جديد</button></div><button class="btn sm sec" type="button" data-a="pins" style="width:auto;margin-top:8px">🔑 أكواد دخول جديدة</button>' +
+    main('<div id="cnews"></div><div id="hl-box"></div><div class="panel"><div class="row"><h3 style="margin:0">👥 المستخدمين (' + d.users.length + ')</h3><button class="btn sm" type="button" data-a="new" style="flex:0 0 auto">➕ مستخدم جديد</button></div><button class="btn sm sec" type="button" data-a="pins" style="width:auto;margin-top:8px">🔑 أكواد دخول جديدة</button>' +
       '<div class="f" style="margin-top:10px"><input type="text" id="uq" placeholder="بحث بالاسم أو الكود أو الدور"></div><div id="ulist"></div></div><div id="uform"></div>' +
       '<div id="terms-box"></div><div id="psv-box"></div><div id="cfg-box"></div>' + speedPanel());
-    termsPanel(); cfgPanel(); psvPanel(); classNewsBox();
+    termsPanel(); cfgPanel(); psvPanel(); classNewsBox(); healthBox();
     userList('');
     var m = $('main');
     m.oninput = function (e) { if (e.target.id === 'uq') userList(e.target.value); };
@@ -3386,6 +3405,23 @@ function adminHome() {
       else if (a === 'upinshow') { var pi = $('u-pin'); pi.type = pi.type === 'password' ? 'text' : 'password'; } };
     m.onchange = function (e) { var l = e.target.closest('.chk label'); if (l) l.classList.toggle('on', e.target.checked); };
   });
+}
+// v8.3: 🩺 صحة السيستم — سطر واحد في صفحة الأدمن، وجواه السجل
+var ERR_KIND = { crash: ['عطل في السيرفر', 'no'], db: ['مشكلة في قاعدة البيانات', 'no'], client: ['عطل في الصفحة', 'no'], busy: ['زحمة على السيرفر', 'wait'], slow: ['شاشة بطيئة', 'wait'], msg: ['السيستم رفض وقال السبب', ''] };
+function agoT(v) { if (!v) return '—'; var m = Math.max(0, Math.round((Date.now() - new Date(v)) / 6e4)); return m < 2 ? 'دلوقتي' : m < 60 ? 'من ' + m + ' دقيقة' : m < 2880 ? 'من ' + Math.round(m / 60) + ' ساعة' : 'من ' + Math.round(m / 1440) + ' يوم'; }
+function healthBox(open) {
+  call('sysHealth', [ME.code], function (d) {
+    var el = $('hl-box'); if (!el) return;
+    var real = d.errors.filter(function (e) { return e.kind !== 'msg'; }), says = d.errors.filter(function (e) { return e.kind === 'msg'; }), n = function (ks, k) { return d.days.filter(function (x) { return ks.indexOf(x.kind) !== -1; }).reduce(function (a, x) { return a + x[k]; }, 0); };
+    var RK = ['crash', 'db', 'client', 'busy', 'slow'], today = n(RK, 'd1'), old = d.backup && Date.now() - new Date(d.backup) > 36 * 36e5, mb = Math.round(d.size / 1048576), full = mb > 400, okAll = !today && !old && !full;
+    var row = function (e) { var k = ERR_KIND[e.kind] || [e.kind, '']; return '<details class="scl"><summary><span class="pill ' + k[1] + '">' + esc(k[0]) + '</span> ' + esc(e.msg) + (e.n > 1 ? ' <b>×' + e.n + '</b>' : '') + '<br><small style="color:var(--m)">' + esc([e.name, e.role, agoT(e.at)].filter(Boolean).join(' • ')) + '</small></summary><div style="direction:ltr;text-align:left;font-size:11px;white-space:pre-wrap;word-break:break-word">' + esc([e.fn, e.page, e.ms ? e.ms + ' ms' : '', e.ua, e.stack].filter(Boolean).join('\n')) + '</div></details>'; };
+    el.innerHTML = '<div class="panel" style="border-right:4px solid ' + (okAll ? 'var(--l5)' : '#c98a00') + '"><div class="row" style="align-items:center"><div><h3 style="margin:0">🩺 صحة السيستم</h3><div class="sub" style="margin:0">' + (okAll ? '✅ شغال، ومفيش أعطال في آخر 24 ساعة' : [today ? '⚠️ ' + (today === 1 ? 'مشكلة واحدة' : today === 2 ? 'مشكلتين' : today < 11 ? today + ' مشاكل' : today + ' مشكلة') + ' في آخر 24 ساعة' : '', old ? '⚠️ آخر نسخة احتياطية ' + agoT(d.backup) : '', full ? '⚠️ المساحة قربت تخلص' : ''].filter(Boolean).join(' • ')) + '</div></div><button class="btn sm sec" type="button" data-hl="1" style="flex:0 0 auto">' + (open ? 'اقفل' : 'التفاصيل') + '</button></div>' +
+      (open ? '<div class="stats"><div class="stat"><b>' + (mb || '—') + '</b><span>ميجا من 500</span></div><div class="stat"><b>' + (d.rows || '—') + '</b><span>صف بيانات</span></div><div class="stat"><b>' + d.devices + '</b><span>موبايل عليه إشعارات</span></div></div>' +
+        '<div class="sub">💾 آخر نسخة احتياطية: ' + agoT(d.backup) + ' • 🔔 آخر تشغيل للإشعارات: ' + agoT(d.push) + '</div>' +
+        '<h3 style="margin-top:10px">⚠️ أعطال (آخر 14 يوم)</h3>' + (real.length ? real.map(row).join('') : '<div class="empty" style="padding:8px">مفيش أعطال ✅</div>') +
+        '<h3 style="margin-top:10px">💬 حاجات السيستم رفضها</h3><div class="sub">مش أعطال. لو نفس الرسالة بتتكرر مع حد، يبقى محتاج حد يوضّحله.</div>' + (says.length ? says.map(row).join('') : '<div class="empty" style="padding:8px">مفيش.</div>') : '') + '</div>';
+    el.onclick = function (e) { if (e.target.closest('[data-hl]')) healthBox(!open); };
+  }, function () {});
 }
 // v6.5.3: 🔔 المجموعات الجديدة أو اللي مربيها اتغيّر (آخر 7 أيام)
 function classNewsBox() {

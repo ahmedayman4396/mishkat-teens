@@ -66,6 +66,9 @@ export function helpDar(app) {
 }
 
 // مواقف صغيرة فوق العالم المليان، لصور المانيوال: /reset?scene=…
+// «🩺 صحة السيستم» في النسخة الوهمية: السجل الحقيقي في قاعدة البيانات، وهنا مثال (أسامي متألفة)
+export const healthSample = (now) => { const at = (m) => new Date(now - m * 6e4).toISOString(); return { size: 51 * 1048576, rows: 1751, devices: 9, backup: at(640), push: at(25), days: [{ kind: 'client', d1: 1, d7: 1 }, { kind: 'msg', d1: 4, d7: 9 }],
+  errors: [{ id: 3, at: at(95), n: 1, kind: 'client', fn: 'followClass', msg: 'الصفحة وقفت وهي بتفتح المجموعة', stack: 'index.html:2210:14', name: 'كريم عادل', role: 'مربي', page: 'coach/session', ua: 'Android Chrome', ms: null }, { id: 2, at: at(140), n: 4, kind: 'msg', fn: 'saveSession', msg: 'تقييم ناقص في «الحفظ»', stack: '', name: 'هدى سالم', role: 'مربي', page: '', ua: '', ms: 90 }] }; };
 export const SCENES = {
   help: {
     record: (app, w) => ok(record(app, w.b, '2027-03-06T20:15:00+02:00', 'coach', w.c1, 8, pick(null, 1)), 'record'),

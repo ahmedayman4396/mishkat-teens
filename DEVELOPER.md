@@ -1,4 +1,4 @@
-# تسليم الديفلوبر (v8.2، 31 ديسمبر 2026)
+# تسليم الديفلوبر (v8.3، 31 ديسمبر 2026)
 
 الهدف: تراجع السيستم، وتقدر تشغّله على جهازك وتنشر تعديل من غير ما توقّف حد. الشرح بالعربي، والأسامي التقنية زي ما هي.
 
@@ -41,7 +41,8 @@ hr.html ──► Apps Script + Google Sheet (منفصل تمامًا)
 
 ## 3. البيانات
 - `portal.rows (tab, r, data jsonb)`: كل «تاب» جدول، و`r` رقم الصف. الأعمدة معرّفة في `var T = {…}` وامتداداتها في `Code.gs`. التواريخ متخزنة `{"$d": ms}`.
-- أي تغيير في `portal.rows` بيزوّد `portal.meta.version` بـ trigger، والسيرفر بيحمّل من جديد.
+- أي تغيير في `portal.rows` بيزوّد `portal.meta.version` بـ trigger، وكل صف بياخد رقم الكتابة في `ver`، والممسوح بيتكتب في `portal.dels`. السيرفر بيقرا **اللي اتغيّر بس** (`edge/portal/snap.mjs`)، ولو عدد الصفوف ما ظبطش بيحمّل كله من الأول. مشروع جديد: `edge/portal/setup.sql` ثم `setup-v83.sql` ثم `edge/notify/setup.sql`.
+- **سجل الأخطاء** `portal.errors`: `crash` و`db` و`client` (الصفحة) و`busy` و`slow` مشاكل حقيقية وبتوصل للأدمن إشعار، و`msg` = السيستم رفض وقال السبب. بيتعرض في «⚙️ الأدمن ← 🩺 صحة السيستم». ممنوع يتسجل فيه أي حاجة من محتوى الطلب.
 - الكتابة بـ `portal_apply(version, ops)`: لو حد كتب في النص بترجع `-1` والطلب بيتعاد (لحد 4 مرات).
 - كل الجداول عليها RLS ومن غير policies: مفيش وصول من المتصفح غير عن طريق الـ Edge Functions.
 - **عمود جديد:** ضيفه في آخر `cols` في `Code.gs`، وفي `apps-script/mirror.gs`، وفي مشروعين Apps Script الشغالين، وإلا مش هيتنسخ بالليل.
@@ -54,11 +55,12 @@ hr.html ──► Apps Script + Google Sheet (منفصل تمامًا)
 
 ## 5. تعديل ونشر
 1. عدّل `edge/Code.gs` أو `index.html`.
-2. `node tests/run.mjs`. لو قال «نسخة التدريب مش آخر نسخة»: `npm i esbuild` ثم `node demo/build.mjs`.
+2. `node tools/check.mjs` (كل الفحوصات بأمر واحد، وGitHub بيشغّله لوحده مع كل push). لو قال «نسخة التدريب مش آخر نسخة»: `npm i esbuild` ثم `node demo/build.mjs`.
 3. `node tests/compare.mjs قديم.gs edge/Code.gs` بيوريك أي شاشة اتغيّرت من غير قصد.
 4. **السيرفر:** `DB='postgresql://…' node edge/deploy.mjs` تجربة، وبعدها `--go`. بيعمل نسخة في `bak` لوحده، وبيقولك أمر الرجوع. تينز الأول، وبعده دار.
 5. **الواجهة:** أي push على `main` بينزل على GitHub Pages في دقيقتين أو تلاتة. السيرفر ينزل الأول لو الواجهة محتاجاه.
-6. لو زرار اتغيّر: صوّر المانيوال من جديد (`help/README.md`).
+6. **نسخة تجربة أونلاين:** `node tools/ship.mjs next` بيجهّز النسخة الجديدة ببيانات وهمية في `next/`، وبتتفتح من `next/training.html?as=coord&s=teens`. و`node tools/ship.mjs live` بيرفض لو فيه فحص وقع أو اللي هينزل مش هو اللي اتجرّب.
+7. لو زرار اتغيّر: صوّر المانيوال من جديد (`help/README.md`).
 
 الـ Edge Functions نفسها (`portal` و`notify`) بتتنشر بـ Supabase CLI ومن غير JWT (`--no-verify-jwt`)، لأن الدخول جوه الكود. نادر ما بتتغيّر.
 

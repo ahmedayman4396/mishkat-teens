@@ -3,7 +3,7 @@
 //   help = تينز في نص الترم وفيها أمثلة لكل حاجة (المانيوال والتدريب) • help-dar = دار والأونلاين زيها (افتح ?site=dar) • hr = حضور المربين (افتح /hr.html)
 // الأكواد: admin 99999999 • منسق 60606060 • مربي 70010001 • جودة 90000003 • HR 90000010 • فرونت 90000009 (الباقي في tests/world.mjs)
 // /reset بيرجّع البيانات زي الأول • /reset?scene=record&now=2027-02-19T20:30:00%2B02:00 = موقف وتاريخ تاني (لصور المانيوال)
-import http from 'http'; import fs from 'fs'; import path from 'path'; import { build } from './world.mjs'; import { load, call } from './lib.mjs'; import { term2, ramadan, record } from './scenes.mjs'; import { helpTeens, helpDar, SCENES } from './world-help.mjs'; import { hrApp, NOW_HR } from './world-hr.mjs';
+import http from 'http'; import fs from 'fs'; import path from 'path'; import { build } from './world.mjs'; import { load, call } from './lib.mjs'; import { term2, ramadan, record } from './scenes.mjs'; import { helpTeens, helpDar, healthSample, SCENES } from './world-help.mjs'; import { hrApp, NOW_HR } from './world-hr.mjs';
 const [, , mode = 'open', port = '8200'] = process.argv, app = load(), ROOT = new URL('..', import.meta.url).pathname;
 function make() {
   if (mode === 'hr') return [{}, NOW_HR];
@@ -19,7 +19,7 @@ const json = (r, o) => { r.setHeader('content-type', 'application/json'); r.end(
 http.createServer((q, r) => { const u = new URL(q.url, 'http://x');
   if (hr && q.method === 'POST') { let d = ''; q.on('data', (x) => d += x); q.on('end', () => { r.setHeader('content-type', 'application/json'); r.end(hr.post(d)); }); return; }
   if (u.pathname === '/reset') { if (hr) hr.reset(); world = JSON.parse(SNAP); T0 = Date.now(); B0 = Date.parse(u.searchParams.get('now') || START); const f = (SCENES[mode] || {})[u.searchParams.get('scene')]; if (f) f(app, { ...info, b: world }); return json(r, { ok: true, now: B0, scene: !!f }); }
-  if (q.method === 'POST') { let d = ''; q.on('data', (x) => d += x); q.on('end', () => { let o; const j = JSON.parse(d); try { o = { ok: true, data: call(app, world, j.fn, j.args || [], B0 + Date.now() - T0).d, ms: 1 }; } catch (e) { o = { ok: false, error: e.message }; } log.push([j.fn, o.ok, o.error || '']); json(r, o); }); return; }
+  if (q.method === 'POST') { let d = ''; q.on('data', (x) => d += x); q.on('end', () => { let o; const j = JSON.parse(d); try { o = { ok: true, data: call(app, world, j.fn, j.args || [], B0 + Date.now() - T0).d, ms: 1 }; if (j.fn === 'sysHealth') Object.assign(o.data, healthSample(B0 + Date.now() - T0)); } catch (e) { o = { ok: false, error: e.message }; } log.push([j.fn, o.ok, o.error || '']); json(r, o); }); return; }
   if (u.pathname === '/hr.html') { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(fs.readFileSync(ROOT + 'hr.html', 'utf8').replace(/const API_URL = '[^']+'/, "const API_URL = '/hr'")); return; }
   if (u.pathname === '/training.html') { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(fs.readFileSync(ROOT + 'training.html', 'utf8').replace(/'https:\/\/[^']+\/portal'/g, "'/api'")); return; }
   if (u.pathname === '/help.html') { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(fs.readFileSync(ROOT + 'help.html', 'utf8').replace(/(teens|dar): 'https:\/\/[^']+'/g, "$1: '/api'").replace(/hr: 'https:\/\/[^']+'/, "hr: '/hr'")); return; }

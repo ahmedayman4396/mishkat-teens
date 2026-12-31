@@ -2391,7 +2391,7 @@ function saveExam(code, clsName, exam, studentCode, data, asSubstitute) {
           for (var j = 0; j < tpl.questions; j++) ts.push(norm_(tp[j]).replace(/\|/g, '/').slice(0, 80));
           if (ts.some(function (x) { return x; })) row.topics = ts.join(' | ');
         } }
-      else for (var i = 0; i < tpl.questions; i++) row['q' + (i + 1)] = score15_(q[i], 'سؤال ' + (i + 1));
+      else for (var z = 0; z < tpl.questions; z++) row['q' + (z + 1)] = score15_(q[z], 'سؤال ' + (z + 1));
       if (tpl.quranQs) {   // v6.4
         var rh = data.h || [], rt = data.t || [];   // v6.7: الحفظ لوحده والتجويد لوحده
         row.rMax = tpl.quranParts.map(function (x) { return x.h + (x.t ? '+' + x.t : ''); }).join(', ');
@@ -4095,7 +4095,7 @@ T.meet = { name: 'اجتماعات_المربين', cols: [['id', 'الرقم'],
            ['kind', 'النوع'], ['title', 'اسم الاجتماع'], ['branch', 'الفرع'], ['section', 'القسم'], ['notes', 'ملاحظات'],
            ['mode', 'الشكل (حضور / أونلاين)'], ['hours', 'المدة (ساعات)']] };   // v5.33 / v7.1: أعمدة في الآخر
 T.meetAtt = { name: 'حضور_المربين', cols: [['time', 'آخر تعديل'], ['meet', 'رقم الاجتماع'], ['date', 'تاريخ الاجتماع'], ['kind', 'النوع'], ['coach', 'كود المربي'],
-              ['coachName', 'المربي'], ['att', 'الحضور'], ['note', 'ملاحظة'], ['byName', 'اللي سجّل']] };
+              ['coachName', 'المربي'], ['att', 'الحضور'], ['note', 'ملاحظة'], ['byName', 'اللي سجّل'], ['hours', 'ساعاته (لو غير مدة الاجتماع)']] };   // v8.3
 
 var MEET_KINDS = ['المقرأة', 'ميتينج الـ Lesson Plan', 'تدريب', 'اجتماع تاني'];
 var MEET_ATT = ['حضر', 'اعتذر', 'ما حضرش'];
@@ -4111,7 +4111,20 @@ function coachBranches_(x, cs) { var b = []; cs.forEach(function (c) { if (c.bra
 
 function canEditMeet_(u) { return isAdmin_(u) || has_(u, [R_.coord, R_.academic, R_.gm, R_.bm, R_.quranHead, R_.quranCoord]); }
 function canSeeMeet_(u) { return canEditMeet_(u) || has_(u, [R_.quality]); }
-function meetKinds_() { var o = optionsPack_().meetKind; return o && o.length ? o : MEET_KINDS; }
+function meetKinds_() { var o = optionsPack_().meetKind; o = o && o.length ? o : MEET_KINDS; return o.indexOf(TRIP_KIND) === -1 ? o.concat([TRIP_KIND]) : o; }
+// v8.3: 🚌 يوم النزول: قايمة واحدة لكل المربيين بساعاتهم الفعلية.
+//   ساعات اليوم بتحل محل مدة الحلقة العادية (ما بتتحسبش مرتين)، ومش بتدخل في الـ KPI «الاجتماعات».
+var TRIP_KIND = 'يوم نزول';
+function attHours_(r, m) { var h = num_(r.hours); return h !== null ? h : m ? num_(m.hours) : null; }
+// أيام نزول اتسجلت في حلقات المجموعات (نوع الحلقة) ولسه مفيش قايمة حضور للمربيين
+function tripTodo_(u) {
+  var now = today_(), from = addDays_(now, -21), nm = SESS_TYPES.filter(function (t) { return t[0] === 'trip'; })[0][1], days = {}, cls = {}, have = rows_(T.meet).filter(function (m) { return m.kind === TRIP_KIND; });
+  rows_(T.classes).forEach(function (c) { cls[c.name] = c; });
+  rows_(T.classLog).forEach(function (r) { var c = cls[r.cls], d = norm_(r.date).slice(0, 10); if (norm_(r.stype) !== nm || !c || !inScope_(u, c) || !inRange_(r.date, from, now)) return;
+    if (have.some(function (m) { return norm_(m.date) === d && (!norm_(m.branch) || norm_(m.branch) === c.branch); })) return;
+    var k = d + '|' + c.branch; days[k] = days[k] || { date: d, branch: c.branch, cls: [] }; if (days[k].cls.indexOf(c.name) === -1) days[k].cls.push(c.name); });
+  return Object.keys(days).sort().reverse().map(function (k) { return days[k]; });
+}
 
 // المربين اللي في نطاق المستخدم: اللي بيدرّسوا مجموعة في نطاقه، أو من غير مجموعات وفرعهم مناسب
 function meetCoaches_(u) {
@@ -4164,6 +4177,7 @@ function meetHome(code, key) {
   var res = { canEdit: canEditMeet_(u), canKpi: canEvalCoach_(u), kinds: kinds, att: MEET_ATT, other: MEET_OTHER, coaches: coaches, modes: MEET_MODES,
            branches: meetBranches_(u), allBranches: !u.branch.length,
            summary: Object.keys(sum).map(function (k) { return sum[k]; }), meetings: list, today: norm_(today_()) };
+  res.trip = TRIP_KIND; res.tripTodo = canEditMeet_(u) ? tripTodo_(u) : [];   // v8.3
   res.lastHours = {}; rows_(T.meet).forEach(function (m) { if (num_(m.hours) !== null) res.lastHours[m.kind] = num_(m.hours); });   // v7.1: آخر مدة لكل نوع
   if (key !== undefined) { res.periods = periods; res.period = per ? per.key : 'all'; }
   return res;
@@ -4175,7 +4189,7 @@ function meetGet(code, id) {
   var m = find_(T.meet, function (x) { return x.id === norm_(id); });
   if (!m || !scopeOk_(u, m)) throw new Error('الاجتماع مش موجود أو مش ضمن صلاحياتك');
   var o = meetView_(m, rows_(T.meetAtt));
-  o.rows = rows_(T.meetAtt).filter(function (r) { return r.meet === m.id; }).map(function (r) { return { coach: r.coach, coachName: r.coachName, att: r.att, note: r.note }; });
+  o.rows = rows_(T.meetAtt).filter(function (r) { return r.meet === m.id; }).map(function (r) { return { coach: r.coach, coachName: r.coachName, att: r.att, note: r.note, hours: num_(r.hours) }; });
   o.canEdit = canEditMeet_(u);
   return o;
 }
@@ -4192,6 +4206,7 @@ function meetSave(code, data) {
   if (meetKinds_().indexOf(kind) === -1) throw new Error('اختار نوع الاجتماع');
   var title = norm_(data.title).slice(0, 200);
   if (kind === MEET_OTHER && !title) throw new Error('اكتب اسم الاجتماع');
+  if (kind === TRIP_KIND && !title) throw new Error('اكتب المكان أو اسم اليوم');
   var mode = norm_(data.mode);
   var oldPage = data.mode === undefined;   // الصفحة القديمة (قبل v5.33) ما بتبعتش الشكل — ما نوقفهاش
   if (!oldPage && MEET_MODES.indexOf(mode) === -1) throw new Error('اختار الاجتماع حضور ولا أونلاين');
@@ -4208,7 +4223,8 @@ function meetSave(code, data) {
     if (!c || seen[c.code]) return;
     if (!a) return;                                   // اللي ما اتحددش حضوره ما بيتسجلش
     if (MEET_ATT.indexOf(a) === -1) throw new Error('حالة حضور غلط عند ' + c.name);
-    seen[c.code] = 1; items.push({ c: c, att: a, note: norm_(r.note).slice(0, 300) });
+    var h = a === MEET_ATT[0] ? num_(r.hours) : null; if (h !== null && !(h > 0 && h <= 24)) throw new Error('ساعات ' + c.name + ' مش مظبوطة');   // v8.3
+    seen[c.code] = 1; items.push({ c: c, att: a, note: norm_(r.note).slice(0, 300), hours: h === null || h === hrs ? '' : h });
   });
   if (!items.length) throw new Error('حدد حضور مربي واحد على الأقل');
   var ds = norm_(date);
@@ -4237,10 +4253,11 @@ function meetSave(code, data) {
     rows_(T.meetAtt).forEach(function (r) { if (r.meet === m.id) old[r.coach] = r; });
     var add = [];
     items.forEach(function (it) {
-      var row = { time: new Date(), meet: m.id, date: date, kind: kind, coach: it.c.code, coachName: it.c.name, att: it.att, note: it.note, byName: u.name };
+      var row = { time: new Date(), meet: m.id, date: date, kind: kind, coach: it.c.code, coachName: it.c.name, att: it.att, note: it.note, byName: u.name, hours: it.hours };
       var o = old[it.c.code];
       if (o) {
         if (o.att !== it.att) audit_(u.name, T.meetAtt.name, m.id + ' / ' + it.c.name, 'الحضور', o.att, it.att);
+        if (String(attHours_(o, m)) !== String(attHours_(row, m)) && it.att === MEET_ATT[0] && o.att === it.att) audit_(u.name, T.meetAtt.name, m.id + ' / ' + it.c.name, 'الساعات', norm_(o.hours) || 'مدة اليوم', norm_(it.hours) || 'مدة اليوم');
         row._r = o._r; update_(T.meetAtt, row);
       } else add.push(row);
     });
@@ -4258,9 +4275,9 @@ function meetSave(code, data) {
 function myMeetings(code) {
   var u = need_(code), kinds = {};
   var rows = rows_(T.meetAtt).filter(function (r) { return r.coach === u.code; });
-  var titles = {}, modes = {}; rows_(T.meet).forEach(function (m) { titles[m.id] = m.title; modes[m.id] = m.mode || ''; });
+  var titles = {}, modes = {}, ms = {}; rows_(T.meet).forEach(function (m) { titles[m.id] = m.title; modes[m.id] = m.mode || ''; ms[m.id] = m; });
   rows.forEach(function (r) { var k = kinds[r.kind] = kinds[r.kind] || { yes: 0, total: 0 }; k.total++; if (r.att === MEET_ATT[0]) k.yes++; });
-  return { kinds: kinds, list: rows.map(function (r) { return { date: norm_(r.date), kind: r.kind, title: titles[r.meet] || '', mode: modes[r.meet] || '', att: r.att, note: r.note }; })
+  return { kinds: kinds, list: rows.map(function (r) { return { date: norm_(r.date), kind: r.kind, title: titles[r.meet] || '', mode: modes[r.meet] || '', att: r.att, note: r.note, hours: r.att === MEET_ATT[0] ? attHours_(r, ms[r.meet]) : null }; })
                                    .sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 40) };
 }
 
@@ -5952,7 +5969,7 @@ function coachMetrics_(coachCode, from, to) {
   });
   rows_(T.classLog).forEach(function (lg) { if (lg.coachCode === coachCode && lg.mode === 'بديل' && inRange_(lg.date || lg.time, from, to)) subs++; });
   var att = { yes: 0, excused: 0, no: 0 };
-  rows_(T.meetAtt).forEach(function (r) { if (r.coach !== coachCode || !inRange_(r.date, from, to)) return; if (r.att === MEET_ATT[0]) att.yes++; else if (r.att === MEET_ATT[1]) att.excused++; else att.no++; });
+  rows_(T.meetAtt).forEach(function (r) { if (r.coach !== coachCode || r.kind === TRIP_KIND || !inRange_(r.date, from, to)) return; if (r.att === MEET_ATT[0]) att.yes++; else if (r.att === MEET_ATT[1]) att.excused++; else att.no++; });
   var warns = coachWarns_(coachCode).filter(function (r) { return inRange_(r.time, from, to); });
   return { groups: cls.length, logs: logs, onTimePct: logs ? Math.round(onTime / logs * 100) : null, late: late, missed: missed, missing: missing, tasksOpen: tasksOpen,
            subs: subs, meetYes: att.yes, meetExcused: att.excused, meetNo: att.no, warns: warns.length };
@@ -6817,7 +6834,9 @@ function coachSessions(code, from, to) {
   if (!f || !t || t < f || (t - f) / 864e5 > 400) throw new Error('اختار فترة صح');
   var users = usersByCode_(), now = today_(), cls = {}, terms = {}, mine = {}, box = {}, subs = {}, apol = {}, logs = {}, pairs = {}, ext = [], spl = {}, joinC = Number(cfg_('joinCounts')) === 1, r2 = function (x) { return Math.round(x * 100) / 100; };
   rows_(T.split).forEach(function (r) { if (r.status !== 'ملغي') { var k = r.term + '|' + r.cls + '|' + Number(r.session); (spl[k] = spl[k] || []).push(r); } });   // v7.1
-  var K = function (a, b, n) { return a + '|' + b + '|' + Number(n); };
+  var K = function (a, b, n) { return a + '|' + b + '|' + Number(n); }, trips = {}, tripNm = SESS_TYPES.filter(function (x) { return x[0] === 'trip'; })[0][1];
+  rows_(T.meetAtt).forEach(function (r) { if (r.kind === TRIP_KIND && r.att === MEET_ATT[0]) (trips[r.coach] = trips[r.coach] || []).push(asDate_(r.date)); });   // v8.3
+  var inTrip = function (who, d, lg) { return (trips[who] || []).some(function (x) { return x && (norm_(x).slice(0, 10) === norm_(lg.date || d).slice(0, 10) || norm_(lg.stype) === tripNm && Math.abs(x - d) <= 6 * 864e5); }); };
   rows_(T.classes).forEach(function (c) { cls[c.name] = c; });
   meetCoaches_(u).forEach(function (c) { mine[c.code] = true; });
   var termOf = function (k) { return terms.hasOwnProperty(k) ? terms[k] : (terms[k] = termByCode_(k)); };
@@ -6851,7 +6870,7 @@ function coachSessions(code, from, to) {
         if (kind === 'apol') { b.apol++; if (why[who]) r.why = why[who]; }
         else if (kind === 'join') { r.kids = part.kids; if (part.done) { b.join++; if (joinC) { if (H === null) b.noH++; else { b.hS += H; r.h = H; } b.groups[c.name] = (b.groups[c.name] || 0) + 1; } } else { b.missing++; r.miss = true; } }
         else if (!lg) { b.missing++; r.miss = true; }
-        else { b[kind === 'sub' ? 'sub' : 'main']++; b.groups[c.name] = (b.groups[c.name] || 0) + 1; if (on[who]) { b.online++; r.online = true; } if (H === null) b.noH++; else { b.hS += H; r.h = H; } }
+        else { b[kind === 'sub' ? 'sub' : 'main']++; b.groups[c.name] = (b.groups[c.name] || 0) + 1; if (on[who]) { b.online++; r.online = true; } if (inTrip(who, d, lg)) r.trip = true; else if (H === null) b.noH++; else { b.hS += H; r.h = H; } }
         b.rows.push(r);
       };
       team.forEach(function (x) { if (away[x] && x !== sb) put(x, 'apol'); else if (x !== sb) put(x, x === lead ? 'main' : 'assist'); });
@@ -6865,7 +6884,7 @@ function coachSessions(code, from, to) {
   rows_(T.meetAtt).forEach(function (r) {
     if (!mine[r.coach] || !inRange_(r.date, f, t)) return;
     var b = get(r.coach, null); if (!b) return;
-    var m = b.meets[r.kind] = b.meets[r.kind] || { yes: 0, all: 0, h: 0 }, q = mt[r.meet], h = q ? num_(q.hours) : null, yes = r.att === MEET_ATT[0]; m.all++;
+    var m = b.meets[r.kind] = b.meets[r.kind] || { yes: 0, all: 0, h: 0 }, q = mt[r.meet], h = attHours_(r, q), yes = r.att === MEET_ATT[0]; m.all++;
     if (yes) { m.yes++; if (h === null) b.noH++; else { m.h = r2(m.h + h); b.hM += h; } }   // v7.1: ساعات المقرأة والليسون بلان والتدريب
     b.rows.push({ kind: 'meet', cls: r.kind + (q && norm_(q.title) ? ' — ' + norm_(q.title) : ''), lab: '', date: norm_(r.date).slice(0, 10), att: r.att, h: yes && h !== null ? h : undefined, why: yes ? undefined : norm_(r.note) || undefined });
   });
@@ -7899,6 +7918,13 @@ function adminSetPins(code, pins) {
   } finally { lock.releaseLock(); }
 }
 API_FUNCS.adminSetPins = adminSetPins;
+
+// ======================================================================
+//   v8.3: 🩺 صحة السيستم (الأدمن بس) + تبليغ أخطاء الصفحة. الأرقام والسجل نفسه في القاعدة (portal.errors)،
+//   وedge/portal/index.ts بيضيفهم على الرد. هنا الصلاحية بس.
+// ======================================================================
+API_FUNCS.sysHealth = function (code) { needAdmin_(code); return { errors: [], days: [], size: 0, rows: 0, backup: null, push: null, devices: 0 }; };
+API_FUNCS.clientErr = function (code) { need_(code); return { status: 'ok' }; };
 
 // ======================================================================
 //   v7.1: 🔒 كود المستخدم الداخلي ممكن يكون هو كود دخوله، فما بيخرجش من السيرفر لحد غير الأدمن.

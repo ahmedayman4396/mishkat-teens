@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>دليل المدرّب — مشكاة</title>
+<link rel="icon" href="logo-dar.svg">
+<meta name="theme-color" content="#0b5c7d">
+<!-- 🎓 دليل المدرّب + نسخة التدريب (v8.0)
+     training.html                          الدليل: خطط التدريب وكلام المدرّب والأسئلة الصعبة. بيفتح بكود الأدمن بس
+     training.html?as=coord&s=teens         نسخة التدريب للعرض: أي دور، ومواقف جاهزة، وتقديم الأيام (&scene=subme&days=1)
+     training.html?try=coach&s=teens        نسخة التدريب للمتدربين: تمارين الفئة دي بس، من غير كود
+     كل البيانات وهمية وشغالة جوه المتصفح (demo/engine.js). المحتوى في help/training.js -->
+<style>
+:root{--c:#0b5c7d;--cd:#083f57;--g:#b4d437;--bg:#f4f7f6;--t:#333;--m:#6b7780;--ln:#e3e9ed;--ok:#1e8449;--bad:#c0392b}
+*{box-sizing:border-box}html{scroll-padding-top:70px}body{margin:0;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:var(--bg);color:var(--t);-webkit-tap-highlight-color:transparent;line-height:1.7}
+button,input,select,textarea{font-family:inherit}a{color:var(--c)}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,var(--c),var(--cd));color:#fff;padding:10px 14px;box-shadow:0 2px 10px rgba(0,0,0,.15)}header>div{max-width:760px;margin:auto;display:flex;align-items:center;gap:10px}header h1{font-size:18px;margin:0;flex:1;min-width:0;line-height:1.35}header small{display:block;font-weight:normal;font-size:12.5px;opacity:.9}header button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:10px;padding:9px 13px;font-size:14px;cursor:pointer;flex:none}
+main{max-width:760px;margin:auto;padding:14px 14px 70px}
+.box{background:#fff;border-radius:16px;box-shadow:0 4px 14px rgba(0,0,0,.06);margin-bottom:12px;overflow:hidden}.pad{padding:14px 15px}
+.box>h2,.box>summary{margin:0;padding:13px 15px;font-size:16.5px;font-weight:bold;color:var(--c);line-height:1.4}.box>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}.box>summary::-webkit-details-marker{display:none}.box>summary:after{content:'▾';color:var(--m)}.box[open]>summary:after{content:'▴'}
+.trk{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:14px}.trk button{display:flex;gap:12px;align-items:center;text-align:right;border:0;background:#fff;border-radius:16px;box-shadow:0 4px 14px rgba(0,0,0,.06);padding:14px;font-size:16px;font-weight:bold;color:var(--t);cursor:pointer}.trk i{font-style:normal;font-size:28px;flex:0 0 38px;text-align:center}.trk small{display:block;font-weight:normal;color:var(--m);font-size:13px;line-height:1.5}
+.li{padding:10px 15px;border-top:1px solid var(--ln);font-size:15px}.li b{color:var(--cd)}.li small{color:var(--m);display:block}
+details.qa{border-top:1px solid var(--ln)}details.qa summary{cursor:pointer;padding:11px 15px;font-size:15.5px;font-weight:600;list-style:none}details.qa summary::-webkit-details-marker{display:none}details.qa summary:before{content:'＋ ';color:var(--c)}details.qa[open] summary:before{content:'－ '}details.qa p{margin:0;padding:0 15px 13px;font-size:15px}
+.btn{display:inline-block;border:2px solid var(--c);background:#fff;color:var(--c);border-radius:12px;padding:9px 13px;font-size:14.5px;font-weight:600;text-decoration:none;cursor:pointer;line-height:1.4}.btn.p{background:var(--c);color:#fff}.btn.g{background:var(--g);border-color:var(--g);color:#23420a}.btn.w{display:block;width:100%;text-align:center;padding:13px;font-size:16px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.stp{padding:13px 15px;border-top:1px solid var(--ln)}.stp h3{margin:0 0 6px;font-size:16px;color:var(--cd);display:flex;gap:9px;align-items:center}.stp h3 i{flex:none;font-style:normal;background:#eef7fb;color:var(--c);border-radius:9px;padding:1px 9px;font-size:13px}.stp h3 em{font-style:normal;font-size:12.5px;color:var(--m);font-weight:normal}
+.say{background:#eef7fb;border-inline-start:4px solid var(--c);border-radius:10px;padding:9px 12px;font-size:15.5px;margin:7px 0}.say.a{background:#fff8e1;border-color:#e6b422}.say.d{background:#f0f8ea;border-color:#7fb518}.say b{display:block;font-size:13px;color:var(--m)}
+.tl{font-size:14px;margin-top:8px}.tl a{display:inline-block;margin-inline-end:10px}
+.msgb{white-space:pre-wrap;background:#f0f8ea;border-radius:12px;padding:11px 13px;font-size:14.5px;margin:8px 0}
+.login input{width:100%;padding:13px;border:2px solid var(--ln);border-radius:12px;font-size:18px;text-align:center}.err{color:var(--bad);font-size:14.5px;margin-top:8px}
+.live{max-width:760px;margin:auto}.live .big{font-size:23px;line-height:1.5;color:var(--cd);margin:4px 0 8px;font-weight:bold}.live .say{font-size:18px}.clock{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:15px;color:var(--m)}.clock b{font-size:25px;color:var(--c);font-variant-numeric:tabular-nums}.clock b.over{color:var(--bad)}.bar{height:7px;background:var(--ln);border-radius:9px;overflow:hidden;margin-bottom:12px}.bar i{display:block;height:100%;background:var(--g)}
+.nav{position:sticky;bottom:0;display:flex;gap:8px;background:var(--bg);padding:10px 0}.nav .btn{flex:1;text-align:center;padding:13px 6px;font-size:16px}
+.ppl{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0}.ppl button{border:1.5px solid var(--ln);background:#fff;border-radius:20px;padding:6px 13px;font-size:14.5px;cursor:pointer}.ppl button.on{background:var(--ok);border-color:var(--ok);color:#fff}
+#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1d2b31;color:#fff;padding:9px 18px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:99}#toast.on{opacity:1}
+/* نسخة التدريب */
+.sim{display:flex;flex-direction:column;height:100vh;height:100dvh;background:#dfe7ea}.sim .tb{background:var(--cd);color:#fff;padding:7px 10px;font-size:13.5px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}.sim .tb b{flex:1 1 auto;font-size:14px}.sim .tb select,.sim .tb button{border:0;border-radius:9px;padding:7px 9px;font-size:13.5px;background:rgba(255,255,255,.18);color:#fff;cursor:pointer;max-width:46vw}.sim .tb select option{color:#333}.sim .fr{flex:1;min-height:0;display:flex;justify-content:center}.sim iframe{border:0;width:100%;height:100%;background:#fff}.sim.ph iframe{max-width:430px;box-shadow:0 0 24px rgba(0,0,0,.2)}
+.exb{background:#fff;border-top:4px solid var(--g);padding:10px 14px 12px;box-shadow:0 -6px 20px rgba(0,0,0,.12);max-height:46vh;overflow:auto}.exb>div{max-width:760px;margin:auto}.exb .h{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--m)}.exb .h span{flex:1}.exb .h button{border:0;background:#eef2f4;border-radius:9px;padding:5px 11px;font-size:14px;cursor:pointer}.exb p{margin:4px 0 0;font-size:16.5px;font-weight:600;line-height:1.6}.exb .hint{font-weight:normal;font-size:14.5px;color:var(--cd);background:#eef7fb;border-radius:10px;padding:7px 11px;margin-top:7px}.exb.done{border-color:var(--ok);background:#f1fbf4}.exb .row{margin-top:8px}.exb .btn{padding:7px 12px;font-size:14px}.dots{display:flex;gap:4px}.dots i{width:9px;height:9px;border-radius:50%;background:#d5dde1}.dots i.y{background:var(--ok)}.dots i.n{background:var(--c)}
+.wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(244,247,246,.94);z-index:3;font-size:17px;text-align:center;padding:20px}
+@media print{header,.row,.nav,#toast,.np{display:none!important}body{background:#fff;line-height:1.55}main{max-width:none;padding:0}.box{box-shadow:none;border:1px solid #d5dde1;overflow:visible}.stp,.li,details.qa{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<script src="help/training.js"></script>
+<script>
+var Q = new URLSearchParams(location.search), BASE = location.origin + location.pathname.replace(/[^/]*$/, ''), TASKS = {}, PPL = {};
+var NAME = { teens: 'مشكاة Teens', dar: 'دار مشكاة', hr: 'حضور المربين' };
+var ROLE = { teens: { coach: 'مربي', coord: 'منسق', desk: 'فرونت ديسك', quality: 'جودة', academic: 'هيد أكاديمي', content: 'مسؤول محتوى', quranHead: 'هيد قرآن', quranCoord: 'منسق قرآن', behavior: 'أخصائي سلوك', gm: 'مدير عام', bm: 'مدير فرع', hr: 'HR', admin: 'أدمن' }, hr: { coord: 'منسق', hr: 'HR', director: 'مدير', admin: 'أدمن' } };
+ROLE.dar = Object.assign({ coach: 'مربي', coachONL: 'مربي أونلاين', coord: 'منسق', coordONL: 'منسقة الأونلاين' }, ROLE.teens);
+var CODE = { admin: '99999999', gm: '90000001', bm: '90000002', quality: '90000003', academic: '90000004', content: '90000005', coord: '60606060', coordONL: '62626262', quranHead: '90000006', quranCoord: '90000007', behavior: '90000008', desk: '90000009', hr: '90000010', coach: '70010001', coachONL: '70010003', director: '90000001' };
+var SCN = { '': 'يوم عادي', record: 'حلقة النهارده اتسجلت', pending: 'طفل جديد مستني تأكيد', subme: 'المربي بديل النهارده', join: 'أطفال منضمين من مجموعة تانية', qhour: 'ساعة القرآن (تينز)' };
+
+function $(i) { return document.getElementById(i); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function rich(s) { return esc(s).replace(/«[^»]+»/g, '<b style="display:inline;font-size:inherit;color:var(--cd)">$&</b>'); }
+function toast(t) { var e = $('toast'); e.textContent = t; e.className = 'on'; clearTimeout(toast.t); toast.t = setTimeout(function () { e.className = ''; }, 2400); }
+function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function copy(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('اتنسخ ✅'); }, function () { prompt('انسخ:', t); }); }
+function of(x, s) { return x && typeof x === 'object' && !Array.isArray(x) ? x[s] : x; }
+
+// ====================================================================== نسخة التدريب
+var SIM = { site: 'teens', as: 'coach', scene: '', base: {}, calls: [], ex: -1, done: [] };
+window.mkNow = function () { return MK.now(); };
+window.mkDemo = function (site, fn, args, code) { return new Promise(function (ok) { setTimeout(function () { var r = site === 'hr' ? MK.hrApi(JSON.stringify({ code: code, action: fn, payload: args })) : MK.api(fn, args); if (r.ok) { SIM.calls.push([fn, JSON.parse(JSON.stringify(args || []))]); setTimeout(simCheck, 350); } ok(r); }, 40); }); };
+window.mkReady = function (w) { var c = CODE[SIM.as]; if (SIM.site === 'hr') w.login(c); else { w.document.getElementById('code').value = c; w.login(true); } setTimeout(function () { var x = $('sw'); if (x) x.remove(); }, 500); };
+var WORLD = { did: function (fn, t) { return SIM.calls.some(function (c) { return c[0] === fn && (!t || t(c[1])); }); }, log: function (cls, n) { return MK.has('سجل_الحلقات', function (r) { return r.cls === cls && Number(r.session) === n; }); }, more: function (tab) { return MK.count(tab) > (SIM.base[tab] || 0); }, get info() { return MK.info(); }, get now8() { return SIM.site === 'dar' ? 5 : 8; } };
+function simOpen(o, cb) {   // o: { s, as, scene, days }
+  var f = document.querySelector('.sim .fr'); SIM.site = o.s; SIM.as = o.as; SIM.scene = o.scene || ''; SIM.calls = []; f.innerHTML = '<div style="position:relative;width:100%;display:flex;justify-content:center"><iframe title="نسخة التدريب"></iframe><div class="wait" id="sw">⏳ بنجهّز نسخة التدريب…</div></div>';
+  MK.open(o.s).then(function () { MK.reset(SIM.scene); if (o.days) MK.shift(o.days, 12); SIM.base = MK.counts(); f.querySelector('iframe').src = (o.s === 'hr' ? 'hr.html?demo=1' : 'index.html?demo=1' + (o.s === 'dar' ? '&site=dar' : '')); if (cb) cb(); }, function () { $('sw').textContent = '📴 نسخة التدريب ما اتحمّلتش. اتأكد من الإنترنت وافتح الصفحة تاني.'; });
+}
+function simDay() { return new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long', numberingSystem: 'latn' }).format(MK.now()); }
+// للعرض: كل الأدوار والمواقف
+function simShow() {
+  document.title = 'نسخة التدريب'; var s = /^(teens|dar|hr)$/.test(Q.get('s')) ? Q.get('s') : 'teens', as = ROLE[s][Q.get('as')] ? Q.get('as') : 'coach', wide = innerWidth > 800;
+  $('app').innerHTML = '<div class="sim' + (wide && /^coach/.test(as) ? ' ph' : '') + '"><div class="tb"><b>🎓 نسخة تدريب، بيانات وهمية <span id="sd" style="font-weight:normal;opacity:.85"></span></b><select id="s1">' + Object.keys(NAME).map(function (k) { return '<option value="' + k + '">' + NAME[k] + '</option>'; }).join('') + '</select><select id="s2"></select><select id="s3"></select><button type="button" id="b1" title="يوم قدام، علشان توريهم التذكيرات">⏩ يوم</button><button type="button" id="b2">🔄 من الأول</button>' + (wide ? '<button type="button" id="b3">📱 / 🖥️</button>' : '') + '</div><div class="fr"></div></div>';
+  var day = Number(Q.get('days')) || 0, open = function () { simOpen({ s: $('s1').value, as: $('s2').value, scene: $('s3').value, days: day }, function () { $('sd').textContent = '• ' + simDay(); }); };
+  var fill = function (r, sc) { var k = $('s1').value; $('s2').innerHTML = Object.keys(ROLE[k]).map(function (x) { return '<option value="' + x + '">' + ROLE[k][x] + '</option>'; }).join(''); $('s2').value = ROLE[k][r] ? r : 'coord'; $('s3').innerHTML = k === 'hr' ? '<option value="">يوم عادي</option>' : Object.keys(SCN).filter(function (x) { return x !== 'qhour' || k === 'teens'; }).map(function (x) { return '<option value="' + x + '">' + SCN[x] + '</option>'; }).join(''); $('s3').value = SCN[sc] ? sc : ''; };
+  $('s1').value = s; fill(as, Q.get('scene') || ''); open();
+  $('s1').onchange = function () { day = 0; fill($('s2').value, ''); open(); }; $('s3').onchange = function () { day = 0; open(); }; $('b2').onclick = function () { day = 0; open(); }; if ($('b3')) $('b3').onclick = function () { document.querySelector('.sim').classList.toggle('ph'); };
+  var again = function () { SIM.as = $('s2').value; if (wide) document.querySelector('.sim').classList.toggle('ph', /^coach/.test(SIM.as)); $('sd').textContent = '• ' + simDay(); document.querySelector('.sim iframe').contentWindow.location.reload(); };   // نفس البيانات بحساب تاني: اللي عمله المربي يبان عند المنسق
+  $('s2').onchange = again; $('b1').onclick = function () { MK.shift(1, 12); again(); };
+}
+// للمتدربين: تمارين الفئة دي
+function simTry() {
+  var T = TRAIN.tracks.filter(function (t) { return t.id === Q.get('try'); })[0] || TRAIN.tracks[0], s = T.sites.indexOf(Q.get('s')) !== -1 ? Q.get('s') : T.sites[0], key = 'mk_try_' + T.id + '_' + s; document.title = 'تمارين ' + T.name;
+  try { SIM.done = JSON.parse(get(key) || '[]'); } catch (e) { SIM.done = []; }
+  $('app').innerHTML = '<div class="sim' + (innerWidth > 800 && /^coach/.test(T.as) ? ' ph' : '') + '"><div class="tb"><b>🎓 تدريب ' + esc(T.name) + ' • ' + NAME[s] + '</b><span style="opacity:.85">بيانات وهمية، جرّب براحتك</span></div><div class="fr"></div><div class="exb" id="ex"></div></div>';
+  var draw = function (hint) { var n = SIM.ex, x = T.ex[n], ok = SIM.done[n], q = of(x.q, s), last = T.ex.every(function (_, i) { return SIM.done[i]; });
+    $('ex').className = 'exb' + (ok ? ' done' : ''); $('ex').innerHTML = '<div><div class="h"><span>تمرين ' + (n + 1) + ' من ' + T.ex.length + '</span><div class="dots">' + T.ex.map(function (_, i) { return '<i class="' + (SIM.done[i] ? 'y' : i === n ? 'n' : '') + '"></i>'; }).join('') + '</div><button type="button" id="e-min">▾</button></div><div id="e-b"><p>' + (ok ? '✅ برافو! ' : '') + rich(of(x.t, s)) + '</p>' + (hint ? '<div class="hint">💡 ' + rich(x.h) + '</div>' : '') +
+      '<div class="row">' + (ok ? '' : '<button class="btn" type="button" id="e-h">💡 تلميح</button>') + '<button class="btn" type="button" id="e-q">❓ وريني إزاي</button><button class="btn" type="button" id="e-r">🔄 من الأول</button>' + (n ? '<button class="btn" type="button" id="e-p">السابق</button>' : '') + (n < T.ex.length - 1 ? '<button class="btn' + (ok ? ' g' : '') + '" type="button" id="e-n">' + (ok ? 'التمرين الجاي ←' : 'عدّيه') + '</button>' : '') + (last ? '<button class="btn g" type="button" id="e-f">🎉 خلّصت</button>' : '') + '</div></div></div>';
+    var on = function (i, f) { if ($(i)) $(i).onclick = f; }; on('e-h', function () { draw(true); }); on('e-r', function () { go(n); }); on('e-p', function () { go(n - 1); }); on('e-n', function () { go(n + 1); }); on('e-f', function () { fin(T, s); }); on('e-min', function () { var b = $('e-b'); b.hidden = !b.hidden; this.textContent = b.hidden ? '▴' : '▾'; });
+    on('e-q', function () { how(q, s); }); };
+  var go = function (n) { SIM.ex = n; var x = T.ex[n]; simOpen({ s: s, as: x.as || T.as, scene: of(x.scene, s), days: x.days }); draw(); };
+  window.simCheck = function () { var x = T.ex[SIM.ex], ok = false; if (SIM.done[SIM.ex]) return; try { ok = x.ok(WORLD); } catch (e) {} if (ok) { SIM.done[SIM.ex] = 1; put(key, JSON.stringify(SIM.done)); setTimeout(function () { draw(); toast('✅ برافو! التمرين اتعمل'); }, 900); } };
+  var first = T.ex.map(function (_, i) { return i; }).filter(function (i) { return !SIM.done[i]; })[0]; go(first || 0);
+}
+window.simCheck = function () {};
+// الشرح فوق التمرين: نفس صور المانيوال
+function how(id, s) { var t = (TASKS[s] || {})[id]; if (!t) return; var d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:var(--bg);z-index:50;overflow:auto'; d.innerHTML = '<header><div><h1>' + esc(t.q) + '</h1><button type="button">✕ ارجع للتمرين</button></div></header><main>' + (t.v ? '<video src="help/vid/' + s + '/' + t.v + '" controls playsinline style="display:block;width:100%;max-width:400px;margin:0 auto 14px;border-radius:14px;background:#000"></video>' : '') + t.steps.map(function (x, i) { return '<div class="box pad"><b>' + (i + 1) + '.</b> ' + rich(x.t) + (x.i ? '<img loading="lazy" src="help/img/' + s + '/' + x.i + '" alt="" style="display:block;width:100%;max-width:400px;margin:10px auto 0;border:1px solid var(--ln);border-radius:12px">' : '') + '</div>'; }).join('') + '</main>'; d.querySelector('button').onclick = function () { d.remove(); }; document.body.appendChild(d); }
+function fin(T, s) { var n = prompt('اكتب اسمك علشان يوصل للمدرّب:') || ''; if (!n.trim()) return; location.href = 'https://wa.me/?text=' + encodeURIComponent('✅ ' + n.trim() + ' خلّص كل تمارين «' + T.name + '» على ' + NAME[s] + ' (' + T.ex.length + ' تمارين).'); }
+
+// ====================================================================== الدليل
+function head(t, sub, back) { return '<header><div>' + (back ? '<button type="button" id="bk">→ ' + back + '</button>' : '') + '<h1>' + t + '<small>' + sub + '</small></h1></div></header>'; }
+function link(o, s) { return 'training.html?as=' + o.as + '&s=' + (o.s || s) + (o.scene ? '&scene=' + o.scene : '') + (o.days ? '&days=' + o.days : ''); }
+function qas(l) { return l.map(function (x) { return '<details class="qa"><summary>' + esc(x[0]) + '</summary><p>' + rich(x[1]) + '</p></details>'; }).join(''); }
+function home() {
+  var sum = function (t) { return t.plan.filter(function (p) { return !p.s || p.s === t.sites[0]; }).reduce(function (a, p) { return a + p.m; }, 0); };
+  $('app').innerHTML = head('🎓 دليل المدرّب', 'خطط التدريب ونسخة التجربة. بيظهر للأدمن بس') + '<main><div class="trk">' + TRAIN.tracks.map(function (t) { return '<button type="button" data-tr="' + t.id + '"><i>' + t.icon + '</i><span>' + esc(t.name) + '<small>حوالي ' + sum(t) + ' دقيقة • ' + t.ex.length + (t.ex.length > 10 ? ' تمرين' : t.ex.length > 2 ? ' تمارين' : t.ex.length === 2 ? ' تمرينين' : ' تمرين') + '</small></span></button>'; }).join('') + '</div>' +
+    '<div class="box pad"><h2 style="margin:0 0 4px;font-size:16.5px;color:var(--c)">🖥️ نسخة التدريب</h2>السيستم كله ببيانات وهمية. ادخل بأي دور، وغيّر الدور والبيانات زي ما هي: اللي المربي يسجّله يبان عند المنسق. و«⏩ يوم» بيوريهم التذكيرات في مواعيدها.<div class="row"><a class="btn p" href="training.html?as=coach&s=teens" target="_blank">تينز</a><a class="btn p" href="training.html?as=coach&s=dar" target="_blank">دار مشكاة</a><a class="btn p" href="training.html?as=coord&s=hr" target="_blank">حضور المربين</a></div></div>' +
+    '<details class="box" open><summary>🧭 مين الأول؟</summary>' + TRAIN.order.map(function (x) { return '<div class="li"><b>' + x[0] + '. ' + x[1] + ':</b> ' + esc(x[2]) + '</div>'; }).join('') + '</details>' +
+    '<details class="box"><summary>🧰 قبل أي تدريب</summary>' + TRAIN.ready.map(function (x) { return '<div class="li"><b>' + x[0] + ':</b> ' + rich(x[1]) + '</div>'; }).join('') + '</details>' +
+    '<details class="box"><summary>🎤 وإنت بتدرّب</summary>' + TRAIN.how.map(function (x) { return '<div class="li">' + rich(x) + '</div>'; }).join('') + '</details>' +
+    '<details class="box"><summary>💬 أسئلة صعبة من أي حد</summary>' + qas(TRAIN.faq) + '</details>' +
+    '<details class="box"><summary>📅 أول شهر بعد التدريب</summary>' + TRAIN.week1.map(function (x) { return '<div class="li"><b>' + x[0] + ':</b> ' + rich(x[1]) + '</div>'; }).join('') + '</details>' +
+    '<div class="row np"><a class="btn" href="help.html">❓ مركز الشرح</a></div></main>'; window.scrollTo(0, 0);
+}
+var SITE = '';
+function trk(id) { return TRAIN.tracks.filter(function (t) { return t.id === id; })[0]; }
+function plan(T) { return T.plan.filter(function (p) { return !p.s || p.s === SITE; }); }
+function taskLinks(p) { return (p.tasks || []).map(function (id) { var s = (TASKS[SITE] || {})[id] ? SITE : T2(id), t = (TASKS[s] || {})[id]; return t ? '<a href="help.html?s=' + s + '#' + id + '" target="_blank">▶ ' + esc(t.q) + '</a>' : ''; }).join(' '); }
+function T2(id) { return ['teens', 'dar', 'hr'].filter(function (s) { return (TASKS[s] || {})[id]; })[0]; }
+function block(T, p, live) {
+  return '<div class="say"><b>🎤 تقول</b>' + rich(p.say) + '</div>' + (p.ask ? '<div class="say a"><b>🙋 تسألهم</b>' + rich(p.ask) + '</div>' : '') + (p.do ? '<div class="say d"><b>👥 نشاط</b>' + rich(p.do) + '</div>' : '') +
+    (p.ex ? '<div class="say d"><b>✍️ يعملوها بإيديهم</b>' + p.ex.map(function (i) { return 'تمرين ' + (i + 1) + ': ' + rich(of(T.ex[i].t, SITE)); }).join('<br>') + '</div>' : '') +
+    (p.show ? '<div class="row">' + p.show.map(function (x) { return '<a class="btn' + (live ? ' p' : '') + '" target="_blank" href="' + link(x[1], SITE) + '">🖥️ ' + esc(x[0]) + '</a>'; }).join('') + '</div>' : '') + (p.tasks && taskLinks(p) ? '<div class="tl">' + taskLinks(p) + '</div>' : '');
+}
+function fillMsg(m, T) { return m.replace('{help}', BASE + 'help.html?s=' + SITE).replace('{play}', BASE + 'help.html?s=' + SITE + '#play').replace('{try}', BASE + 'training.html?try=' + T.id + '&s=' + SITE); }
+function track(id) {
+  var T = trk(id); if (T.sites.indexOf(SITE) === -1) SITE = T.sites[0]; var P = plan(T), sum = P.reduce(function (a, p) { return a + p.m; }, 0), pk = 'mk_train_' + id; try { PPL = JSON.parse(get(pk) || '{}'); } catch (e) { PPL = {}; }
+  $('app').innerHTML = head(T.icon + ' تدريب ' + esc(T.name), sum + ' دقيقة • ' + esc(T.who), 'كل الخطط') + '<main>' +
+    (T.sites.length > 1 ? '<div class="row np" style="margin:0 0 12px">' + T.sites.map(function (s) { return '<button type="button" class="btn' + (s === SITE ? ' p' : '') + '" data-st="' + s + '">' + NAME[s] + '</button>'; }).join('') + '</div>' : '') +
+    '<div class="box"><h2>🎯 في الآخر كل واحد يقدر</h2>' + T.goal.map(function (g) { return '<div class="li">' + rich(g) + '</div>'; }).join('') + '<div class="li"><b>جهّز معاك:</b> ' + T.bring.map(esc).join('، ') + '.</div></div>' +
+    '<div class="np"><button type="button" class="btn g w" id="go">▶️ ابدأ التدريب خطوة بخطوة</button><div class="row" style="margin-bottom:14px"><button type="button" class="btn" id="lk">🔗 لينك التمارين للمتدربين</button><a class="btn" target="_blank" href="training.html?try=' + id + '&s=' + SITE + '">👀 جرّب التمارين</a><button type="button" class="btn" id="pr">🖨️ اطبع الخطة</button></div></div>' +
+    '<details class="box" open><summary>🗒️ الخطة (' + sum + ' دقيقة)</summary>' + P.map(function (p, i) { return '<div class="stp"><h3><i>' + p.m + ' د</i>' + (i + 1) + '. ' + esc(p.t) + '</h3>' + block(T, p) + '</div>'; }).join('') + '</details>' +
+    '<details class="box"><summary>✍️ التمارين (' + T.ex.length + ')</summary>' + T.ex.map(function (x, i) { return '<div class="li"><b>' + (i + 1) + '.</b> ' + rich(of(x.t, SITE)) + '<small>💡 ' + rich(x.h) + '</small></div>'; }).join('') + '<div class="li">السيستم بيعرف لوحده إن التمرين اتعمل وبيقولهم «برافو».</div></details>' +
+    '<details class="box"><summary>💬 أسئلة هتتسأل وردودها (' + T.faq.length + ')</summary>' + qas(T.faq) + '</details>' +
+    '<details class="box"><summary>⚠️ أخطاء بتتكرر</summary>' + T.miss.map(function (x) { return '<div class="li">' + rich(x) + '</div>'; }).join('') + '</details>' +
+    '<details class="box"><summary>📝 الاختبار الصغير (' + T.quiz.length + ')</summary>' + qas(T.quiz) + '<div class="li"><b>جاهز</b> = جاوب صح على ' + Math.ceil(T.quiz.length * .8) + ' من ' + T.quiz.length + ' وخلّص التمارين.</div></details>' +
+    '<details class="box np"><summary>✅ مين حضر ومين جاهز؟</summary><div class="pad" id="pp"></div></details>' +
+    '<details class="box"><summary>📨 رسايل جاهزة</summary><div class="pad"><b>قبل التدريب</b><div class="msgb">' + esc(fillMsg(T.before, T)) + '</div><button type="button" class="btn np" data-cp="before">📋 انسخ</button><br><br><b>بعد التدريب</b><div class="msgb">' + esc(fillMsg(T.after, T)) + '</div><button type="button" class="btn np" data-cp="after">📋 انسخ</button></div></details></main>'; window.scrollTo(0, 0);
+  $('bk').onclick = function () { nav(''); }; $('go').onclick = function () { nav(id + '/1'); }; $('pr').onclick = function () { document.querySelectorAll('details').forEach(function (d) { d.open = true; }); setTimeout(print, 200); }; $('lk').onclick = function () { copy(BASE + 'training.html?try=' + id + '&s=' + SITE); };
+  var ppl = function () { var k = Object.keys(PPL), r = k.filter(function (n) { return PPL[n]; }); $('pp').innerHTML = '<div class="row" style="margin:0"><input id="pn" placeholder="اكتب اسم" style="flex:1;min-width:0;padding:10px;border:2px solid var(--ln);border-radius:10px;font-size:16px"><button type="button" class="btn p" id="pa">➕</button></div><div class="ppl">' + k.map(function (n) { return '<button type="button" class="' + (PPL[n] ? 'on' : '') + '" data-pn="' + esc(n) + '">' + (PPL[n] ? '✅ ' : '') + esc(n) + '</button>'; }).join('') + '</div><small style="color:var(--m)">اضغط على الاسم لما يبقى جاهز. القايمة محفوظة على جهازك إنت بس.</small>' + (k.length ? '<div class="row"><button type="button" class="btn" id="pc">📋 انسخ التقرير</button><button type="button" class="btn" id="px">🧹 مجموعة جديدة</button></div>' : '');
+    var add = function () { var v = $('pn').value.trim(); if (!v) return; v.split(/[،,\n]/).forEach(function (x) { if (x.trim() && !(x.trim() in PPL)) PPL[x.trim()] = false; }); put(pk, JSON.stringify(PPL)); ppl(); $('pn').focus(); }; $('pa').onclick = add; $('pn').onkeydown = function (e) { if (e.key === 'Enter') add(); };
+    if ($('pc')) $('pc').onclick = function () { copy('تدريب ' + T.name + ' (' + NAME[SITE] + ') — ' + new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', numberingSystem: 'latn' }).format(new Date()) + '\nحضر: ' + k.length + '\nجاهز (' + r.length + '): ' + (r.join('، ') || '—') + '\nمحتاج متابعة (' + (k.length - r.length) + '): ' + (k.filter(function (n) { return !PPL[n]; }).join('، ') || '—')); };
+    if ($('px')) $('px').onclick = function () { if (confirm('تمسح القايمة وتبدأ مجموعة جديدة؟')) { PPL = {}; put(pk, '{}'); ppl(); } };
+    $('pp').querySelectorAll('[data-pn]').forEach(function (b) { b.onclick = function () { PPL[b.dataset.pn] = !PPL[b.dataset.pn]; put(pk, JSON.stringify(PPL)); ppl(); }; }); }; ppl();
+  $('app').querySelectorAll('[data-cp]').forEach(function (b) { b.onclick = function () { copy(fillMsg(T[b.dataset.cp], T)); }; }); $('app').querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { SITE = b.dataset.st; track(id); }; });
+}
+// خطوة خطوة، ومعاها ساعة: على موبايل المدرّب، ونسخة التدريب على الشاشة
+var CLK = null, T0 = 0;
+function live(id, n) {
+  var T = trk(id); if (T.sites.indexOf(SITE) === -1) SITE = T.sites[0]; var P = plan(T), p = P[n - 1]; if (!p) { nav(id); return; } if (n === 1 || !live.at) { live.at = Date.now(); } T0 = Date.now(); var before = P.slice(0, n - 1).reduce(function (a, x) { return a + x.m; }, 0), sum = P.reduce(function (a, x) { return a + x.m; }, 0);
+  $('app').innerHTML = head(esc(T.name) + ' — ' + n + ' من ' + P.length, 'خلصنا ' + before + ' من ' + sum + ' دقيقة', 'الخطة') + '<main class="live"><div class="bar"><i style="width:' + Math.round(n / P.length * 100) + '%"></i></div><div class="clock"><b id="ck"></b><span>من ' + p.m + (p.m > 10 ? ' دقيقة' : ' دقايق') + ' للجزء ده</span></div><div class="big">' + esc(p.t) + '</div>' + block(T, p, true) + (P[n] ? '<p style="color:var(--m);margin-top:14px">الجاي: ' + esc(P[n].t) + ' (' + P[n].m + ' د)</p>' : '') +
+    '<div class="nav">' + (n > 1 ? '<button type="button" class="btn" id="pv">السابق</button>' : '') + '<button type="button" class="btn g" id="nx">' + (P[n] ? 'التالي ←' : '✅ خلصنا') + '</button></div></main>'; window.scrollTo(0, 0);
+  clearInterval(CLK); var tick = function () { if (!$('ck')) { clearInterval(CLK); return; } var s = p.m * 60 - Math.floor((Date.now() - T0) / 1000), o = s < 0; s = Math.abs(s); $('ck').textContent = (o ? '+' : '') + Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); $('ck').className = o ? 'over' : ''; }; tick(); CLK = setInterval(tick, 1000);
+  $('bk').onclick = function () { nav(id); }; if ($('pv')) $('pv').onclick = function () { nav(id + '/' + (n - 1)); }; $('nx').onclick = function () { nav(P[n] ? id + '/' + (n + 1) : id); };
+}
+function nav(h) { location.hash = h; }
+document.addEventListener('click', function (e) { var b = e.target.closest('[data-tr]'); if (b) nav(b.dataset.tr); });
+function route() { var h = decodeURIComponent(location.hash.slice(1)).split('/'); if (!trk(h[0])) home(); else if (h[1]) live(h[0], Number(h[1]) || 1); else track(h[0]); }
+
+// ====================================================================== الدخول: الأدمن بس (نفس كود السيستم)
+var API = { teens: ['mk_code', 'https://bggmcvxhcnmyubqhgoqj.supabase.co/functions/v1/portal'], dar: ['mkd_code', 'https://guzxcczxsykpfapvqict.supabase.co/functions/v1/portal'] };
+function ask(s, c) { return fetch(API[s][1], { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'login', args: [c] }) }).then(function (r) { return r.json(); }).then(function (r) { var d = r.data || {}; if (!r.ok || !d.success) throw new Error(r.error || d.message || 'الكود غير صحيح'); return (d.roles || []).indexOf('أدمن') !== -1; }); }
+function gate(msg) {
+  $('app').innerHTML = head('🎓 دليل المدرّب', 'مشكاة') + '<main><div class="box pad login"><p style="margin:0 0 10px">الصفحة دي للأدمن. اكتب كودك في تينز أو دار.</p><input id="cd" type="text" inputmode="numeric" autocomplete="off" placeholder="الكود الخاص بيك"><button type="button" class="btn p w" id="in" style="margin-top:10px">دخول</button><div class="err" id="er">' + esc(msg || '') + '</div></div><p style="text-align:center"><a href="help.html">❓ مركز الشرح</a></p></main>';
+  var go = function () { var c = $('cd').value.trim(), s = Q.get('s') === 'dar' ? 'dar' : 'teens', o = s === 'dar' ? 'teens' : 'dar'; if (!c) return; $('in').textContent = '⏳'; ask(s, c).then(function (a) { return a ? s : ask(o, c).then(function (b) { return b ? o : ''; }, function () { return ''; }); }, function (e) { return ask(o, c).then(function (b) { return b ? o : ''; }, function () { throw e; }); })
+    .then(function (w) { if (!w) { gate('الحساب ده مش أدمن.'); return; } put(API[w][0], c); okay(); }, function (e) { gate(e.message === 'Failed to fetch' ? '📴 مفيش اتصال. جرّب تاني.' : e.message); }); }; $('in').onclick = go; $('cd').onkeydown = function (e) { if (e.key === 'Enter') go(); };
+}
+function okay() { put('mk_trainer', String(Date.now())); start(); }
+function start() { if (Q.get('as')) { simShow(); return; } window.addEventListener('hashchange', route); route(); }
+function js(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+function guide() {   // أسامي الأسئلة وصورها
+  return Promise.all(['teens', 'dar', 'hr'].map(function (s) { return fetch('help/' + s + '.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) { TASKS[s] = {}; d.tasks.forEach(function (t) { TASKS[s][t.id] = t; }); }, function () {}); })); }
+SITE = /^(teens|dar|hr)$/.test(Q.get('s')) ? Q.get('s') : 'teens';
+$('app').innerHTML = '<p style="text-align:center;padding:40px;color:var(--m)">⏳</p>';
+Promise.all([guide(), Q.get('try') || Q.get('as') ? js('demo/engine.js') : 0]).then(function () {
+  if (Q.get('try')) { simTry(); return; }
+  if (Date.now() - Number(get('mk_trainer') || 0) < 432e5 && (get('mk_code') || get('mkd_code'))) { start(); return; }
+  var l = ['teens', 'dar'].filter(function (s) { return get(API[s][0]); }), nx = function () { var s = l.shift(); if (!s) { gate(); return; } ask(s, get(API[s][0])).then(function (a) { if (a) okay(); else nx(); }, nx); }; nx();
+}, function () { $('app').innerHTML = '<p style="text-align:center;padding:40px">📴 الصفحة ما اتحمّلتش. اتأكد من الإنترنت وجرّب تاني.</p>'; });
+</script>
+</body>
+</html>
