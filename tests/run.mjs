@@ -98,7 +98,7 @@ for (const [who, fn, ...a] of [['coach', 'saveSession', A.name, 13, {}, false], 
 // ---------- 10) أول ترم بيفتح لكل فرع + أسامي الفروع (v7.8) ----------
 { const b = buildDar(); delete b.__cls; const G = (n, w, f, ...a) => go(b, n, RD[w], f, ...a), N1 = '2027-01-20T12:00:00+02:00';
   for (const w of ['desk', 'deskTG', 'coord', 'coordTG', 'admin']) is(`دار: ${w} بيفتح على ترم الفروع مش الأونلاين`, G(N1, w, 'deskHome', '').term === 'D27-1', G(N1, w, 'deskHome', '').term);
-  is('دار: منسقة الأونلاين بتفتح على ترم الأونلاين', G(N1, 'coordONL', 'deskHome', '').term === 'O27-1'); is('والاختيار من القايمة شغال', G(N1, 'desk', 'deskHome', 'O27-1').term === 'O27-1');
+  is('دار: منسق الأونلاين بيفتح على ترم الأونلاين', G(N1, 'coordONL', 'deskHome', '').term === 'O27-1'); is('والاختيار من القايمة شغال', G(N1, 'desk', 'deskHome', 'O27-1').term === 'O27-1');
   const nm = G(N1, 'coach', 'login').names; is('أسامي الفروع مع الدخول', nm.OCT === 'أكتوبر' && nm.TG === 'التجمع' && !!nm.dar, nm); is('التقرير الشهري بأسامي مش أكواد', /^أكتوبر \//.test(G(N1, 'bm', 'monthlyReport', '2027-01').scopeName), G(N1, 'bm', 'monthlyReport', '2027-01').scopeName); }
 { const b = copy(base); S.term2(app, b, cls); S.ramadan(app, b, cls); for (const w of ['coord', 'coordTG', 'desk']) is(`رمضان شغال: ${w} لسه بيفتح على الترم الأساسي`, go(b, '2027-02-14T12:00:00+02:00', w, 'deskHome', '').term === 'T27-1'); }
 
