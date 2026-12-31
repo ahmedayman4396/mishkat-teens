@@ -3285,7 +3285,7 @@ function opsViews_(u) {
   if (KIND_ORDER.some(function (k) { return canViewKind_(u, k) && !(KINDS[k].coachOwn && coachOnly_(u)); })) v.push('acad');
   if (canQuality_(u)) v.push('quality');
   if (deskTab_(u)) v.push('desk');   // v6.5 / v7.4: والمنسق (من غير فلوس)
-  if (u.roles.some(function (x) { return x !== ROLES.desk && x !== ROLES.hr; })) v.push('board');   // v7.4: مالوش لازمة عند الفرونت ديسك والـ HR
+  if (has_(u, [ROLES.coach]) || has_(u, FOLLOW_ROLES)) v.push('board');   // v7.8: نفس اللي progress() بتعرض لهم مجموعات. كانت بتظهر فاضية لقسم القرآن والسلوك والمحتوى
   return v;
 }
 

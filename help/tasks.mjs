@@ -6,7 +6,7 @@
 //   scene موقف جاهز من tests/world-help.mjs   •  now  تاريخ تاني غير تاريخ النسخة التجريبية (أو { dar: … } لموقع واحد)  •  tips خلي بالك  •  see مهام قريبة
 // {G} = مجموعة المربي في النسخة التجريبية ، {K} = أول طفل فيها
 const tab = (v) => ['tab', v], G = '[data-cls="{G}"]', FC = '[data-fc="{G}"]';
-const STAFF = ['coord', 'academic', 'gm', 'bm', 'admin'], HRALL = ['coord', 'hr', 'director', 'admin'], ALL = ['coach', 'coord', 'quality', 'academic', 'content', 'gm', 'bm', 'quranHead', 'quranCoord', 'behavior', 'desk', 'hr', 'admin'];
+const STAFF = ['coord', 'academic', 'gm', 'bm', 'admin'], LEAD = ['coord', 'gm', 'bm', 'admin'], HRALL = ['coord', 'hr', 'director', 'admin'], ALL = ['coach', 'coord', 'quality', 'academic', 'content', 'gm', 'bm', 'quranHead', 'quranCoord', 'behavior', 'desk', 'hr', 'admin'];
 
 export const GROUPS = { start: '🚪 الدخول والبداية', session: '📋 الحلقة', absence: '🔔 الغياب', sub: '🔁 الاعتذار والبديل', kids: '👧 الأطفال والمجموعات', asmt: '📝 الميد والفاينال', cert: '📜 الشهادات', coaches: '👤 المربيين', cases: '🗂️ الخطط والشكاوى', quran: '📖 القرآن', desk: '🛎️ التسجيل والفلوس', manage: '📊 المتابعة والتقارير', admin: '⚙️ الأدمن', hrrec: '✍️ التسجيل', hrrep: '📊 التقارير', hrset: '⚙️ المربين والإعدادات' };
 
@@ -50,18 +50,18 @@ export const TASKS = [
     steps: [{ t: 'اضغط «🆕 طالب جديد» تحت آخر طفل، واكتب اسمه كامل.', do: [['click', G, 900]], hi: '[data-act=newst]' },
       { t: 'هيظهر عندك ومكتوب «مستني تأكيد». قيّمه عادي، والمنسق بيأكده.' }],
     tips: ['الأحسن إن المنسق أو الفرونت ديسك يضيفوه قبل الحلقة بتاريخ ميلاده.'], see: ['confirm-kid'] },
-  { id: 'online-parts', g: 'session', r: ['coach', 'coord'], as: 'coachONL', s: 'dar', p: 'coach session', q: 'حلقة الأونلاين على يومين، أسجّلها إزاي؟', k: 'جزء 1 جزء 2 السبت الخميس',
+  { id: 'online-parts', g: 'session', r: ['coach'], as: 'coachONL', s: 'dar', p: 'coach session', q: 'حلقة الأونلاين على يومين، أسجّلها إزاي؟', k: 'جزء 1 جزء 2 السبت الخميس',
     steps: [{ t: 'كل يوم بيتسجل لوحده: «الجزء 1» لأول يوم في الأسبوع، و«الجزء 2» للتاني.', do: [['click', '.cls[data-cls]', 900]], hi: '#sess' },
       { t: 'سجّل الحضور والدرجات عادي في كل جزء، واحفظ.', do: [['js', 'window.scrollTo(0, document.body.scrollHeight)']], hi: '#save-btn' }],
     tips: ['الطفل ممكن يحضر جزء ويغيب عن التاني. كل جزء ليه حضوره.', 'النيوزليتر مرة واحدة في الأسبوع، مع آخر جزء.'] },
-  { id: 'progress', g: 'session', r: ['coach', 'coord', 'quality', 'academic', 'content', 'quranHead', 'quranCoord', 'behavior', 'gm', 'bm', 'admin'], as: 'coach', p: 'board', q: 'أعرف أطفالي بيتحسنوا ولا لأ؟', k: 'مستوى ضعيف بينزل متابعة تقدم',
+  { id: 'progress', g: 'session', r: ['coach', ...STAFF, 'quality'], as: 'coach', p: 'board', q: 'أعرف أطفالي بيتحسنوا ولا لأ؟', k: 'مستوى ضعيف بينزل متابعة تقدم',
     steps: [{ t: 'افتح «📈 تقدّم الأطفال». كل مجال فيه درجته أول الترم ودرجته دلوقتي.', do: [tab('board')], hi: '#main table' },
       { t: '«🔎 محتاجين متابعة» فيها أسامي اللي حضورهم قليل أو درجاتهم بتنزل. ابدأ بيهم.', hi: '#main h3:has-text("محتاجين متابعة")' }],
     tips: ['السيستم ما بيحكمش قبل 3 تقييمات للطفل.', 'للمتابعة الداخلية بس، ومفيش ترتيب للأطفال.'], see: ['kid-report', 'plan'] },
   { id: 'mine', g: 'coaches', r: ['coach'], p: 'coach', q: 'أشوف تقييماتي وحضوري والتنبيهات اللي ليا', k: 'المقرأة الاجتماعات إنذار',
     steps: [{ t: 'تحت مجموعاتك: «🕌 تقييماتي من قسم القرآن»، و«🗓️ حضوري في الاجتماعات»، و«⚠️ التنبيهات».', hi: ['#myq-btn', '#mym-btn', '#myw-btn'] }],
     tips: ['لو جالك تنبيه افتحه واضغط إنك اطّلعت، وممكن تكتب رد.'] },
-  { id: 'weak', g: 'cases', r: ['coach', 'coord', 'academic', 'quranHead', 'quranCoord'], as: 'coach', s: 'dar', p: 'coach weak', q: 'أكتب تقرير الضعاف إزاي؟', k: 'أسبوع 3 ضعيف متابعة 8 12', when: 'الأسبوع 3، والمتابعة الأسبوع 8 و12.',
+  { id: 'weak', g: 'cases', r: ['coach'], s: 'dar', p: 'coach weak', q: 'أكتب تقرير الضعاف إزاي؟', k: 'أسبوع 3 ضعيف متابعة 8 12', when: 'الأسبوع 3، والمتابعة الأسبوع 8 و12.',
     steps: [{ t: 'اضغط «📉 تقرير الضعاف» تحت مجموعاتك.', hi: '#weak-btn' },
       { t: 'اضغط «➕ جديدة».', do: [['click', '#weak-btn', 900]], hi: '[data-new]' },
       { t: 'اختار الطفل، ونوع الضعف وسببه، واكتب الشرح والحل، واضغط «حفظ ✅».', do: [['click', '[data-new]', 900], ['fill', '#c-subj', '{K}']], hi: ['#c-subj', '[data-fd=wtype]', '[data-fd=reason]'] },
@@ -106,7 +106,7 @@ export const TASKS = [
     tips: ['بيتحسب نص اعتذار في الـ KPIs، والحلقة بتتحسب له.'] },
 
   // ------------------------------------------------------------------ المنسق: الأسبوع والحلقات
-  { id: 'week', g: 'manage', r: [...STAFF, 'quality', 'content'], as: 'coord', p: 'follow', q: 'أتابع حلقات الأسبوع إزاي؟', k: 'مين سجل ألوان',
+  { id: 'week', g: 'manage', r: [...STAFF, 'quality'], as: 'coord', p: 'follow', q: 'أتابع حلقات الأسبوع إزاي؟', k: 'مين سجل ألوان',
     steps: [{ t: '«📊 المتابعة» فوق فيها: كام حلقة اتسجلت، والمتأخر، ونسبة الحضور. و«→ الأسبوع اللي فات» بيرجّعك أسبوع.', hi: ['.stats', '[data-w]'] },
       { t: 'كل مجموعة كارت. أخضر = تمام، وبرتقالي = فيه حاجة مستنياك، وأحمر = حلقة ما اتسجلتش.', hi: FC },
       { t: 'اضغط على الكارت تفتح المجموعة: الأطفال، والمهام، والزيارات، والبديل.', do: [['click', FC, 1300]], hi: '#main .panel' }], see: ['tasks', 'nudge'] },
@@ -114,7 +114,7 @@ export const TASKS = [
     steps: [{ t: 'افتح المجموعة من «📊 المتابعة»، وانزل لـ «✅ مهام الحلقات».', do: [['click', FC, 1300]], hi: '#main table' },
       { t: 'لكل مهمة اختار «✓ اتبعت» أو «✗ ما اتبعتش». بيتحفظ على طول.', hi: 'tr:has(td):last-child [data-tsel]' }],
     tips: ['⏳ = لسه ما راجعتهاش. بعد 7 أيام بتظهر عند الجودة.'] },
-  { id: 'nudge', g: 'manage', r: STAFF, p: 'follow nudge', q: 'أفكّر المربيين باللي ناقصهم', k: 'واتساب رسالة تذكير',
+  { id: 'nudge', g: 'manage', r: LEAD, p: 'follow nudge', q: 'أفكّر المربيين باللي ناقصهم', k: 'واتساب رسالة تذكير',
     steps: [{ t: 'من «📊 المتابعة» اضغط «💬 رسايل المربيين باللي ناقص».', hi: '[data-nud]' },
       { t: 'رسالة جاهزة لكل مربي باللي عليه. اضغط «💬 واتساب» واختار اسمه من موبايلك.', do: [['click', '[data-nud]', 1000]], hi: '#main .panel:nth-of-type(2) .row, #main button:has-text("واتساب")' }] },
   { id: 'fix-grade', g: 'session', r: STAFF, p: 'class', q: 'أصحّح درجة أو حضور في حلقة اتسجلت', k: 'تعديل درجة المربي',
@@ -125,16 +125,19 @@ export const TASKS = [
     tips: ['اتمسحت بالغلط؟ بترجع زي ما كانت من «📊 المتابعة».'] },
   { id: 'cancel', g: 'session', r: STAFF, p: 'class', q: 'ألغي حلقة مجموعة واحدة', k: 'إلغاء',
     steps: [{ t: 'افتح المجموعة، واضغط «🚫 إلغاء حلقة»، واكتب رقم الحلقة والسبب.', do: [['click', FC, 1300]], hi: '[data-a=cancel]' }], tips: ['الحلقة الملغية ما بتتحسبش غياب على طفل، ولا نقص على المربي.'], see: ['holiday'] },
-  { id: 'holiday', g: 'session', r: STAFF, p: 'follow holiday', q: 'إجازة: ألغي حلقات كل المجموعات', k: '25 يناير عيد أجازة رسمية',
+  { id: 'holiday', g: 'session', r: LEAD, p: 'follow holiday', q: 'إجازة: ألغي حلقات كل المجموعات', k: '25 يناير عيد أجازة رسمية',
     steps: [{ t: 'من «📊 المتابعة» اضغط «🏖️ إجازة (إلغاء حلقات)».', hi: '[data-hol]' },
       { t: 'اكتب أول وآخر يوم واسم الإجازة، واضغط «🔎 شوف الحلقات».', do: [['click', '[data-hol]', 900], ['fill', '#ho-f', '{h1}'], ['fill', '#ho-t', '{h2}'], ['fill', '#ho-r', 'إجازة رسمية']], hi: ['#ho-f', '#ho-t', '#ho-r', '#ho-go'] },
       { t: 'راجع القايمة، وشيل العلامة من أي حلقة هتتعمل، واضغط «🚫 الغي».', do: [['click', '#ho-go', 1000]], hi: ['#ho-l .panel', '#ho-s'] }], tips: ['لو اتغيّر الكلام: «رجّع» من نفس الصفحة.'] },
-  { id: 'hours', g: 'manage', r: [...STAFF, 'quality', 'hr'], as: 'coord', p: 'hours meet follow', q: 'كل مربي اشتغل كام حلقة وكام ساعة؟', k: 'مرتبات شهر 25 24 ساعات',
+  { id: 'hours', g: 'manage', r: [...STAFF, 'quality'], as: 'coord', p: 'hours meet follow', q: 'كل مربي اشتغل كام حلقة وكام ساعة؟', k: 'مرتبات شهر 25 24 ساعات',
     steps: [{ t: 'اضغط «🧮 حلقات وساعات كل مربي» من «📊 المتابعة» أو «👤 المربين».', hi: '[data-ses]' },
       { t: 'اختار الشهر العادي أو شهر المرتبات (25–24)، واتنقل بالأسهم.', do: [['click', '[data-ses]', 1000], ['click', '[data-sm]', 1000]], hi: ['[data-sp]', '[data-sm]'] },
       { t: 'اضغط على اسم المربي تشوف كل حلقة بتاريخها، أو «⬇️ Excel».', hi: '.ses' }],
     tips: ['الحلقة بتتحسب للي نزلها فعلًا: البديل بياخدها مش اللي اعتذر.', 'اللي ميعادها عدّى وما اتسجلتش بتظهر لوحدها ومش داخلة في العدد.'] },
-  { id: 'excel', g: 'manage', r: [...STAFF, 'quality', 'content'], as: 'coord', p: 'follow class', q: 'أنزّل البيانات Excel', k: 'شيت تحميل', steps: [{ t: 'كل مجموعاتك: «⬇️ Excel» في «📊 المتابعة». ومجموعة واحدة: من صفحتها.', hi: '[data-xla]' }] },
+  { id: 'hours-hr', g: 'manage', r: ['hr'], p: 'hours', q: 'كل مربي اشتغل كام حلقة وكام ساعة؟', k: 'مرتبات شهر 25 24 ساعات',
+    steps: [{ t: 'أول ما تدخل بتلاقي كل المربيين. اختار الشهر العادي أو شهر المرتبات (25–24)، واتنقل بالأسهم.', do: [['click', '[data-sm]', 1000]], hi: ['[data-sp]', '[data-sm]'] }, { t: 'اضغط على اسم المربي تشوف كل حلقة بتاريخها، أو «⬇️ Excel».', hi: '.ses' }],
+    tips: ['الحلقة بتتحسب للي نزلها فعلًا: البديل بياخدها مش اللي اعتذر.', 'تسجيل الحضور اليومي بتاع الـ HR في تطبيق «حضور المربين»، ده للمراجعة بس.'] },
+  { id: 'excel', g: 'manage', r: [...STAFF, 'quality'], as: 'coord', p: 'follow class', q: 'أنزّل البيانات Excel', k: 'شيت تحميل', steps: [{ t: 'كل مجموعاتك: «⬇️ Excel» في «📊 المتابعة». ومجموعة واحدة: من صفحتها.', hi: '[data-xla]' }] },
   { id: 'survey', g: 'manage', r: [...STAFF, 'quality'], as: 'coord', p: 'follow survey', q: 'أشوف نتايج الاستبيانات', k: 'رأي الأهالي المربي', steps: [{ t: 'من «📊 المتابعة» اضغط «🗳️ الاستبيانات». فيها رأي المربيين بعد الحلقات، ورأي أولياء الأمور.', hi: '[data-svr]' }], tips: ['آراء المربيين متوسطات بس، من غير أسامي.'] },
 
   // ------------------------------------------------------------------ الأطفال والمجموعات
@@ -151,7 +154,7 @@ export const TASKS = [
       { t: 'ساب خالص؟ اضغط «انسحاب» واكتب من أنهي حلقة.', hi: '[data-a=withdraw]' }], tips: ['تاريخه القديم ودرجاته بيفضلوا في ملفه.'] },
   { id: 'kid-data', g: 'kids', r: STAFF, p: 'class', q: 'أعدّل اسم الطفل أو سنه أو إيميل ولي الأمر', k: 'بيانات ميلاد نوع ولد بنت شهادة',
     steps: [{ t: 'في صفحة المجموعة، جنب كل اسم: ✏️ للاسم، و👶 لتاريخ الميلاد، و✉️ لإيميل ولي الأمر.', do: [['click', FC, 1300]], hi: ['[data-a=ren]', '[data-a=birth]', '[data-a=pmail]'] }], tips: ['دي البيانات اللي بتطلع في الشهادة وإرسالها، فراجعها قبل الميد والفاينال.'] },
-  { id: 'kid-report', g: 'kids', r: [...STAFF, 'quality', 'content'], as: 'coord', p: 'class', q: 'أفتح تقرير طفل', k: 'ملف رحلة الطالب مستوى حضور',
+  { id: 'kid-report', g: 'kids', r: [...STAFF, 'quality'], as: 'coord', p: 'class', q: 'أفتح تقرير طفل', k: 'ملف رحلة الطالب مستوى حضور',
     steps: [{ t: 'في صفحة المجموعة اضغط على اسم الطفل.', do: [['click', FC, 1300]], hi: '[data-a=report]' }, { t: 'تحت هيظهر حضوره، ومتوسط كل مجال، ورحلته من ترم لترم.', do: [['click', '[data-a=report]', 1200]], hi: '#fbox .panel' }] },
   { id: 'edit-class', g: 'kids', r: ['coord', 'gm', 'bm', 'admin'], p: 'classes follow', q: 'أغيّر مربي المجموعة أو يومها أو ميعادها', k: 'مجموعة مساعد ميعاد',
     steps: [{ t: 'من «📊 المتابعة» اضغط «🏫 المجموعات».', hi: '[data-cman]' }, { t: 'اضغط على المجموعة، وعدّل، واضغط «حفظ ✅».', do: [['click', '[data-cman]', 1000], ['click', '[data-ce]', 900]], hi: ['#cg-coach', '#cg-dayb', '#cg-slot'] }],
@@ -210,8 +213,9 @@ export const TASKS = [
       { t: 'اضغط «📄 اعمل زيه في الترم الحالي».', do: [['select', '#term-bar select', 1, 1000]], hi: '#main button:has-text("اعمل زيه")' },
       { t: 'راجع الاسم والحلقة وميعاد التسليم والبنود، واضغط «حفظ ✅». المربيين بيلاقوه على طول.', do: [['click', '#main button:has-text("اعمل زيه")', 1200]], hi: ['#af-name', '#af-session', '#af-hours'] }], tips: ['عايز تعمله من الأول؟ «➕ تقييم جديد».'] },
   { id: 'asmt-track', g: 'asmt', r: [...STAFF, 'quality', 'content'], as: 'coord', s: 'teens', p: 'asmt', q: 'مين سلّم درجات الميد ومين لسه؟', k: 'متابعة تسليم تقرير',
-    steps: [{ t: 'في «📝 التقييمات» المربع الأصفر فيه اللي لسه ما سلّموش، وخلّصوا كام طفل.', do: [tab('asmt')], hi: '#main .panel:has([data-ar]) , #main .panel:nth-of-type(2)' }, { t: '«📊 التقرير» بيوريك النتيجة، و«الدرجات» بتفتح المجموعة.', hi: ['#main [data-ar]', '#main [data-ae]'] }] },
-  { id: 'grades', g: 'asmt', r: ['coord', 'academic', 'gm', 'bm', 'admin', 'quranHead', 'quranCoord'], as: 'coord', p: 'cert quran', q: 'أشوف كل الدرجات بالحروف', k: 'A B C D تقدير', steps: [{ t: 'من «📜 الشهادات» اضغط «🔤 الدرجات بالحروف».', do: [tab('cert')], hi: '#main button:has-text("الدرجات بالحروف")' }, { t: 'اختار الميد أو الفاينال، والقرآن أو المحتوى. و«⬇️ Excel» بينزّلهم.', do: [['click', '#main button:has-text("الدرجات بالحروف")', 1200]], hi: ['#gb-kind', '#gb-part', '#gb-x'] }] },
+    steps: [{ t: 'في «📝 التقييمات» المربع الأصفر فيه اللي لسه ما سلّموش، وخلّصوا كام طفل.', do: [tab('asmt')], hi: '#main .panel:has([data-ar]) , #main .panel:nth-of-type(2)' }, { t: '«📊 التقرير» بيوريك نتيجة المجموعات كلها.', hi: '#main [data-ar]' }] },
+  { id: 'grades', g: 'asmt', r: STAFF, p: 'cert', q: 'أشوف كل الدرجات بالحروف', k: 'A B C D تقدير', steps: [{ t: 'من «📜 الشهادات» اضغط «🔤 الدرجات بالحروف».', do: [tab('cert')], hi: '#main button:has-text("الدرجات بالحروف")' }, { t: 'اختار الميد أو الفاينال، والقرآن أو المحتوى. و«⬇️ Excel» بينزّلهم.', do: [['click', '#main button:has-text("الدرجات بالحروف")', 1200]], hi: ['#gb-kind', '#gb-part', '#gb-x'] }] },
+  { id: 'grades-quran', g: 'asmt', r: ['quranHead', 'quranCoord'], p: 'quran', q: 'أشوف درجات القرآن بالحروف', k: 'A B C D تقدير ميد فاينال', steps: [{ t: 'من «📖 القرآن» اضغط «🔤 درجات القرآن بالحروف».', do: [tab('quran')], hi: '#main button:has-text("درجات القرآن بالحروف")' }, { t: 'اختار الميد أو الفاينال. و«⬇️ Excel» بينزّلهم.', do: [['click', '#main button:has-text("درجات القرآن بالحروف")', 1200]], hi: ['#gb-kind', '#gb-x'] }] },
 
   // ------------------------------------------------------------------ الشهادات
   { id: 'certs', g: 'cert', r: ['coord', 'academic', 'gm', 'bm', 'admin'], p: 'cert certs', q: 'أطلّع الشهادات إزاي؟', k: 'PDF ZIP طباعة شكل تصميم', scene: { dar: 'exams' }, now: { dar: '2027-02-20T20:30:00+02:00' },
@@ -223,11 +227,11 @@ export const TASKS = [
     steps: [{ t: 'سجّل الإيميلات الأول: من ✉️ في صفحة المجموعة، أو الزق عمودين من Excel في «📜 الشهادات» واضغط «🔎 راجع».', do: [tab('cert')], hi: '#main textarea' }, { t: 'اضغط «📧 جهّز إرسال الميد» أو «الفاينال». بينزّل الشهادات ومعاها قايمة الإرسال.', hi: '#main button:has-text("جهّز إرسال")' }] },
 
   // ------------------------------------------------------------------ المربيين
-  { id: 'visit', g: 'coaches', r: STAFF, p: 'class', q: 'أسجّل زيارة صفية', k: 'تقييم حلقة زيارة رسمية دعم', when: 'كل مجموعة مرة كل كام أسبوع. اللي عدّى ميعادها بيظهر عند الجودة.',
+  { id: 'visit', g: 'coaches', r: STAFF, p: 'class', q: 'أسجّل زيارة صفية', k: 'تقييم حلقة زيارة رسمية دعم', when: { teens: 'كل مجموعة مرة كل 4 أسابيع. اللي عدّى ميعادها بيظهر عند الجودة.', dar: 'كل مجموعة مرة كل 6 أسابيع. اللي عدّى ميعادها بيظهر عند الجودة.' },
     steps: [{ t: 'افتح المجموعة، واضغط «🏫 زيارة صفية جديدة».', do: [['click', FC, 1300]], hi: '[data-a=visit]' },
       { t: 'اختار نوع الزيارة، وقيّم كل بند من 1 لـ 4. لو ما شوفتوش اختار N/O.', do: [['click', '[data-a=visit]', 1000], ['click', '[data-a=vkind]'], ['click', '[data-a=vsc][data-v="3"]']], hi: ['[data-a=vkind]', '[data-a=vsc]'] },
       { t: 'تحت البنود اكتب الملخص ونقاط القوة والتحسين، واضغط «حفظ الزيارة ✅».', hi: '#vsum', down: 330 }] },
-  { id: 'coach-eval', g: 'coaches', r: [...STAFF, 'quality'], as: 'coord', p: 'meet coach-file', q: 'أقيّم مربي', k: 'تقييم المنسق خطة تطوير', when: 'مرة كل 4 أسابيع لكل مربي. ده أكبر وزن في الـ KPIs.',
+  { id: 'coach-eval', g: 'coaches', r: [...STAFF, 'quality'], as: 'coord', p: 'meet coach-file', q: 'أقيّم مربي', k: 'تقييم المنسق خطة تطوير', when: 'مرة كل 4 أسابيع لكل مربي. وزنه من الأكبر في الـ KPIs.',
     steps: [{ t: 'من «👤 المربين» اضغط على اسمه يفتح ملفه.', do: [tab('meet')], hi: '[data-cp]' }, { t: 'اضغط «📝 تقييم جديد».', do: [['click', '[data-cp]', 1100]], hi: '[data-ce]' },
       { t: 'قيّم كل بند من 1 لـ 4، واكتب نقاط القوة والتحسين، واحفظ.', do: [['click', '[data-ce]', 1000], ['click', '[data-a=vsc][data-v="4"]']], hi: '[data-a=vsc]' }] },
   { id: 'kpi', g: 'coaches', r: [...STAFF, 'quality'], as: 'coord', p: 'meet kpi', q: 'أشوف KPIs المربيين وأسجّل البنود الإضافية', k: 'درجة المربي مؤشرات صلاة بريك',
@@ -245,11 +249,15 @@ export const TASKS = [
   { id: 'complaint', g: 'cases', r: ['coord', 'academic', 'admin'], p: 'complaints', q: 'ولي أمر اشتكى، أسجّلها إزاي؟', k: 'شكوى متابعة قفل', steps: [{ t: 'من «📞 الشكاوى» اضغط «➕ جديدة».', do: [tab('complaints')], hi: '[data-new]' },
       { t: 'اختار الطفل، والموضوع، واكتب التفاصيل والمسؤول، واحفظ.', do: [['click', '[data-new]', 900], ['fill', '#c-subj', '{K}']], hi: ['#c-subj', '[data-fd=topic]', '[data-fd=details]', '[data-fd=owner]'] },
       { t: 'بعد كل مكالمة افتحها واكتب اللي حصل، واضغط «➕ سجّل متابعة». اتحلت؟ «🏁 قفل».', do: [['click', '#c-cancel', 500], ['click', '#main .cls', 1000]], hi: ['[data-x=fu]', '[data-x=close]'] }], tips: ['لو فات ميعاد المتابعة بتظهر عند الجودة.'] },
-  { id: 'plan', g: 'cases', r: ['coord', 'academic', 'content', 'admin'], as: 'coord', p: 'acad', q: 'أعمل خطة لطفل محتاج مساعدة، أو خطة تطوير لمربي', k: 'خطة طفل أكاديمية تطوير', steps: [{ t: 'من «🎓 الأكاديمي» افتح «🧒 خطة طفل أكاديمية» أو «🌱 خطة تطوير مربي».', do: [tab('acad')], hi: ['#main .cls:has-text("خطة طفل")', '#main .cls:has-text("خطة تطوير")'] }, { t: 'اضغط «➕ جديدة»، واكتب المستوى الحالي والهدف والأنشطة والمدة والمسؤول.', do: [['click', '#main .cls:has-text("خطة طفل")', 900], ['click', '[data-new]', 900], ['fill', '#c-subj', '{K}']], hi: ['#c-subj', '[data-fd=goal]', '#c-save'] }, { t: 'كل متابعة سجّلها جوه الخطة، واقفلها لما تخلص.' }], tips: ['المربي بيشوف خطة طفله عنده تحت «مجموعاتي».'] },
+  { id: 'plan', g: 'cases', r: ['coord', 'academic', 'content', 'admin'], as: 'coord', p: 'acad', q: 'أعمل خطة لطفل محتاج مساعدة', k: 'خطة طفل أكاديمية', steps: [{ t: 'من «🎓 الأكاديمي» افتح «🧒 خطة طفل أكاديمية».', do: [tab('acad')], hi: '#main .cls:has-text("خطة طفل")' }, { t: 'اضغط «➕ جديدة»، واكتب المستوى الحالي والهدف والأنشطة والمدة والمسؤول.', do: [['click', '#main .cls:has-text("خطة طفل")', 900], ['click', '[data-new]', 900], ['fill', '#c-subj', '{K}']], hi: ['#c-subj', '[data-fd=goal]', '#c-save'] }, { t: 'كل متابعة سجّلها جوه الخطة، واقفلها لما تخلص.' }], tips: ['المربي بيشوف خطة طفله عنده تحت «مجموعاتي».'] },
+  { id: 'dev-plan', g: 'cases', r: ['coord', 'academic', 'admin'], p: 'acad coach-file', q: 'أعمل خطة تطوير لمربي', k: 'تطوير مربي هدف متابعة', steps: [{ t: 'من «🎓 الأكاديمي» افتح «🌱 خطة تطوير مربي».', do: [tab('acad')], hi: '#main .cls:has-text("خطة تطوير")' }, { t: 'اضغط «➕ جديدة»، واختار المربي، واكتب الهدف والخطوات، واحفظ.', do: [['click', '#main .cls:has-text("خطة تطوير")', 900], ['click', '[data-new]', 900]], hi: ['#c-subj', '#c-save'], max: 900 }, { t: 'كل متابعة سجّلها جوه الخطة، واقفلها لما تخلص.' }], see: ['coach-eval'] },
+  { id: 'weak-view', g: 'cases', r: ['coord', 'academic', 'quranHead', 'quranCoord', 'admin'], as: 'coord', s: 'dar', p: 'acad weak', q: 'أتابع تقارير الضعاف', k: 'ضعيف أسبوع 3 8 12 متابعة', when: 'المربي بيكتبها الأسبوع 3، والمتابعة الأسبوع 8 و12.', steps: [{ t: 'من «🎓 الأكاديمي» افتح «📉 تقرير الضعاف».', do: [tab('acad')], hi: '#main .cls:has-text("الضعاف")' }, { t: 'اضغط على أي تقرير تشوف نوع الضعف وسببه والحل والمتابعات.', do: [['click', '#main .cls:has-text("الضعاف")', 1000]], hi: '#main .cls' }] },
   { id: 'behavior', g: 'cases', r: ['behavior', 'coord', 'academic', 'admin'], as: 'behavior', p: 'acad', q: 'أفتح حالة سلوك وأتابعها', k: 'سلوك أخصائي عدوانية', steps: [{ t: 'من «🎓 الأكاديمي» افتح «⚑ حالة سلوك».', do: [tab('acad')], hi: '#main .cls:has-text("حالة سلوك")' }, { t: 'اضغط «➕ جديدة»، واختار الطفل والسلوك والموقف والشدة والتدخل.', do: [['click', '#main .cls:has-text("حالة سلوك")', 900], ['click', '[data-new]', 900], ['fill', '#c-subj', '{K}']], hi: ['#c-subj', '[data-fd=btype]', '[data-fd=severity]'] }, { t: 'كل أسبوعين افتحها وسجّل المتابعة: تحسن ولا لأ، والخطوة الجاية.' }] },
   { id: 'monthly', g: 'manage', r: ['academic', 'gm', 'bm', 'quality', 'admin'], p: 'acad monthly', q: 'أطلّع التقرير الشهري', k: 'تقرير إدارة إنجازات', steps: [{ t: 'من «🎓 الأكاديمي» اضغط «📊 التقرير الشهري».', do: [tab('acad')], hi: '[data-rep]' }, { t: 'اختار الشهر. الأرقام بتتحسب لوحدها.', do: [['click', '[data-rep]', 1300], ['fill', '#mm', '{month}', 900]], hi: ['#mm', '.stats'] }, { t: 'اكتب الإنجازات والتحديات والتوصيات، واحفظ، وبعدها «🖨️ طباعة / PDF».', hi: ['#mt-achievements', '[data-p]'] }] },
-  { id: 'quality', g: 'manage', r: ['quality', 'gm', 'bm', 'academic', 'admin'], p: 'quality', q: 'أشوف إيه اللي متأخر ومين مسؤول عنه', k: 'جودة متأخرات ملاحظة', steps: [{ t: '«✅ الجودة» فيها كل حاجة فات ميعادها، مترتبة حسب المسؤول. اضغط على السطر يفتح التفاصيل.', do: [tab('quality')], hi: ['.stats', '.qgrp'] }, { t: 'اكتب «📝 ملاحظة» جنب أي بند. الإدارة بتشوفها.', do: [['click', '.qgrp summary', 400]], hi: '[data-note]' }], see: ['coord-eval'] },
-  { id: 'coord-eval', g: 'coaches', r: ['quality', 'gm', 'admin'], as: 'quality', p: 'quality', q: 'أتابع المنسقين وأقيّمهم', k: 'تقييم منسق', steps: [{ t: 'من «✅ الجودة» اضغط «👥 متابعة المنسقين». لكل منسق زياراته، والحلقات الناقصة عنده.', do: [tab('quality'), ['click', '[data-qt=coord]', 1100]], hi: '#main .cls, #main [data-co]' }, { t: 'افتح المنسق، واضغط «📝 تقييم جديد للمنسق».', do: [['click', '#main .cls', 1000]], hi: '[data-ce]' }] },
+  { id: 'late', g: 'manage', r: ['academic'], p: 'quality', q: 'أشوف إيه اللي متأخر ومين مسؤول عنه', k: 'جودة متأخرات', steps: [{ t: '«✅ الجودة» فيها كل حاجة فات ميعادها، مترتبة حسب المسؤول. اضغط على السطر يفتح التفاصيل.', do: [tab('quality')], hi: ['.stats', '.qgrp'] }] },
+  { id: 'quality', g: 'manage', r: ['quality', 'gm', 'bm', 'admin'], p: 'quality', q: 'أشوف إيه اللي متأخر ومين مسؤول عنه', k: 'جودة متأخرات ملاحظة', steps: [{ t: '«✅ الجودة» فيها كل حاجة فات ميعادها، مترتبة حسب المسؤول. اضغط على السطر يفتح التفاصيل.', do: [tab('quality')], hi: ['.stats', '.qgrp'] }, { t: 'اكتب «📝 ملاحظة» جنب أي بند. الإدارة بتشوفها.', do: [['click', '.qgrp summary', 400]], hi: '[data-note]' }], see: ['coord-eval'] },
+  { id: 'coord-view', g: 'coaches', r: ['gm'], p: 'quality', q: 'أتابع شغل المنسقين', k: 'زيارات حلقات ناقصة', steps: [{ t: 'من «✅ الجودة» اضغط «👥 متابعة المنسقين». لكل منسق زياراته، والحلقات الناقصة عنده، وآخر تقييم.', do: [tab('quality'), ['click', '[data-qt=coord]', 1100]], hi: '#main .cls, #main [data-co]' }] },
+  { id: 'coord-eval', g: 'coaches', r: ['quality', 'admin'], as: 'quality', p: 'quality', q: 'أتابع المنسقين وأقيّمهم', k: 'تقييم منسق', steps: [{ t: 'من «✅ الجودة» اضغط «👥 متابعة المنسقين». لكل منسق زياراته، والحلقات الناقصة عنده.', do: [tab('quality'), ['click', '[data-qt=coord]', 1100]], hi: '#main .cls, #main [data-co]' }, { t: 'افتح المنسق، واضغط «📝 تقييم جديد للمنسق».', do: [['click', '#main .cls', 1000]], hi: '[data-ce]' }] },
 
   // ------------------------------------------------------------------ القرآن
   { id: 'quran-support', g: 'quran', r: ['quranHead', 'quranCoord', 'academic', 'admin'], p: 'quran', q: 'مين محتاج دعم في الحفظ؟', k: 'ضعيف حفظ دعم', steps: [{ t: '«📖 القرآن» فيها اللي المربيين قالوا محتاجين دعم، واللي متوسط حفظهم قليل. «➕ خطة» جنب أي طفل بتفتح له خطة.', do: [tab('quran')], hi: '#main .panel:has(h3:has-text("يحتاج دعم"))' }, { t: 'اضغط على أي مجموعة تشوف حفظ وتجويد ومعاني كل طفل في آخر الحلقات.', hi: '#main .cls' }], see: ['quran-plan'] },
