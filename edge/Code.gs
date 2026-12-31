@@ -57,7 +57,8 @@ var T = {
               ['absReason', 'سبب الغياب'], ['guestBranch', 'فرع الزائر']] },
   classLog: { name: 'سجل_الحلقات', cols: [['time', 'وقت الإدخال'], ['coachCode', 'كود المربي'], ['coachName', 'اسم المربي'], ['term', 'الترم'],
               ['cls', 'المجموعة'], ['session', 'الحلقة'], ['week', 'الأسبوع'], ['date', 'تاريخ الحلقة'], ['present', 'الحاضرين'], ['absent', 'الغياب'],
-              ['newsletter', 'النيوزليتر'], ['encourage', 'تشجيع الطلاب'], ['reviewLinks', 'لينكات المراجعة'], ['mode', 'نوع المربي'], ['timing', 'التوقيت']] },
+              ['newsletter', 'النيوزليتر'], ['encourage', 'تشجيع الطلاب'], ['reviewLinks', 'لينكات المراجعة'], ['mode', 'نوع المربي'], ['timing', 'التوقيت'],
+              ['familyAsk', 'تذكير الأهالي بالتسميع'], ['coachSent', 'المربي قال إنه بعت (تفاصيل)']] },
   projLog:  { name: 'سجل_المشاريع', cols: [['time', 'آخر تحديث'], ['coachName', 'اسم المربي'], ['term', 'الترم'], ['cls', 'المجموعة'], ['student', 'كود الطالب'],
               ['studentName', 'اسم الطالب'], ['project', 'المشروع'], ['status', 'الحالة'], ['knowledge', 'المعرفة'], ['understanding', 'الفهم'],
               ['character', 'الخُلق'], ['practice', 'الممارسة'], ['impact', 'الأثر'], ['evidence', 'الدليل']] },
@@ -91,10 +92,16 @@ var FOLLOWUPS = [['family', 'نشاط الأسرة']];   // بيظهر بس في
 // v5.33: «تشجيع الطلاب» اتشال (العمود فاضل في «سجل_الحلقات» علشان الترتيب، بس مش بيتستخدم)،
 // والمهام بقت مسؤولية المنسق: المربي ما بيسجّلهاش، والمنسق بيراجع ويحط تم / لم يتم من صفحة المجموعة.
 // القيمة الفاضية = «لسه المنسق ما راجعش».
-var TASKS = [['newsletter', 'النيوزليتر'], ['reviewLinks', 'لينكات المراجعة']];
-function taskUnreviewed_(lg) { return TASKS.some(function (t) { return !norm_(lg[t[0]]); }); }
+// v8.0: كل مهمة ليها ميعاد بعد يوم الحلقة (تاني يوم / 3 أيام / 5 أيام — من الإعدادات)، والمنسق يقدر يحط «اتأخر» (نص درجة).
+var TASKS = [['newsletter', 'النيوزليتر'], ['reviewLinks', 'لينكات المراجعة'], ['familyAsk', 'تذكير الأهالي بالتسميع']];
+var TASK_DUE_ = { newsletter: 'taskDayNews', reviewLinks: 'taskDayLinks', familyAsk: 'taskDayAsk' }, ASK_FROM_ = '2027-01-01';   // التذكير بالتسميع بدأ مع الترم الثاني
+function taskVal_(lg, k) { return k === 'familyAsk' && norm_(lg.date || lg.time).slice(0, 10) < ASK_FROM_ ? NA_TASK : norm_(lg[k]); }
+function taskDue_(lg, k) { var d = asDate_(lg.date || lg.time); return d ? addDays_(d, Number(config_(TASK_DUE_[k])) || 0) : null; }
+// مستنية مراجعة المنسق = ميعادها جه ولسه فاضية (اللي ميعادها لسه ما جاش مش متأخرة على حد)
+function taskWait_(lg) { var now = today_(); return TASKS.filter(function (t) { var d = taskDue_(lg, t[0]); return !taskVal_(lg, t[0]) && (!d || d <= now); }); }
+function taskUnreviewed_(lg) { return taskWait_(lg).length > 0; }
 function taskNotDone_(lg) { return TASKS.some(function (t) { return lg[t[0]] === NOT_DONE; }); }
-var DONE = 'تم', NOT_DONE = 'لم يتم', NA_TASK = 'مش مطلوب';   // v6.4: مهمة مش مطلوبة في الجزء ده
+var DONE = 'تم', NOT_DONE = 'لم يتم', LATE_TASK = 'اتأخر', NA_TASK = 'مش مطلوب';   // v6.4: مهمة مش مطلوبة في الجزء ده
 var PROJECT_STATUSES = ['لم يبدأ', 'جاري', 'سلّم', 'متعثر'];
 var PROJECT_DONE = 'سلّم';
 var PROJECT_DIMS = [['impact', 'اتغير إيه؟']];   // المشروع بيتقاس بأثره بس (معنى الدرجات في «مقاييس_الدرجات»)
@@ -103,11 +110,12 @@ var ENROLLED = 'مسجل', PENDING = 'مستني تأكيد', WITHDRAWN = 'من�
 var DEFAULT_CONFIG = [
   ['onTimeHours', 13, 'ميعاد تسجيل الحلقة: كام ساعة بعد نهاية يوم الحلقة (13 = اليوم اللي بعدها الساعة 1 الضهر). بعده = متأخر (نص درجة)'],
   ['lateHours', 72, 'بعد كام ساعة يتحسب «فائت» بدل «متأخر»'],
-  ['tasksDays', 7, 'مهام الحلقة لازم تتأكد خلال كام يوم'],
+  ['tasksDays', 10, 'المنسق يراجع مهام الحلقة (النيوزليتر، لينكات المراجعة، التذكير بالتسميع) في خلال كام يوم من الحلقة. بعدها بتظهر متأخرة عند الجودة'],
+  ['taskDayNews', 1, 'النيوزليتر بيتبعت بعد الحلقة بكام يوم (1 = تاني يوم)'], ['taskDayLinks', 3, 'لينكات المراجعة بتتبعت بعد الحلقة بكام يوم'], ['taskDayAsk', 5, 'تذكير الأهالي يبعتوا تسميع أطفالهم بعد الحلقة بكام يوم'],
   ['coachEditHours', 48, 'المربي يقدر يعدّل حلقته بنفسه لحد كام ساعة بعد ما سجّلها (0 = مايقدرش)'],   // v5.37
   ['kpiW_log', 15, 'KPIs المربين — وزن الالتزام بتسجيل الحلقة في ميعادها (%)'],   // v5.42
   ['kpiW_asmt', 10, 'KPIs المربين — وزن تسليم التقييمات قبل الميعاد (%)'],
-  ['kpiW_tasks', 10, 'KPIs المربين — وزن مهام الحلقة: النيوزليتر ولينكات المراجعة (%)'],
+  ['kpiW_tasks', 10, 'KPIs المربين — وزن مهام الحلقة: النيوزليتر ولينكات المراجعة والتذكير بالتسميع (%). «اتأخر» بنص'],
   ['kpiW_meet', 10, 'KPIs المربين — وزن حضور الاجتماعات والتدريبات (%)'],
   ['kpiW_visit', 20, 'KPIs المربين — وزن الزيارات الصفية (%)'],
   ['kpiW_eval', 20, 'KPIs المربين — وزن تقييم المنسق (%)'],
@@ -851,7 +859,7 @@ function login(code) {
   if (isAdmin_(u)) views.push('admin');
   var out = { success: true, code: u.code, name: u.name, roles: u.roles, views: views, sections: branding_(u),
            classes: coachClassList_(u), attendance: ATTENDANCE, rated: RATED, notObserved: NOT_OBSERVED,
-           followups: FOLLOWUPS, tasks: TASKS, tasksDays: config_('tasksDays'), projectStatuses: PROJECT_STATUSES, projectDims: PROJECT_DIMS,
+           followups: FOLLOWUPS, tasks: TASKS.map(function (t) { return [t[0], t[1], Number(config_(TASK_DUE_[t[0]])) || 0]; }), tasksDays: config_('tasksDays'), projectStatuses: PROJECT_STATUSES, projectDims: PROJECT_DIMS,
            visitCriteria: VISIT_CRITERIA, roleList: ROLE_LIST, scales: scalesPack_(), names: placeNames_() };
   if (Number(cfg_('weakReport'))) out.weakReport = true;   // v6.4: تقرير الضعاف (دار)
   return out;
@@ -949,7 +957,7 @@ function savedSession_(term, clsName, n) {
   return {
     coach: log ? log.coachName : '', mode: log ? log.mode : '', date: log ? norm_(log.date) : '', timing: log ? log.timing : '',
     present: log ? Number(log.present) || 0 : 0, absent: log ? Number(log.absent) || 0 : 0,
-    tasks: log ? TASKS.reduce(function (o, t) { o[t[0]] = log[t[0]]; return o; }, {}) : {},
+    tasks: log ? TASKS.reduce(function (o, t) { o[t[0]] = taskVal_(log, t[0]); return o; }, {}) : {},
     students: evs.map(function (r) {
       var o = { code: r.student, name: r.studentName, att: r.att, notes: r.notes, behavior: r.behavior, guestFrom: r.guestFrom, scores: {}, follow: {} };
       if (norm_(r.absReason)) o.absReason = norm_(r.absReason);
@@ -1098,7 +1106,7 @@ function saveSession(code, clsName, n, data, asSubstitute) {
                    present: present, absent: absent, mode: cc.mode, timing: timing_(schedDate_(term, c, n) || date) };   // v5.39
     TASKS.forEach(function (t) { logRow[t[0]] = ''; });   // v5.33: المنسق هو اللي بيراجع المهام
     // v6.4: الحلقة على جزئين: النيوزليتر في جزء واحد بس (إعداد newsletterPart)، ولينكات المراجعة في كل جزء
-    if (term.days > 1 && partOf_(term, n) !== (Number(cfg_('newsletterPart')) || term.days)) logRow.newsletter = NA_TASK;
+    if (term.days > 1 && partOf_(term, n) !== (Number(cfg_('newsletterPart')) || term.days)) logRow.newsletter = logRow.familyAsk = NA_TASK;   // v8.0: والتذكير بالتسميع مرة واحدة في الأسبوع برضه
 
     var supRows = s.support ? supportRows_(u, term, c, n, week, items, byCode) : [];
     append_(T.evals, rowsOut);
@@ -1152,7 +1160,7 @@ function followSetTask(code, clsName, n, key, value) {
   var u = need_(code), c = needFollowEdit_(u, clsName);
   var t = TASKS.filter(function (x) { return x[0] === key; })[0];
   if (!t) throw new Error('المهمة دي مش موجودة');
-  if (value !== DONE && value !== NOT_DONE) throw new Error('اختار تم أو لم يتم');
+  if ([DONE, LATE_TASK, NOT_DONE].indexOf(value) === -1) throw new Error('اختار: اتبعت، أو اتأخر، أو ما اتبعتش');
   var term = currentTerm_(c.program);
   if (!term) throw new Error(noTermMsg_(c.program));
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -1176,7 +1184,7 @@ function myHistory(code, clsName, asSubstitute) {
   return {
     term: term.name,
     sessions: classLogRows_(term, c.name).sort(function (a, b) { return Number(a.session) - Number(b.session); }).map(function (r) {
-      var t = {}; TASKS.forEach(function (x) { t[x[0]] = r[x[0]]; });
+      var t = {}; TASKS.forEach(function (x) { t[x[0]] = taskVal_(r, x[0]); });
       return { n: Number(r.session), week: Number(r.week), date: norm_(r.date), coach: r.coachName, mode: r.mode,
                present: Number(r.present) || 0, absent: Number(r.absent) || 0, timing: r.timing, tasks: t };
     })
@@ -1262,7 +1270,7 @@ function followDashboard(code, weekOffset) {
       var r = logs[s.n];
       return { n: s.n, week: s.week, part: s.part, status: s.status, reason: s.reason, mid: s.mid, final: s.final,
                log: r ? { coach: r.coachName, mode: r.mode, present: Number(r.present) || 0, absent: Number(r.absent) || 0, timing: r.timing,
-                          tasks: TASKS.reduce(function (o, t) { o[t[0]] = r[t[0]]; return o; }, {}) } : null };
+                          tasks: TASKS.reduce(function (o, t) { o[t[0]] = taskVal_(r, t[0]); return o; }, {}), wait: taskWait_(r).map(function (t) { return t[1]; }) } : null };
     });
     // v5.33: حلقات مهامها لسه ما اتراجعتش (المنسق)
     base.oldPendingTasks = classLogRows_(term, c.name).filter(function (r) { return Number(r.week) < week && taskUnreviewed_(r); }).length;
@@ -1300,9 +1308,10 @@ function classTasksLog_(term, clsName) {
   rows_(T.audit).forEach(function (a) { if (a.what === 'مهام الحلقة') conf[a.key + '|' + a.field] = { at: norm_(a.time).slice(0, 10), by: a.by, to: a.to }; });   // v5.31: آخر تغيير (من المربي أو المنسق)
   return classLogRows_(term, clsName).map(function (lg) {
     var sd = c ? schedDate_(term, c, Number(lg.session)) : null;   // v5.39: ميعادها في الجدول
-    var o = { n: Number(lg.session), date: norm_(lg.date), sched: sd ? norm_(sd) : '', timing: lg.timing, coach: lg.coachName, mode: lg.mode, saved: norm_(lg.time).slice(0, 10), tasks: {} };
+    var o = { n: Number(lg.session), lab: sLab_(term, Number(lg.session)), date: norm_(lg.date), sched: sd ? norm_(sd) : '', timing: lg.timing, coach: lg.coachName, mode: lg.mode, saved: norm_(lg.time).slice(0, 10), tasks: {} }, sent = jparse_(lg.coachSent, {});
     TASKS.forEach(function (t) { var cf = conf[clsName + ' ح' + lg.session + '|' + t[1]]; if (cf && cf.to !== lg[t[0]]) cf = null;
-      o.tasks[t[0]] = { v: lg[t[0]] || '', at: cf ? cf.at : '', by: cf ? cf.by : '', sup: !!(cf && cf.by !== lg.coachName) }; });
+      var due = taskDue_(lg, t[0]), se = sent[t[0]] ? parseDate_(sent[t[0]]) : null;   // v8.0
+      o.tasks[t[0]] = { v: taskVal_(lg, t[0]), due: due ? norm_(due).slice(0, 10) : '', wait: !!due && due > today_(), sent: se ? norm_(se).slice(0, 10) : '', off: se && due ? Math.max(0, Math.round((startOfDay_(se) - due) / 864e5)) : 0, at: cf ? cf.at : '', by: cf ? cf.by : '', sup: !!(cf && cf.by !== lg.coachName) }; });
     return o;
   }).sort(function (a, b) { return a.n - b.n; });
 }
@@ -3051,7 +3060,7 @@ function qualityBoard(code) {
       var age = daysSince_(lg.time);
       if (taskUnreviewed_(lg) && age > config_('tasksDays'))   // v5.33: المنسق ما راجعش المهام (النيوزليتر، لينكات المراجعة) في ميعادها
         push('المنسق', 'tasks|' + c.name + '|' + lg.session, c.name + ': راجع مهام حلقة ' + lg.session + ' (' + coach + ')',
-             TASKS.filter(function (t) { return !norm_(lg[t[0]]); }).map(function (t) { return t[1]; }).join('، ') + ' — من صفحة المجموعة ← ✅ مهام الحلقات', age);
+             taskWait_(lg).map(function (t) { return t[1]; }).join('، ') + ' — من صفحة المجموعة ← ✅ مهام الحلقات', age);
     });
     var lv = visits[c.name], lim = config_('visitWeeks') * 7, since = sinceIn_(lv, term.start);
     if (since !== null && since > lim) push('المنسق', 'visit|' + c.name, c.name + ': ما اتزارتش من ' + since + ' يوم', lv ? 'آخر زيارة ' + norm_(lv) : 'مفيش زيارات من بداية الترم', since - lim);
@@ -5941,7 +5950,8 @@ function exportData(code, clsName) {
   var live = liveTerms_();
   var pick = function (t, filter) {
     var rs = rows_(t).filter(filter);
-    return [t.cols.map(function (c) { return c[1]; })].concat(rs.map(function (r) { return t.cols.map(function (c) { var v = r[c[0]]; return v instanceof Date ? norm_(v) : v; }); }));
+    var cs = t.cols.filter(function (c) { return c[0] !== 'coachSent'; });   // v8.0: عمود داخلي
+    return [cs.map(function (c) { return c[1]; })].concat(rs.map(function (r) { return cs.map(function (c) { var v = r[c[0]]; return v instanceof Date ? norm_(v) : v; }); }));
   };
   var inCls = function (r) { return ok[r.cls] && (!r.term || live[r.term] || !Object.keys(live).length); };
   var sheets = [
@@ -6094,7 +6104,7 @@ API_FUNCS.coachProfile = coachProfile; API_FUNCS.coachEvalMeta = coachEvalMeta; 
 //   كل KPI نسبة من 100، والدرجة = متوسط موزون للـ KPIs اللي ليها بيانات (الأوزان في «الإعدادات»)،
 //   وبعدين بيتخصم عن كل إنذار. للمنسق والهيد والجودة والإدارة بس — المربي ما بيشوفش.
 // ======================================================================
-var KPI_DEFS = [['log', 'تسجيل الحلقات وتقييمها في الميعاد'], ['asmt', 'تسليم تقييم الميد / الفاينال'], ['tasks', 'مهام الحلقة (النيوزليتر واللينكات)'], ['meet', 'حضور الاجتماعات والتدريبات'],
+var KPI_DEFS = [['log', 'تسجيل الحلقات وتقييمها في الميعاد'], ['asmt', 'تسليم تقييم الميد / الفاينال'], ['tasks', 'مهام الحلقة (النيوزليتر واللينكات والتسميع)'], ['meet', 'حضور الاجتماعات والتدريبات'],
                 ['visit', 'الزيارات الصفية'], ['eval', 'تقييم المنسق'], ['att', 'حضور طلاب المجموعة']];
 // v5.44: المجموعة اللي فيها مربي أساسي ومساعد = فريق واحد: بنود المجموعة (الحلقات، التقييمات، المهام، حضور الطلاب، الزيارات)
 // بتتحسب للمجموعة كلها وتتحط للاتنين بنفس الرقم، مهما مين فيهم اللي سجّل. البنود الشخصية (الاجتماعات، تقييم المنسق، الإنذارات) لكل واحد لوحده.
@@ -6150,11 +6160,11 @@ function coachKpi_(coachCode, from, to, mp) {   // mp = فترة اجتماعا�
   info.asmt = aN ? aN + ' تقييم (' + aNames.join('، ') + '): ' + (aN - aLate - aMiss) + ' في الميعاد' + (aLate ? '، ' + aLate + ' متأخر' : '') + (aMiss ? '، ' + aMiss + ' ما اتسلّمش' : '') : '';
   if (exTxt.length) info.asmt = (info.asmt ? info.asmt + ' • ' : '') + exTxt.join(' • ');
   // 3) مهام الحلقة اللي المنسق راجعها + 7) حضور الطلاب
-  var tDone = 0, tN = 0, pres = 0, abs = 0;
+  var tDone = 0, tN = 0, tLate = 0, pres = 0, abs = 0;
   logs.forEach(function (lg) {
-    TASKS.forEach(function (tk) { var v = norm_(lg[tk[0]]); if (!v || v === NA_TASK) return; tN++; if (v === DONE) tDone++; });
+    TASKS.forEach(function (tk) { var v = taskVal_(lg, tk[0]); if (!v || v === NA_TASK) return; tN++; if (v === DONE) tDone++; else if (v === LATE_TASK) { tDone += 0.5; tLate++; } });   // v8.0: اتأخر = نص
     pres += Number(lg.present) || 0; abs += Number(lg.absent) || 0; });
-  k.tasks = pct(tDone, tN); info.tasks = tN ? tDone + ' من ' + tN + ' اتبعت' : '';
+  k.tasks = pct(tDone, tN); info.tasks = tN ? (tDone - tLate / 2) + ' من ' + tN + ' اتبعت' + (tLate ? '، ' + tLate + ' اتأخر' : '') : '';
   var m = mp ? coachMetrics_(coachCode, mp.from, mp.to) : coachMetrics_(coachCode, from, to);   // من هنا بنستخدم الاجتماعات بس
   // 4) الاجتماعات: حضر ÷ (حضر + غاب) — المعتذر ما بيتحسبش
   k.meet = pct(m.meetYes, m.meetYes + m.meetNo); info.meet = (m.meetYes + m.meetNo + m.meetExcused) ? 'حضر ' + m.meetYes + '، غاب ' + m.meetNo + (m.meetExcused ? '، اعتذر ' + m.meetExcused : '') : '';
@@ -7415,10 +7425,16 @@ API_FUNCS.holidayPlan = holidayPlan; API_FUNCS.holidaySave = holidaySave; API_FU
 // ======================================================================
 function coachNudges(code) {
   var u = need_(code); if (!canAssignSub_(u) || isQualityOnly_(u)) throw new Error('الصفحة دي للمنسق والهيد والإدارة');
-  var users = usersByCode_(), now = today_(), box = {}, cls = followClasses_(u), asm = rows_(T.asmt).map(asmtDef_).filter(function (a) { return a.status !== 'مقفول'; }), sent = {}, abs = {};
+  var box = nudgeBox_(followClasses_(u), u.code), list = Object.keys(box).map(function (k) { return box[k]; });
+  list.sort(function (a, b) { return b.items.length - a.items.length || (a.name < b.name ? -1 : 1); });
+  return { list: list };
+}
+// { كود المربي: { code, name, items } } — v8.0: لوحدها علشان الإشعارات بتستخدمها كمان
+function nudgeBox_(cls, skip) {
+  var users = usersByCode_(), now = today_(), box = {}, asm = rows_(T.asmt).map(asmtDef_).filter(function (a) { return a.status !== 'مقفول'; }), sent = {}, abs = {};
   rows_(T.asmtSubmit).forEach(function (s) { sent[s.asmt + '|' + s.cls] = true; });
   absRuns_(cls).forEach(function (x) { if (x.open && !x.over) abs[x.cls] = (abs[x.cls] || 0) + 1; });
-  var put = function (who, it) { var x = users[who]; if (!x || x.active === 'لا' || who === u.code) return; (box[who] = box[who] || { code: who, name: x.name, items: [] }).items.push(it); };
+  var put = function (who, it) { var x = users[who]; if (!x || x.active === 'لا' || who === skip) return; (box[who] = box[who] || { code: who, name: x.name, items: [] }).items.push(it); };
   cls.forEach(function (c) {
     var term = currentTerm_(c.program); if (!term || !term.start) return;
     var team = [c.coach, c.assistant].filter(function (x, i, a) { return x && a.indexOf(x) === i; }), days = classDays_(c).length, away = {}, subs = {};
@@ -7430,9 +7446,12 @@ function coachNudges(code) {
       if (days ? startOfDay_(d) >= now : s.week >= weekNow_(term)) return;   // ميعادها لسه ما عدّاش
       var here = team.filter(function (x) { return !away[s.n + '|' + x]; });
       (sp.length ? sp.filter(function (r) { return r.status !== 'اتسجل'; }).map(function (r) { return r.coach; }) : subs[s.n] ? [subs[s.n]] : here.length ? here : team)
-        .forEach(function (w) { put(w, { k: 'log', cls: c.name, lab: lab, date: days ? norm_(d).slice(0, 10) : '', as: sp.length ? 'ضم' : subs[s.n] ? 'بديل' : '' }); });
+        .forEach(function (w) { put(w, { k: 'log', cls: c.name, n: s.n, lab: lab, date: days ? norm_(d).slice(0, 10) : '', as: sp.length ? 'ضم' : subs[s.n] ? 'بديل' : '' }); });
     });
     if (abs[c.name]) team.forEach(function (w) { put(w, { k: 'abs', cls: c.name, n: abs[c.name] }); });
+    // v8.0: مهام ميعادها عدّى، والمنسق لسه ما راجعهاش والمربي ما قالش إنه بعتها
+    if (c.coach) classLogRows_(term, c.name).forEach(function (lg) { var sent = jparse_(lg.coachSent, {}), late = TASKS.filter(function (t) { var d = taskDue_(lg, t[0]); return !taskVal_(lg, t[0]) && !sent[t[0]] && d && d < now && daysSince_(d) < 7; });
+      if (late.length) put(c.coach, { k: 'task', cls: c.name, lab: sLab_(term, Number(lg.session)), what: late.map(function (t) { return t[1]; }) }); });
     asm.forEach(function (a) {
       if (a.program !== c.program || (a.term && a.term !== term.code) || (a.levels.length && a.levels.indexOf(c.level) === -1) || (a.classes.length && a.classes.indexOf(c.name) === -1) || sent[a.id + '|' + c.name]) return;
       var due = asmtDueFor_(a, c); if (!due) return;
@@ -7448,11 +7467,127 @@ function coachNudges(code) {
       team.forEach(function (w) { put(w, { k: 'exam', cls: c.name, name: e[0], n: left, due: norm_(due).slice(0, 10), late: now > due }); });
     });
   });
-  var list = Object.keys(box).map(function (k) { return box[k]; });
-  list.sort(function (a, b) { return b.items.length - a.items.length || (a.name < b.name ? -1 : 1); });
-  return { list: list };
+  return box;
 }
 API_FUNCS.coachNudges = coachNudges;
+
+// ======================================================================
+//   v8.0: 🔔 الإشعارات — المربي: النيوزليتر (تاني يوم) ولينكات المراجعة (3 أيام) وتذكير الأهالي بالتسميع (5 أيام)، والحاجات المهمة.
+//                      المنسق: الحاجات المهمة في مجموعاته.
+//   - كل إشعار: { key, hot (مهم), icon, title, text, go (يفتح إيه), act (زرار «بعتها»), push: [{ s, at }], pt (كلام الموبايل لو text فيه أسامي) }
+//   - at = الوقت اللي يتبعت فيه على الموبايل (0 = أول ما يظهر). الدالة المجدولة notify بتبعت كل (key + s) مرة واحدة بس.
+//   - pt من غير أسامي أطفال ولا تفاصيل تنبيه، لأنه بيظهر على شاشة الموبايل وهي مقفولة.
+// ======================================================================
+OPS_CONFIG.push(['notify', 1, '🔔 الإشعارات: 1 = شغالة، 0 = مقفولة']);
+OPS_CONFIG.push(['notifyHour', 11, '🔔 إشعار المهام (النيوزليتر واللينكات والتسميع) بيتبعت الساعة كام في يومه']);
+function atHour_(d, h) { var x = startOfDay_(d); x.setHours(h); return x.getTime(); }
+function dm_(d) { return d.getDate() + '/' + (d.getMonth() + 1); }
+var TASK_SAY_ = { newsletter: ['📰', 'ابعت النيوزليتر'], reviewLinks: ['🔗', 'ابعت لينكات المراجعة'], familyAsk: ['🎙️', 'فكّر الأهالي يبعتوا تسميع أطفالهم'] };
+function dueWord_(d) { var n = Math.round((startOfDay_(d) - today_()) / 864e5); return n === 0 ? 'النهارده' : n === 1 ? 'بكرة' : n === -1 ? 'امبارح' : dayTxt_(d); }
+
+function coachAlerts_(u, next) {
+  var out = [], now = new Date(), nowD = today_(), H = Number(cfg_('notifyHour')) || 11, live = liveTerms_(), seen = {}, mine = [];
+  var addC = function (c) { if (c && !seen[c.name] && clsShown_(c)) { seen[c.name] = true; mine.push(c); } };
+  rows_(T.classes).forEach(function (c) { if (isClassCoach_(u, c)) addC(c); });
+  var own = mine.slice(), subs = mySubs_(u), joins = myExtra(u.code_ || '') .joins;
+  subs.forEach(function (s) { addC(classByName_(s.name)); }); joins.forEach(function (j) { addC(classByName_(j.cls)); });
+  // 1) بديل أو أطفال من مجموعة تانية
+  subs.forEach(function (s) { var c = classByName_(s.name), term = currentTerm_(c.program), d = schedDate_(term, c, s.session); if (d && startOfDay_(d) < nowD) return;
+    out.push({ key: 'sub|' + s.name + '|' + s.session, hot: true, icon: '🔁', title: 'إنت بديل ' + (d ? dueWord_(d) : 'في حلقة'), text: s.name + ' • حلقة ' + sLab_(term, s.session) + (norm_(c.slot) ? ' • ' + norm_(c.slot) : '') + (s.reason ? ' • ' + s.reason : ''),
+               go: { v: 'session', cls: s.name, n: s.session, sub: 1 }, push: [{ s: 'a', at: 0 }].concat(d ? [{ s: 'b', at: atHour_(d, 10) }] : []), pt: s.name + ' • حلقة ' + sLab_(term, s.session), d: d ? d.getTime() : 0 }); });
+  joins.forEach(function (j) { out.push({ key: 'join|' + j.cls + '|' + j.session + '|' + j.into, hot: true, icon: '🤝', title: 'معاك أطفال من مجموعة تانية', text: j.cls + ' • حلقة ' + j.lab + ' • مع مجموعتك ' + j.into, go: { v: 'coach' }, push: [{ s: 'a', at: 0 }] }); });
+  // 2) حلقات ما اتسجلتش، والميد والفاينال
+  var box = nudgeBox_(mine)[u.code];
+  (box ? box.items : []).forEach(function (i) {
+    if (i.k === 'log') { var d = i.date ? parseDate_(i.date) : null, dl = d ? new Date(startOfDay_(d).getTime() + (24 + Number(config_('onTimeHours'))) * 36e5) : null, ok = dl && now <= dl;
+      out.push({ key: 'log|' + i.cls + '|' + i.n, hot: true, icon: '📋', title: 'سجّل حلقة ' + i.lab + (ok ? ' قبل الساعة ' + (dl.getHours() % 12 || 12) + (dl.getHours() >= 12 ? ' الضهر' : ' الصبح') : ''), text: i.cls + (d ? ' • ' + dayTxt_(d) : '') + (ok ? '' : ' • عدّى ميعادها، سجّلها دلوقتي'),
+                 go: { v: 'session', cls: i.cls, n: i.n, sub: i.as === 'بديل' ? 1 : 0 }, push: d ? [{ s: 'a', at: atHour_(addDays_(d, 1), 10) }, { s: 'b', at: atHour_(addDays_(d, 1), 18) }] : [], d: d ? d.getTime() : 0 }); }
+    if (i.k === 'asmt' || i.k === 'exam') { var due = parseDate_(i.due), left = Math.round((due - nowD) / 864e5);
+      out.push({ key: i.k + '|' + i.cls + '|' + i.name, hot: left <= 1, icon: '📝', title: i.k === 'asmt' ? i.name + ': لسه ما اتسلّمش' : 'درجات ال' + i.name + ' ناقصة ' + i.n, text: i.cls + ' • ' + (i.late ? 'الميعاد كان ' : 'آخر ميعاد ') + dueWord_(due), go: i.k === 'asmt' ? { v: 'asmt' } : { v: 'session', cls: i.cls, n: null, sub: 0 },
+                 push: [{ s: 'a', at: atHour_(addDays_(due, -1), H) }, { s: 'b', at: atHour_(addDays_(due, 1), H) }], d: due.getTime() }); }
+  });
+  // 3) غياب مرتين ورا بعض
+  absRuns_(own).forEach(function (x) { if (!x.open || x.over) return;
+    out.push({ key: 'abs|' + x.cls + '|' + x.code + '|' + x.first, hot: true, icon: '📞', title: 'طفل غاب ' + (x.count === 2 ? 'مرتين' : x.count + ' مرات') + ' ورا بعض', text: x.name + ' • ' + x.cls + ' • كلّم الأهل من عند الفرونت ديسك', go: { v: 'abs' }, push: [{ s: 'a', at: 0 }], pt: x.cls + ' • كلّم الأهل من عند الفرونت ديسك' }); });
+  // 4) تنبيه أو إنذار لسه ما اطّلعش عليه
+  rows_(T.warns).forEach(function (w) { if (w.coach !== u.code || w.status === 'ملغي' || norm_(w.seen) || !live[w.term]) return;
+    out.push({ key: 'warn|' + w.id, hot: true, icon: '⚠️', title: 'رسالة من ' + w.byName, text: w.level + ' • ' + w.reason, go: { v: 'warn' }, push: [{ s: 'a', at: 0 }], pt: 'افتح السيستم علشان تشوفها' }); });
+  // 5) مهام بعد الحلقة: النيوزليتر، لينكات المراجعة، التذكير بالتسميع
+  own.forEach(function (c) { if (c.coach !== u.code) return; var term = currentTerm_(c.program);
+    classLogRows_(term, c.name).forEach(function (lg) { var sent = jparse_(lg.coachSent, {}), n = Number(lg.session);
+      TASKS.forEach(function (t) { var v = taskVal_(lg, t[0]), due = taskDue_(lg, t[0]), say = TASK_SAY_[t[0]]; if (!due || sent[t[0]] && v !== NOT_DONE) return;
+        var late = daysSince_(due); if (!v && due > nowD) { next.push({ icon: say[0], title: say[1], text: c.name + ' • حلقة ' + sLab_(term, n), when: dueWord_(due), d: due.getTime() }); return; }
+        if (v === NOT_DONE ? late > 10 : v || late >= 7) return;
+        out.push({ key: 'task|' + term.code + '|' + c.name + '|' + n + '|' + t[0], hot: late > 0, icon: say[0], title: say[1] + (late > 0 ? '' : ' النهارده'), text: c.name + ' • حلقة ' + sLab_(term, n) + (v === NOT_DONE ? ' • المنسق كتب إنها ما اتبعتش' : late > 0 ? ' • كان ميعادها ' + dueWord_(due) : ''),
+                   act: { cls: c.name, n: n, k: t[0] }, push: [{ s: 'a', at: atHour_(due, H) }, { s: 'b', at: atHour_(addDays_(due, 1), H) }], tk: t[0], d: due.getTime() }); }); }); });
+  // 6) دار: تقرير الضعاف في الأسبوع 3
+  if (Number(cfg_('weakReport'))) own.forEach(function (c) { if (c.coach !== u.code) return; var term = currentTerm_(c.program), w = weekNow_(term); if (w !== 3) return;
+    if (rows_(T.case_weak).some(function (r) { return r.cls === c.name && asDate_(r.time) >= term.start; })) return;
+    out.push({ key: 'weak|' + term.code + '|' + c.name, hot: false, icon: '📉', title: 'الأسبوع ده تقرير الضعاف', text: c.name + ' • لو عندك طفل محتاج متابعة اكتب تقريره', go: { v: 'weak' }, push: [{ s: 'a', at: 0 }] }); });
+  return out;
+}
+
+function coordAlerts_(u) {
+  var out = [], now = new Date(), nowD = today_(), cls = followClasses_(u), users = usersByCode_(), H = Number(cfg_('notifyHour')) || 11, box = nudgeBox_(cls), got = {};
+  Object.keys(box).forEach(function (k) { box[k].items.forEach(function (i) {
+    if (i.k === 'log' && i.date) { var d = parseDate_(i.date), dl = startOfDay_(d).getTime() + (24 + Number(config_('onTimeHours'))) * 36e5; if (now.getTime() <= dl) return;
+      var key = 'clog|' + i.cls + '|' + i.n; if (got[key]) return; got[key] = true;
+      out.push({ key: key, hot: true, icon: '📋', title: 'حلقة عدّى ميعادها وما اتسجلتش', text: i.cls + ' • حلقة ' + i.lab + ' (' + dm_(d) + ') • ' + box[k].name, go: { v: 'class', cls: i.cls }, push: [{ s: 'a', at: atHour_(addDays_(d, 1), 15) }], d: d.getTime() }); }
+    if ((i.k === 'asmt' || i.k === 'exam') && i.late) { var due = parseDate_(i.due), k2 = 'c' + i.k + '|' + i.cls + '|' + i.name; if (got[k2]) return; got[k2] = true;
+      out.push({ key: k2, hot: true, icon: '📝', title: 'درجات اتأخرت: ' + i.name, text: i.cls + ' • ' + box[k].name + ' • الميعاد كان ' + dueWord_(due), go: { v: i.k === 'asmt' ? 'asmt' : 'class', cls: i.cls }, push: [{ s: 'a', at: atHour_(addDays_(due, 1), H) }], d: due.getTime() }); } }); });
+  absRuns_(cls).forEach(function (x) { if (!x.open || x.over || x.told && !x.told.more) return;
+    out.push({ key: 'cabs|' + x.cls + '|' + x.code + '|' + x.first, hot: true, icon: '📞', title: 'طفل غاب ' + (x.count === 2 ? 'مرتين' : x.count + ' مرات') + ' ورا بعض', text: x.name + ' • ' + x.cls + ' • ' + x.coaches.join('، '), go: { v: 'follow' }, push: [{ s: 'a', at: 0 }], pt: x.cls + ' • ' + x.coaches.join('، ') }); });
+  if (canViewKind_(u, 'complaint')) rows_(T.case_complaint).forEach(function (r) { if (r.status !== OPEN || !scopeOk_(u, r)) return; var due = asDate_(r.due); if (!due || startOfDay_(due) > nowD) return; var late = daysSince_(due);
+    out.push({ key: 'comp|' + r.id + '|' + norm_(r.due).slice(0, 10), hot: true, icon: '📣', title: 'شكوى ' + r.id + ': المتابعة ' + (late > 0 ? 'اتأخرت' : 'النهارده'), text: r.subjectName + (r.cls ? ' • ' + r.cls : ''), go: { v: 'complaints' }, push: [{ s: 'a', at: atHour_(due, H) }], pt: r.cls || 'افتح السيستم علشان تشوفها', d: due.getTime() }); });
+  var names = {}; cls.forEach(function (c) { var t = currentTerm_(c.program); if (t) names[c.name] = t.code; });
+  var pend = rows_(T.enroll).filter(function (e) { return e.status === PENDING && names[e.cls] === e.term; });
+  pend.forEach(function (e) { out.push({ key: 'pend|' + e.term + '|' + e.cls + '|' + e.student, hot: false, icon: '🆕', title: 'طالب مستني تأكيدك', text: e.studentName + ' • ' + e.cls, go: { v: 'class', cls: e.cls }, push: [{ s: 'a', at: 0 }], pt: e.cls }); });
+  var p = planTodo(u.code_);
+  if (p.noCoach) out.push({ key: 'nocoach|' + p.noCoach, hot: true, icon: '👤', title: p.noCoach === 1 ? 'مجموعة من غير مربي' : 'مجموعات من غير مربي: ' + p.noCoach, text: 'حدد المربي من «🛎️ التسجيل والمجموعات»', go: { v: 'desk' }, push: [{ s: 'a', at: 0 }] });
+  if (p.ask) out.push({ key: 'ask|' + p.ask + '|' + p.term, hot: false, icon: '💡', title: p.ask === 1 ? 'اقتراح مجموعة مستني ردك' : 'اقتراحات مجموعات: ' + p.ask, text: 'من الفرونت ديسك', go: { v: 'desk' }, push: [{ s: 'a', at: 0 }] });
+  if (p.next && !p.next.small && p.next.left) { var st = new Date(p.next.at), in_ = Math.round((startOfDay_(st) - nowD) / 864e5);
+    if (in_ <= 14) out.push({ key: 'next|' + p.next.code, hot: in_ <= 7, icon: '🗓️', title: p.next.name + ' بيبدأ ' + dueWord_(st), text: 'لسه ' + p.next.left + ' من ' + p.next.all + ' طفل من غير مجموعة', go: { v: 'desk' }, push: [{ s: 'a', at: atHour_(addDays_(st, -7), H) }, { s: 'b', at: atHour_(addDays_(st, -2), H) }], d: st.getTime() }); }
+  // المراجعة بتتأخر عادي: بتظهر في الجرس بس، من غير إشعار على الموبايل
+  var wait = 0, first = ''; cls.forEach(function (c) { var t = currentTerm_(c.program); if (t) classLogRows_(t, c.name).forEach(function (lg) { if (taskWait_(lg).some(function (k) { return daysSince_(taskDue_(lg, k[0])) >= 2; })) { wait++; first = first || c.name; } }); });
+  if (wait) out.push({ key: 'rev|' + wait, hot: false, icon: '✅', title: 'مهام مستنية مراجعتك: ' + (wait === 1 ? 'حلقة' : wait === 2 ? 'حلقتين' : wait + (wait > 10 ? ' حلقة' : ' حلقات')), text: 'النيوزليتر، لينكات المراجعة، والتذكير بالتسميع', go: wait === 1 ? { v: 'class', cls: first } : { v: 'follow' }, push: [] });
+  return out;
+}
+function myAlerts(code) {
+  var u = need_(code), coach = has_(u, [ROLES.coach]), coord = has_(u, [ROLES.coord]) || isAdmin_(u), on = !!Number(cfg_('notify')); u.code_ = code;
+  var next = [], list = !on ? [] : (coach ? coachAlerts_(u, next) : []).concat(coord ? coordAlerts_(u) : []);
+  if (coach && coord) { var c = {}; list.forEach(function (x) { if (/^(log|asmt|exam|abs)\|/.test(x.key)) c['c' + x.key] = true; }); list = list.filter(function (x) { return !c[x.key]; }); }   // نفس الحاجة ما تتكررش لو هو المربي والمنسق
+  list.sort(function (a, b) { return (b.hot ? 1 : 0) - (a.hot ? 1 : 0) || (a.d || 9e15) - (b.d || 9e15); });
+  next.sort(function (a, b) { return a.d - b.d; });
+  return { on: on && (coach || coord), coach: coach, list: list, next: next.slice(0, 6) };
+}
+API_FUNCS.myAlerts = myAlerts;
+// لدالة الإشعارات notify بس (مش متاحة من البوابة): مين صاحب الكود، والإشعارات اللي وقتها جه لكل مشترك
+function pushWho_(code) { return need_(code).code; }
+function pushDue_(codes) {
+  var now = Date.now(), out = {}, by = {}; rows_(T.users).forEach(function (r) { by[norm_(r.code)] = r; });
+  codes.forEach(function (c) { var r = by[c], l = []; if (!r || r.active === 'لا') { out[c] = null; return; }   // حساب اتقفل: الاشتراك يتمسح
+    myAlerts(loginKey_(r)).list.forEach(function (x) { x.push.forEach(function (p) { if (p.at > now || p.at && now - p.at > 20 * 36e5) return; l.push({ k: x.key + '#' + p.s, t: x.icon + ' ' + x.title, b: x.pt || x.text, hot: x.hot ? 1 : 0 }); }); });
+    out[c] = l; });
+  return out;
+}
+
+// المربي: «✅ بعتها» — بتوقف التذكير، وبتظهر للمنسق جنب المهمة (المنسق هو اللي بيعتمد)
+function taskSent(code, clsName, n, key, undo) {
+  var u = need_(code), c = classByName_(clsName); if (!c || !isClassCoach_(u, c)) throw new Error('المجموعة دي مش ضمن مجموعاتك');
+  if (!TASK_SAY_[key]) throw new Error('المهمة دي مش موجودة');
+  var term = currentTerm_(c.program); if (!term) throw new Error(noTermMsg_(c.program));
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    CACHE_ = {};
+    var lg = find_(T.classLog, function (r) { return r.term === term.code && r.cls === c.name && Number(r.session) === Number(n); });
+    if (!lg) throw new Error('الحلقة دي لسه ما اتسجلتش');
+    var s = jparse_(lg.coachSent, {}); if (undo) delete s[key]; else if (!s[key] || lg[key] === NOT_DONE) s[key] = norm_(today_()).slice(0, 10);
+    if (lg[key] === NOT_DONE && !undo) lg[key] = '';   // المنسق كان كاتب «ما اتبعتش»: ترجع له يراجعها
+    lg.coachSent = JSON.stringify(s); update_(T.classLog, lg);
+  } finally { lock.releaseLock(); }
+  return { status: 'ok' };
+}
+API_FUNCS.taskSent = taskSent;
 
 // ======================================================================
 //   v7.3: ✅ «الكل تم» في بنود الـ KPI الإضافية — والمربي اللي ما كانش عنده حلقة في الأسبوع ده ما بيتسجلوش حاجة
