@@ -128,7 +128,8 @@ function block(T, p, live) {
     (p.ex ? '<div class="say d"><b>✍️ يعملوها بإيديهم</b>' + p.ex.map(function (i) { return 'تمرين ' + (i + 1) + ': ' + rich(of(T.ex[i].t, SITE)); }).join('<br>') + '</div>' : '') +
     (p.show ? '<div class="row">' + p.show.map(function (x) { return '<a class="btn' + (live ? ' p' : '') + '" target="_blank" href="' + link(x[1], SITE) + '">🖥️ ' + esc(x[0]) + '</a>'; }).join('') + '</div>' : '') + (p.tasks && taskLinks(p) ? '<div class="tl">' + taskLinks(p) + '</div>' : '');
 }
-function fillMsg(m, T) { return m.replace('{help}', BASE + 'help.html?s=' + SITE).replace('{play}', BASE + 'help.html?s=' + SITE + '#play').replace('{try}', BASE + 'training.html?try=' + T.id + '&s=' + SITE); }
+function manR(T) { var r = T.id === 'online' ? 'coach' : T.id === 'hr' ? 'coord' : T.id; return '&r=' + r; }   // v8.8: المانيوال على دور الفئة دي
+function fillMsg(m, T) { return m.replace('{help}', BASE + 'manual/?s=' + SITE + manR(T)).replace('{play}', BASE + 'help.html?s=' + SITE + manR(T) + '#play').replace('{try}', BASE + 'training.html?try=' + T.id + '&s=' + SITE); }
 function track(id) {
   var T = trk(id); if (T.sites.indexOf(SITE) === -1) SITE = T.sites[0]; var P = plan(T), sum = P.reduce(function (a, p) { return a + p.m; }, 0), pk = 'mk_train_' + id; try { PPL = JSON.parse(get(pk) || '{}'); } catch (e) { PPL = {}; }
   $('app').innerHTML = head(T.icon + ' تدريب ' + esc(T.name), sum + ' دقيقة • ' + esc(T.who), 'كل الخطط') + '<main>' +

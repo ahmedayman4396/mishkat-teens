@@ -138,7 +138,7 @@ input.bad{border-color:var(--bad)!important;background:#fdecea!important}
     <div class="f"><label class="lb" for="code">الكود:</label><input type="text" id="code" inputmode="numeric" autocomplete="off" placeholder="الكود الخاص بيك"></div>
     <button class="btn" id="login-btn" type="button">دخول 🚀</button>
     <div class="msg" id="login-msg"></div>
-    <button class="btn ghost" type="button" id="hlp0" style="margin-top:8px">❓ إزاي أدخل؟</button>
+    <button class="btn ghost" type="button" id="hlp0" style="margin-top:8px">📘 المانيوال: إزاي أستخدم السيستم؟</button>
   </div>
   <div class="hidden" id="v-app">
     <div class="top"><div style="display:flex;align-items:center;gap:10px"><span class="brand" id="brand"></span><div><h2 id="hello"></h2><div class="s" id="hello-s"></div></div></div>
@@ -335,7 +335,7 @@ var HPAGE = '', HFN = { getSession: 'session', followClass: 'class', followDashb
 function helpOpen() {
   if ($('help-f')) return;
   var f = document.createElement('iframe'), p = !ME ? 'login' : $('sub-btn') ? 'coach' : document.querySelector('.absc') ? 'absence' : HPAGE;
-  f.id = 'help-f'; f.title = 'إزاي؟'; f.src = 'help.html?e=1&s=' + (SITE === 'dar' ? 'dar' : 'teens') + '&p=' + p + '&r=' + encodeURIComponent((ME && ME.roles || []).join(',')) + (ME ? '' : '#login');
+  f.id = 'help-f'; f.title = 'إزاي؟'; f.src = 'help.html?e=1&s=' + (SITE === 'dar' ? 'dar' : 'teens') + '&p=' + p + '&r=' + encodeURIComponent((ME && ME.roles || []).join(',')) + (ME ? '' : '&m=1');   // v8.8: قبل الدخول بيفتح المانيوال كله
   f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:90;background:#f4f7f6'; document.body.appendChild(f); document.documentElement.style.overflow = 'hidden';
   history.pushState({ mkHelp: 1 }, '');   // زرار الرجوع في الموبايل يقفل المانيوال، مش السيستم
 }
@@ -3676,7 +3676,9 @@ function classNewsBox() {
   }, function () {});
 }
 // v7.6: 🔑 أكواد جديدة لكذا مستخدم مرة واحدة، ورسالة جاهزة لكل واحد
-function pinMsg(u, first) { return 'السلام عليكم ' + u.name.split(' ')[0] + '،\nده كود دخولك ' + (first ? '' : 'الجديد ') + 'على بوابة ' + SITES[SITE].name + ':\n' + (u.pin || u.code) + '\n\nاللينك: ' + location.origin + location.pathname + (SITE === 'dar' ? '?site=dar' : '') + '\n\nالكود ليك إنت بس، فمتبعتوش لحد.' + (first ? '\nمن زرار «❓ إزاي؟» فوق هتلاقي شرح كل حاجة بالفيديو.' : ' والكود القديم وقف.'); }
+function pinMsg(u, first) { return 'السلام عليكم ' + u.name.split(' ')[0] + '،\nده كود دخولك ' + (first ? '' : 'الجديد ') + 'على بوابة ' + SITES[SITE].name + ':\n' + (u.pin || u.code) + '\n\nاللينك: ' + location.origin + location.pathname + (SITE === 'dar' ? '?site=dar' : '') + '\n\nالكود ليك إنت بس، فمتبعتوش لحد.' + (first ? '' : ' والكود القديم وقف.') + '\n\n📘 المانيوال (دورك وصلاحياتك وشرح كل حاجة بالصور والفيديو، ومن غير كود):\n' + manLink(u.roles); }
+// v8.8: لينك المانيوال على دور الشخص
+function manLink(roles) { var m = { 'مربي': 'coach', 'منسق': 'coord', 'فرونت ديسك': 'desk', 'هيد قرآن': 'quran', 'منسق قرآن': 'quran', 'جودة': 'quality', 'هيد أكاديمي': 'academic', 'مسؤول محتوى': 'content', 'أخصائي سلوك': 'behavior', 'مدير عام': 'mgmt', 'مدير فرع': 'mgmt', 'HR': 'hr', 'أدمن': 'admin' }, k = (Array.isArray(roles) ? roles : String(roles || '').split(',')).map(function (x) { return m[String(x).trim()]; }).filter(Boolean)[0]; return location.origin + location.pathname.replace(/[^/]*$/, '') + 'manual/?s=' + (SITE === 'dar' ? 'dar' : 'teens') + (k ? '&r=' + k : ''); }
 function pinsForm(done) {
   var us = ST.ad.users.filter(function (u) { return u.active && u.code !== ST.ad.me; }), el = $('uform');
   el.innerHTML = '<div class="panel"><h3>🔑 أكواد دخول جديدة</h3>' + (done ? '<div class="sub">✅ اتعمل ' + done.length + ' كود، والقديم وقف. انسخ رسالة كل واحد وابعتهاله على واتساب. الرسايل بتفضل هنا في أي وقت من «🔑 أكواد دخول جديدة».</div>' :

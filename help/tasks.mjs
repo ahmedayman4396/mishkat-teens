@@ -263,7 +263,7 @@ export const TASKS = [
       { t: 'اضغط على اسم الطفل يفتح اختباره.', do: [['click', '#main [data-ex]', 1200]], hi: '#main [data-s], #main .st' },
       { t: 'سجّل القرآن وأسئلة خُلُق القرآن، واحفظ. كل طفل بيتحفظ لوحده.', do: [['click', '#main .st-h, #main [data-s]', 900]], hi: '#main .st:has(select), #main .st:has(input), #main .st' }],
     tips: ['غاب عن الاختبار؟ اختار «غائب»، ولما يمتحن افتحه وسجّله.'] },
-  { id: 'asmt-new', g: 'asmt', r: ['coord', 'academic', 'admin', 'gm', 'bm'], s: 'teens', p: 'asmt', q: 'أعمل تقييم الميد أو الفاينال للترم', k: 'إنشاء نسخ تقييم جديد',
+  { id: 'asmt-new', g: 'asmt', r: ['coord', 'academic', 'content', 'admin', 'gm', 'bm'], s: 'teens', p: 'asmt', q: 'أعمل تقييم الميد أو الفاينال للترم', k: 'إنشاء نسخ تقييم جديد',
     steps: [{ t: 'أسهل طريقة: انسخ بتاع الترم اللي فات. من «📝 التقييمات» اختار الترم من «📚 الترمات اللي فاتت».', do: [tab('asmt')], hi: '#term-bar select' },
       { t: 'اضغط «📄 اعمل زيه في الترم الحالي».', do: [['select', '#term-bar select', 1, 1000]], hi: '#main button:has-text("اعمل زيه")' },
       { t: 'راجع الاسم والحلقة وميعاد التسليم والبنود، واضغط «حفظ ✅». المربيين بيلاقوه على طول.', do: [['click', '#main button:has-text("اعمل زيه")', 1200]], hi: ['#af-name', '#af-session', '#af-hours'] }], tips: ['عايز تعمله من الأول؟ «➕ تقييم جديد».'] },
