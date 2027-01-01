@@ -4229,7 +4229,7 @@ function meetHome(code, key) {
   var tp = meetPrograms_(u), list = meetings.map(function (m) { var v = meetView_(m, att); if (m.kind === TRAIN_KIND) v.forName = trainTermName_(m, tp); return v; })
     .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; }).slice(0, 80);
   var res = { canEdit: canEditMeet_(u), canKpi: canEvalCoach_(u), kinds: kinds, att: MEET_ATT, other: MEET_OTHER, coaches: coaches, modes: MEET_MODES,
-           branches: meetBranches_(u), allBranches: !u.branch.length, tracks: trainTracks_(),
+           branches: meetBranches_(u), allBranches: !u.branch.length, tracks: trainSug_(u),
            summary: Object.keys(sum).map(function (k) { return sum[k]; }), meetings: list, today: norm_(today_()) };
   res.forOpts = trainForOpts_(tp); res.forMany = tp.length > 1; res.gen = TRAIN_GEN;   // v8.6
   res.trip = TRIP_KIND; res.tripTodo = canEditMeet_(u) ? tripTodo_(u) : [];   // v8.3
@@ -4260,7 +4260,7 @@ function meetSave(code, data) {
   if (plan && kind !== TRAIN_KIND) throw new Error('تاريخ الاجتماع لسه مجاش');
   var train = kind === TRAIN_KIND ? { track: norm_(data.track), content: norm_(data.content).slice(0, 2000), at: norm_(data.at) } : null;
   if (train && data.forTerm !== undefined) { train.forTerm = norm_(data.forTerm); if (train.forTerm && train.forTerm !== TRAIN_GEN && !trainForOpts_(meetPrograms_(u)).some(function (x) { return x.v === train.forTerm; }) && !(data.id && (find_(T.meet, function (x) { return x.id === norm_(data.id); }) || {}).forTerm === train.forTerm)) throw new Error('اختار التدريب لأنهي ترم من القايمة'); }
-  if (train && train.track && trainTracks_().indexOf(train.track) === -1) throw new Error('اختار محور التدريب من القايمة');
+  if (train && train.track) { train.track = train.track.slice(0, 80); var same_ = trainSug_(u).filter(function (x) { return nameKey_(x) === nameKey_(train.track); })[0]; if (same_) train.track = same_; }   // v8.7: الموضوع المنسق بيكتبه زي ما هو عايز. لو نفس موضوع قديم بفرق همزة أو مسافة بياخد نفس الاسم
   if (train && train.at && !/^([01]\d|2[0-3]):[0-5]\d$/.test(train.at)) throw new Error('اكتب ساعة التدريب صح');
   if (meetKinds_().indexOf(kind) === -1) throw new Error('اختار نوع الاجتماع');
   var title = norm_(data.title).slice(0, 200);
@@ -6269,7 +6269,7 @@ OPS_CONFIG.push(['kpiMinData', 60, 'درجة الـ KPI بتظهر لما يبق
 var CFG_LIST_NAMES_ = {
   absence: 'أسباب الغياب', weakType: 'نوع الضعف', weakReason: 'سبب الضعف', akhlaqSign: 'مظاهر ضعف خُلُق القرآن', akhlaqCause: 'أسباب ضعف خُلُق القرآن',
   akhlaqFix: 'مقترحات تحسين خُلُق القرآن', akhlaqNow: 'كيف نعمل بالآية الآن', yesNo: 'نعم / لا', apolNotice: 'توقيت الاعتذار', apolAction: 'إجراء الاعتذار', btype: 'نوع السلوك', situation: 'موقف السلوك', freq: 'تكرار السلوك', severity: 'شدة السلوك', intervention: 'التدخل في السلوك',
-  trainTrack: 'محاور تدريب المربيين', leftReason: 'أسباب إن الطفل ما كملش', coTask: 'شغل الكو-كوتش في الحلقة',   // v8.5
+  trainTrack: 'اقتراحات مواضيع التدريب', leftReason: 'أسباب إن الطفل ما كملش', coTask: 'شغل الكو-كوتش في الحلقة',   // v8.5
   ctopic: 'موضوع الشكوى', quranAction: 'إجراء خطة القرآن', childAction: 'إجراء خطة الطفل', coachAction: 'إجراء خطة المربي',
   complaintAction: 'إجراء الشكوى', trainingAction: 'إجراء التدريب', meetKind: 'أنواع اجتماعات المربين'
 };
@@ -8219,6 +8219,8 @@ var V85_OPTIONS_ = [['trainTrack', 'المنهج'], ['trainTrack', 'استرات
   ['coTask', 'استقبال الأطفال'], ['coTask', 'قرآن مع مجموعة صغيرة'], ['coTask', 'قدّم جزء من المحتوى'], ['coTask', 'قاد نشاط'], ['coTask', 'الصلاة والبريك'], ['coTask', 'قاد الحلقة كلها']];
 function optList_(k) { return optionsPack_(V85_OPTIONS_)[k] || []; }
 function trainTracks_() { return optList_('trainTrack'); }
+// v8.7: اقتراحات بس، مش شرط: اللي اتكتب قبل كده (الأحدث الأول)، وبعده قايمة الأدمن
+function trainSug_(u) { var o = []; rows_(T.meet).filter(function (m) { return m.kind === TRAIN_KIND && norm_(m.track) && scopeOk_(u, m); }).sort(function (a, b) { return norm_(a.date) < norm_(b.date) ? 1 : -1; }).forEach(function (m) { var k = norm_(m.track); if (o.indexOf(k) === -1) o.push(k); }); trainTracks_().forEach(function (k) { if (o.indexOf(k) === -1) o.push(k); }); return o.slice(0, 40); }
 function editRow_(t, fn) { var lock = LockService.getScriptLock(); lock.waitLock(20000); try { CACHE_ = {}; return fn(); } finally { lock.releaseLock(); } }
 
 // ---------- 🎓 التدريبات ----------
@@ -8254,11 +8256,11 @@ function trainHome(code, key) {
   var used = {}, cs = {}; mh.coaches.forEach(function (c) { cs[c.code] = { code: c.code, name: c.name, cls: c.cls, t: {} }; });
   rows_(T.meetAtt).forEach(function (r) { var m = by[r.meet], c = cs[r.coach]; if (!m || !c) return; var k = norm_(m.track) || '-', x = c.t[k] = c.t[k] || { yes: 0, no: 0, last: '' }, d = norm_(m.date).slice(0, 10); used[k] = true; if (r.att === MEET_ATT[0]) { x.yes++; if (d > x.last) x.last = d; } else x.no++; });
   var att = rows_(T.meetAtt), list = ms.map(function (m) { var v = meetView_(m, att), d = startOfDay_(asDate_(m.date)); v.plan = d > now; v.need = d <= now && !v.total; v.forName = trainTermName_(m, tp); return v; }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
-  var tracks = tr.filter(function (k) { return ms.some(function (m) { return m.track === k; }) || V85_OPTIONS_.slice(0, 2).some(function (o) { return o[1] === k; }); }); if (extra) tracks.push('-');
+  var tracks = tr.filter(function (k) { return ms.some(function (m) { return norm_(m.track) === k; }); }); if (extra) tracks.push('-');
   // عدد التدريبات بس جنب كل ترم، و«تدريب عام» ظاهر دايمًا
   rows_(T.meet).forEach(function (m) { if (m.kind !== TRAIN_KIND || !scopeOk_(u, m)) return; if (trainGen_(m)) { pn[TRAIN_GEN] = (pn[TRAIN_GEN] || 0) + 1; return; } tp.forEach(function (p) { meetPeriods_(p).forEach(function (x) { if (meetIn_(m, x)) pn[x.key] = (pn[x.key] || 0) + 1; }); }); });
   var ps = mh.periods.filter(function (x) { return !x.gen && (pn[x.key] || x.key === mh.period || String(x.key).indexOf('next:') !== 0); }).map(function (x) { return { key: x.key, name: x.name, n: pn[x.key] || 0, now: x.now }; }).concat([{ key: TRAIN_GEN, name: 'تدريب عام', n: pn[TRAIN_GEN] || 0, gen: true }]);
-  return { canEdit: mh.canEdit, periods: ps, period: mh.period, start: per && per.start ? norm_(per.start).slice(0, 10) : '', tracks: tracks, coaches: Object.keys(cs).map(function (k) { return cs[k]; }), list: list, meet: mh, allTracks: trainTracks_() };
+  return { canEdit: mh.canEdit, periods: ps, period: mh.period, start: per && per.start ? norm_(per.start).slice(0, 10) : '', tracks: tracks, coaches: Object.keys(cs).map(function (k) { return cs[k]; }), list: list, meet: mh, allTracks: trainSug_(u) };
 }
 // التدريبات الجاية اللي تخص المربي: كل الفروع، أو فرع من فروعه
 function trainNext_(u) {

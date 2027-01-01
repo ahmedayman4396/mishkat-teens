@@ -276,7 +276,13 @@ for (const [nm, W, RR, sc, n8, memoN] of await (async () => { const h = await im
   sc.team(app, W); const co = '70010009', c = (who, f, ...a) => { try { return call(app, W.b, f, [RR[who] || who, ...a], Date.parse(W.now)).d; } catch (e) { return { ERR: e.message }; } }, E = (x) => !!(x && x.ERR), day = (n) => new Date(Date.parse(W.now) + n * 864e5).toISOString().slice(0, 10);
   const T1 = c('coord', 'trainHome', ''), up = T1.list.find((x) => x.plan), base = { kind: 'تدريب', branch: 'OCT', mode: 'حضور', title: 'x', hours: 2, track: 'المنهج', rows: [] };
   is(nm + ': جدول التدريبات بالمحاور', T1.tracks.includes('المنهج') && T1.tracks.includes('استراتيجيات التعلم') && T1.coaches.some((x) => (x.t['المنهج'] || {}).yes === 1) && T1.coaches.some((x) => (x.t['المنهج'] || {}).no === 1) && up && up.total === 0, T1.tracks);
-  is(nm + ': ميعاد جاي للتدريب بس', !E(c('coord', 'meetSave', { ...base, date: day(5) })) && E(c('coord', 'meetSave', { ...base, kind: 'المقرأة', date: day(5) })) && E(c('coord', 'meetSave', { ...base, date: day(-1) })) && E(c('coord', 'meetSave', { ...base, date: day(6), track: 'حاجة مش موجودة' })) && E(c('coach', 'meetSave', { ...base, date: day(6) })));
+  is(nm + ': ميعاد جاي للتدريب بس', !E(c('coord', 'meetSave', { ...base, date: day(5) })) && E(c('coord', 'meetSave', { ...base, kind: 'المقرأة', date: day(5) })) && E(c('coord', 'meetSave', { ...base, date: day(-1) })) && E(c('coach', 'meetSave', { ...base, date: day(6) })));
+  // v8.7: موضوع التدريب بيتكتب حر، والقايمة اقتراحات بس
+  { const f = c('coord', 'meetSave', { ...base, date: day(6), track: '  إزاي نكلم ولي أمر زعلان  ' }), H = c('coord', 'meetHome', ''), g = c('coord', 'meetSave', { ...base, date: day(7), track: 'ازاي نكلم ولي امر زعلان' }), T9 = c('coord', 'trainHome', '');
+    is(nm + ': موضوع التدريب المنسق بيكتبه بنفسه', !E(f) && H.tracks[0] === 'إزاي نكلم ولي أمر زعلان' && H.tracks.includes('المنهج'), [f, H.tracks]);
+    is(nm + ': نفس الموضوع بفرق همزة ما بيتكررش', !E(g) && T9.list.filter((x) => x.track === 'إزاي نكلم ولي أمر زعلان').length === 2 && T9.tracks.filter((k) => /زعلان/.test(k)).length === 1, [g, T9.tracks]);
+    is(nm + ': الجدول فيه المواضيع اللي اتعملت بس', T9.tracks.every((k) => k === '-' || T9.list.some((x) => x.track === k)), T9.tracks);
+    c('coord', 'trainDrop', f.id); c('coord', 'trainDrop', g.id); }
   is(nm + ': المربي بيشوف ميعاد التدريب ونوتس اللي فات', c('coach', 'myMeetings').next.length === 2 && c('coach', 'myMeetings').list.some((x) => /هدف واحد/.test(x.content)) && c('coach', 'myAlerts').list.some((x) => /^train\|/.test(x.key)));
   is(nm + ': الميعاد بيتلغي قبل ما حد يحضر بس', !E(c('coord', 'trainDrop', up.id)) && E(c('coord', 'trainDrop', T1.list.find((x) => x.total).id)) && E(c('coach', 'trainDrop', up.id)));
   is(nm + ': التدريب الجاي ما بيدخلش في الحضور ولا الـ KPIs', !W.b['حضور_المربين'].some((e) => e[1].meet === up.id));
